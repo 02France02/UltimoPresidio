@@ -27,7 +27,7 @@ Tutto è generato a runtime, nessun file immagine/modello/audio:
 - **Modelli**: armi, droni, soldati, bunker, pickup sono primitive (box, cilindri, capsule, sfere).
 - **Audio**: Web Audio API (oscillatori e rumore filtrato), vento ambientale, nessun ronzio continuo.
 - **Resa**: cielo `Sky` + mappa ambiente (IBL), ombre 4096, tone mapping ACES, post-processing (MSAA, bloom, aberrazione cromatica, vignetta, grana).
-- **Qualità**: alta/media/bassa (`QUAL`); su telefono parte su *bassa*.
+- **Qualità**: alta/media/bassa (`QUAL`). Sul telefono i livelli usano la densità di pixel reale (fino a 2x in *alta*, 1.5x in *media*, 1.15x in *bassa*) più un passaggio **FXAA** contro i bordi seghettati, senza multisampling e con ombre piccole; il livello iniziale è *media* (nitida, senza bloom). Su PC i livelli restano 0.75x–1.5x con MSAA.
 
 ## 3. Struttura del modulo JS (`<script type="module">`)
 Le sezioni sono marcate con commenti `/* ===== NOME */`, in quest'ordine:

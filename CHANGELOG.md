@@ -4,6 +4,7 @@
 - Modalità **1v1** nel multiplayer (si sceglie alla creazione): duello senza droni e soldati, 2 giocatori, vince chi fa più eliminazioni allo scadere del tempo. Rientro lontano dall'avversario, niente radar sull'avversario, bonus periodici nei bunker, riepilogo "Hai vinto / Hai perso / Pareggio".
 - Server: modalità e numero massimo di giocatori per stanza, il 1v1 parte solo in due.
 - Telefono: pulsante **Schermo intero** nel menu di pausa e nel menu principale.
+- Telefono: grafica nitida (risoluzione vicina a quella reale dello schermo + FXAA invece del vecchio 0.75x), qualità iniziale *media*.
 - 1v1: l'avversario non ha il nome sopra la testa e il feed delle eliminazioni non lo nomina.
 - File: `index.html`, `server/server.js`, `server/test.js`, `ARCHITETTURA.md`
 
