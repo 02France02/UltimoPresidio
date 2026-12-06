@@ -127,7 +127,7 @@ Server → client: `joined`, `players`, `start`, `msg`, `closed` (`reason`: `hos
 ### 9.2 Deploy su Render
 1. Il progetto va su un repository GitHub (la cartella `ultimo-presidio/` è la radice del repo).
 2. Su Render: *New → Blueprint* sul repo (usa `render.yaml`) oppure *New → Web Service* con build `npm install` e start `node server/server.js`.
-3. Il gioco sarà su `https://<nome>.onrender.com` (il WebSocket usa `wss://` sullo stesso indirizzo).
+3. Il gioco sarà su `https://<nome>.onrender.com` (il WebSocket usa `wss://` sullo stesso indirizzo). La regione è Francoforte (`render.yaml`). Ogni push su `main` fa ripartire il deploy da solo.
 4. Piano gratuito: il servizio si addormenta dopo ~15 min senza traffico (primo accesso lento). Per averlo sempre acceso serve un piano a pagamento. Verificare prezzi e limiti sul sito di Render.
 
 ### 9.3 Modello di rete (client)

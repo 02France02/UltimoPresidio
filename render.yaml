@@ -3,6 +3,7 @@ services:
     name: ultimo-presidio
     runtime: node
     plan: free
+    region: frankfurt   # il più vicino all'Italia
     buildCommand: npm install
     startCommand: node server/server.js
     healthCheckPath: /health
