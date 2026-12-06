@@ -22,11 +22,12 @@ const last = (ws, t) => [...ws.inbox].reverse().find(m => m.t === t);
 (async () => {
   const a = await client(), b = await client(), c = await client();
 
-  send(a, { t: 'create', name: 'Alfa<script>' }); await sleep(60);
+  send(a, { t: 'create', name: 'Alfa<script>', dur: 15 }); await sleep(60);
   const ja = last(a, 'joined');
   assert(ja && ja.id === 1 && /^[A-Z]{4}$/.test(ja.room.code), 'create');
   assert.strictEqual(ja.room.players[0].name, 'Alfascript', 'nome ripulito');
   const code = ja.room.code;
+  assert.strictEqual(ja.room.dur, 15, 'durata scelta alla creazione');
 
   send(b, { t: 'join', code: code.toLowerCase(), name: 'Beta' }); await sleep(60);
   assert(last(b, 'joined') && last(b, 'joined').id === 2, 'join (codice case-insensitive)');
@@ -44,14 +45,22 @@ const last = (ws, t) => [...ws.inbox].reverse().find(m => m.t === t);
   send(a, { t: 'start' }); await sleep(60);
   assert(last(a, 'start') && last(b, 'start') && last(b, 'start').seed >= 0, 'start a tutti');
 
-  send(c, { t: 'join', code }); await sleep(60);
-  assert.strictEqual(last(c, 'error').msg, 'Partita già iniziata');
+  send(c, { t: 'join', code, name: 'Gamma' }); await sleep(80);
+  assert(last(c, 'joined') && last(c, 'start'), 'entrata a partita in corso');
+  assert.strictEqual(last(a, 'players').room.players.length, 3, 'il leader vede il terzo giocatore');
+  c.close(); await sleep(80);
+  assert.strictEqual(last(a, 'players').room.players.length, 2, 'il terzo giocatore esce');
 
   send(b, { t: 'msg', to: 'host', data: { in: 'su' } }); await sleep(60);
   assert.deepStrictEqual(last(a, 'msg'), { t: 'msg', from: 2, data: { in: 'su' } }, 'client -> leader');
   send(a, { t: 'msg', to: 'all', data: { snap: 1 } }); await sleep(60);
   assert.deepStrictEqual(last(b, 'msg'), { t: 'msg', from: 1, data: { snap: 1 } }, 'leader -> tutti');
   assert(!a.inbox.some(m => m.t === 'msg' && m.data.snap), 'il mittente non riceve il proprio messaggio');
+
+  send(a, { t: 'msg', to: 'all', data: { k: 'e', e: [['ov']] } }); send(a, { t: 'end' }); await sleep(80);
+  assert.deepStrictEqual(last(b, 'msg').data, { k: 'e', e: [['ov']] }, 'la fine partita arriva agli ospiti prima della chiusura');
+  const late = await client(); send(late, { t: 'join', code, name: 'Tardi' }); await sleep(60);
+  assert.strictEqual(last(late, 'error').msg, 'Partita terminata', 'niente ingressi dopo la fine');
 
   b.close(); await sleep(80);
   assert.strictEqual(last(a, 'players').room.players.length, 1, 'uscita di un giocatore');

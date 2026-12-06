@@ -1,5 +1,15 @@
 # Changelog — Ultimo Presidio
 
+## v0.8 — 2026-12-06
+- Pulsante **Abbandona partita** (con conferma) nel menu di pausa: torna al menu; da ospite lascia la squadra, da leader chiude la partita per tutti.
+- Pulsante **Aggiungi giocatore** (online): codice stanza e link di invito (`?room=CODICE`), copia e condividi; nuovi giocatori possono entrare anche a partita in corso (max 4).
+- La pausa è raggiungibile anche quando sei a terra in co-op; gli avatar di chi esce spariscono per tutti.
+- La vita si rigenera piano piano dopo 2 secondi senza essere colpiti; se muori rientri dopo 2 secondi (con 2 secondi di protezione) invece di vedere "missione fallita".
+- Durata della partita scelta alla creazione (5, 10, 15, 20, 30 minuti o illimitata), tempo nel HUD, riepilogo finale.
+- Telefono: si può guardare trascinando lo stesso dito che tiene premuto Fuoco o Mira.
+- Server: ingresso a partita iniziata (non dopo il tempo scaduto), durata nella stanza, test aggiornati.
+- File: `index.html`, `server/server.js`, `server/test.js`, `ARCHITETTURA.md`
+
 ## v0.7 — 2026-12-06
 - Inventario a 4 slot: si parte con fucile d'assalto, pistola e coltello; pompa, scudo balistico e granate si trovano nei bunker o cadono dai nemici. Con gli slot pieni lo scambio non è automatico: si preme T (o *Prendi* sul telefono) e l'arma in mano viene sostituita, la vecchia resta a terra.
 - Menu principale riordinato: sezioni *Comandi* (tasti, layout pulsanti) e *Leggenda*, niente più elenchi sparsi.

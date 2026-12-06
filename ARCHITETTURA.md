@@ -1,6 +1,6 @@
 # Architettura — Ultimo Presidio
 
-> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v0.7** (inventario a 4 slot, scivolata, granate, sangue, strutture più fragili, layout touch; test in corso).
+> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v0.8** (abbandona partita, aggiungi giocatore, rigenerazione, respawn, durata partita, visuale mentre si spara da telefono).
 > Stato delle parti: ✅ fatto · 🔧 fatto, in verifica · 📋 pianificato (non esiste ancora nel codice).
 
 ## 1. Panoramica
@@ -56,6 +56,9 @@ Ordine per `step(dt)` quando il mondo è vivo: `updatePlayer`/`updateWeapon` (so
 Ondata completata ⇒ `restoreBunkers`, `restoreBreakables`, rifornimenti in 2 bunker, armatura nelle ondate pari, barili rigenerati.
 
 ## 5. Sistemi di gioco
+- **Salute**: dopo 2 s senza essere colpiti (anche contro lo scudo balistico) la vita risale di 4 PS/s (`lastHurt` in `updatePlayer`).
+- **Morte e respawn**: a 0 PS si va in stato `down` per 2 s (il mondo continua), poi `revivePlayer` riporta al punto di partenza con vita piena e 2 s di protezione (`invT`); si perdono scudo energetico e adrenalina, restano ondata, punteggio, armi e armatura. Non c'è più "missione fallita": il record si salva a ogni caduta. In co-op ognuno rientra da solo.
+- **Durata partita** (`game.duration`, minuti scelti alla creazione: 5/10/15/20/30 o illimitata; predefinito 10): il tempo scorre sul leader/da soli (in pausa da soli si ferma), è nel HUD (`Tempo`) e negli snapshot (`tm`). Allo scadere `timeUp` mostra il riepilogo (ondata, nemici, punteggio, cadute, record) a tutti; il leader avvisa il server (`end`) che chiude gli ingressi.
 - **Salute e protezioni** (`hurt`): armatura (3 livelli: −15/−30/−45%) → scudo energetico (+25 per livello, max 50–125) → PS.
 - **Scudo balistico** (arma 4): integrità `rsHp` 200, rigenera 40/s dopo 3 s senza colpi, rotto a 0 (torna attivo al 25%).
   - Alzato (clic destro / tasto Scudo): copre il 90% del corpo davanti (piedi scoperti). Non alzato: sulla schiena (spalle–fianchi).
@@ -76,11 +79,16 @@ Ondata completata ⇒ `restoreBunkers`, `restoreBreakables`, rifornimenti in 2 b
 ## 6. Input
 - **PC**: tastiera + mouse con pointer lock. Tasti rimappabili (menu *Comandi*), 2 slot per azione, salvati in `localStorage` (`up_keys`). Default: WASD, Q corsa, Shift/C abbassarsi (Q + Shift/C = scivolata), Spazio salto, R ricarica, T prendi/scambia arma, 1-4 slot, clic sx fuoco/lancio/coltellata, clic dx mira/scudo.
 - **Telefono** 🔧 (`TOUCH` = `pointer:coarse` oppure `?touch`): niente pointer lock.
-  - Joystick flottante a sinistra (spinto al massimo = corsa), trascinamento a destra = sguardo.
+  - Joystick flottante a sinistra (spinto al massimo = corsa), trascinamento a destra = sguardo. **Fuoco e Mira si possono anche trascinare**: tenendo premuto Fuoco e muovendo lo stesso dito la visuale ruota mentre si spara (e con Mira attiva si guarda e si mira insieme).
   - Pulsanti: fuoco (tenuto), mira/scudo (on/off), salto, giù (on/off, con scivolata se corri), ricarica, *Prendi* (compare solo vicino a un'arma da scambiare), slot 1-4, pausa.
   - **Layout personalizzabile**: *Layout pulsanti* (menu o pausa) apre l'editor: si trascinano i pulsanti dove si vuole, un cursore regola la dimensione, *Ripristina* torna ai valori base. Salvato in `localStorage` (`up_tl`) come frazioni dello schermo.
   - Stato virtuale in `tj` (`x,y,sprint,jump,crouch`) letto da `updatePlayer`; `mouse.l/r` pilotati dai pulsanti.
   - Avvio: schermo intero + blocco orizzontale (dove supportato), qualità *bassa*, pausa in verticale o se la pagina va in background.
+
+### Pausa, abbandono e inviti
+- **Pausa** (Esc, o il pulsante II sul telefono; anche da a terra in co-op): *Riprendi*, *Aggiungi giocatore* (solo online), *Comandi*, *Leggenda*, **Abbandona partita**.
+- **Abbandona partita** chiede conferma e torna al menu (`quitToMenu`): da soli perde i progressi, da ospite lascia la squadra (gli altri continuano, il suo avatar sparisce), da leader chiude la partita per tutti.
+- **Aggiungi giocatore** mostra il codice stanza e un link `…/?room=CODICE` (copia / condividi): chi lo apre trova la lobby con il codice già inserito, scrive il nome e preme *Unisciti*. Lo stesso pulsante *Copia link invito* c'è in lobby.
 
 ### Menu principale
 Sotto *Inizia missione* e *Multiplayer* ci sono due sezioni ben visibili, e l'elenco dei tasti compare solo lì dentro (stessi due pulsanti anche in pausa):
@@ -110,16 +118,17 @@ Hosting scelto: **Render** (Web Service Node con WebSocket; Vercel non supporta 
 ### 9.1 Server (`server/server.js`)
 - HTTP: `/` serve **solo** `index.html`, `/health` per Render; tutto il resto 404.
 - WebSocket su `/ws` (controllo `Origin`, o `ALLOWED_ORIGINS`), messaggi JSON max 16 KB, 120 msg/s per connessione.
-- Stanza: codice di 4 lettere, massimo 4 giocatori, stato `lobby` → `playing`. Non si entra a partita iniziata.
+- Stanza: codice di 4 lettere, massimo 4 giocatori, stato `lobby` → `playing`. Si può entrare anche a partita iniziata (fino a 4): il server manda subito `start` al nuovo arrivato, che si allinea con gli snapshot del leader.
 - Il **leader** (id 1) avvia. Se il leader esce la stanza si chiude (la simulazione è nel suo browser, non si può migrare). Le stanze scadono dopo 6 ore.
 - Keep-alive con ping ogni 30 s (i proxy chiudono le connessioni mute).
 
 | Client → server | Effetto |
 |---|---|
-| `{t:'create',name}` | crea la stanza → `joined` |
-| `{t:'join',code,name}` | entra → `joined`; gli altri ricevono `players` |
+| `{t:'create',name,dur}` | crea la stanza (`dur` = minuti 0-60, 0 illimitata) → `joined` |
+| `{t:'join',code,name}` | entra → `joined` (+ `start` se la partita è già in corso); gli altri ricevono `players` |
 | `{t:'start'}` | solo leader → tutti ricevono `start` (con `seed`) |
 | `{t:'msg',to,data}` | ponte in partita: `to` = `'host'` \| `'all'` \| id; il destinatario riceve `{t:'msg',from,data}` |
+| `{t:'end'}` | solo leader: tempo scaduto, la stanza non accetta più ingressi |
 | `{t:'leave'}` / `{t:'ping'}` | esci / `pong` |
 
 Server → client: `joined`, `players`, `start`, `msg`, `closed` (`reason`: `host`/`scaduta`), `error` (`msg`), `pong`.
@@ -139,6 +148,6 @@ Server → client: `joined`, `players`, `start`, `msg`, `closed` (`reason`: `hos
 - **Proxy**: sugli ospiti `drones` e `npcs` contengono solo copie visive che inseguono lo snapshot; i colpi dell'ospite passano da `dealDrone/dealSoldier/dealBarrel` → evento `h` al leader.
 - **Bersaglio dei nemici** (`pickTarget` → `TGT`): il giocatore vivo più vicino, locale o remoto.
 - **Esplosioni**: `explodeFx` (effetti + danno al giocatore locale, su tutti i client) e `explode` (solo leader: danno al mondo + evento `b` agli ospiti).
-- **Morte**: a terra finché non arriva l'ondata successiva (rianimazione a 60 PS); tutti a terra = fine partita. Se il leader esce, la partita finisce per tutti.
+- **Morte**: ognuno rientra da solo dopo 2 s (vedi §5); la partita finisce allo scadere del tempo o se il leader esce.
 - **Pausa**: in multiplayer non ferma il mondo; lo stato `paused` mostra solo il menu.
-- Limiti noti: nessuna predizione/riconciliazione per gli ospiti (si muovono in locale e il leader si fida), nessuna migrazione del leader, danno agli ospiti con la latenza dell'evento `ph`, entrata in corso di partita non supportata.
+- Limiti noti: nessuna predizione/riconciliazione per gli ospiti (si muovono in locale e il leader si fida), nessuna migrazione del leader, danno agli ospiti con la latenza dell'evento `ph`.

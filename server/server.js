@@ -15,7 +15,7 @@ const ROOM_TTL = 6 * 3600 * 1000;
 const rooms = new Map();
 
 const send = (ws, o) => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
-const info = r => ({ code: r.code, state: r.state, host: r.host, players: [...r.players.values()].map(p => ({ id: p.id, name: p.name })) });
+const info = r => ({ code: r.code, state: r.state, host: r.host, dur: r.dur, players: [...r.players.values()].map(p => ({ id: p.id, name: p.name })) });
 const cast = (r, o, except) => { for (const p of r.players.values()) if (p.id !== except) send(p.ws, o); };
 const cleanName = n => String(n == null ? '' : n).replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 16) || 'Giocatore';
 function newCode() {
@@ -46,7 +46,8 @@ function handle(ws, m) {
   switch (m.t) {
     case 'create': {
       if (ws.room) return send(ws, { t: 'error', msg: 'Sei già in una stanza' });
-      const r = { code: newCode(), state: 'lobby', host: 1, nextId: 2, players: new Map(), created: Date.now() };
+      const dur = Math.min(60, Math.max(0, Math.floor(+m.dur) || 0)); // minuti, 0 = senza limite
+      const r = { code: newCode(), state: 'lobby', dur, host: 1, nextId: 2, players: new Map(), created: Date.now() };
       ws.room = r; ws.pid = 1;
       r.players.set(1, { id: 1, name: cleanName(m.name), ws });
       rooms.set(r.code, r);
@@ -56,12 +57,13 @@ function handle(ws, m) {
       if (ws.room) return send(ws, { t: 'error', msg: 'Sei già in una stanza' });
       const r = rooms.get(String(m.code || '').toUpperCase().trim());
       if (!r) return send(ws, { t: 'error', msg: 'Stanza non trovata' });
-      if (r.state !== 'lobby') return send(ws, { t: 'error', msg: 'Partita già iniziata' });
+      if (r.state === 'ended') return send(ws, { t: 'error', msg: 'Partita terminata' });
       if (r.players.size >= MAX_PLAYERS) return send(ws, { t: 'error', msg: 'Stanza piena' });
       const id = r.nextId++;
       ws.room = r; ws.pid = id;
       r.players.set(id, { id, name: cleanName(m.name), ws });
       send(ws, { t: 'joined', id, room: info(r) });
+      if (r.state === 'playing') send(ws, { t: 'start', room: info(r), seed: r.seed }); // entrata a partita in corso
       return cast(r, { t: 'players', room: info(r) }, id);
     }
     case 'start': {
@@ -69,8 +71,8 @@ function handle(ws, m) {
       if (!r) return send(ws, { t: 'error', msg: 'Non sei in una stanza' });
       if (ws.pid !== r.host) return send(ws, { t: 'error', msg: 'Solo il leader può avviare' });
       if (r.state !== 'lobby') return;
-      r.state = 'playing';
-      return cast(r, { t: 'start', room: info(r), seed: Math.floor(Math.random() * 2 ** 31) });
+      r.state = 'playing'; r.seed = Math.floor(Math.random() * 2 ** 31);
+      return cast(r, { t: 'start', room: info(r), seed: r.seed });
     }
     case 'msg': {                     // ponte generico: to = 'host' | 'all' | id numerico
       const r = ws.room;
@@ -81,6 +83,7 @@ function handle(ws, m) {
       else { const p = r.players.get(+m.to); if (p && p.id !== ws.pid) send(p.ws, out); }
       return;
     }
+    case 'end': { const r = ws.room; if (r && ws.pid === r.host) r.state = 'ended'; return; } // il tempo è scaduto: niente nuovi ingressi
     case 'leave': return leave(ws);
     case 'ping': return send(ws, { t: 'pong' });
   }
