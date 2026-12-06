@@ -1756,7 +1756,9 @@ function renderHelp(){
 }
 $('openkeys').onclick=$('openkeys2').onclick=()=>{capture=null;renderKeys();show('legm',false);show('keysm',true);};
 $('legbtn').onclick=$('legbtn2').onclick=()=>{show('keysm',false);show('legm',true);};$('legclose').onclick=()=>show('legm',false);
-const SET={ads:.55,fov:75,vol:.85,invy:false,xhair:true,fps:false}; // in-game settings, live and remembered
+const SET={ads:.55,fov:75,vol:.85,invy:false,xhair:true,fps:false,snap:30,vig:true,hapt:true};
+function vrSave(){try{localStorage.setItem('up_vr',JSON.stringify({snap:SET.snap,vig:SET.vig,hapt:SET.hapt}));}catch(_){}}
+try{Object.assign(SET,JSON.parse(localStorage.getItem('up_vr')||'{}'));}catch(_){} // VR: snap-turn angle, comfort vignette, vibration // in-game settings, live and remembered
 const SET_IDS=['sens','adssens','fovs','vol','invy','xhair','showfps'];
 function applySettings(){
   sens=+$('sens').value;SET.ads=+$('adssens').value;SET.fov=+$('fovs').value;SET.vol=+$('vol').value;SET.invy=$('invy').checked;SET.xhair=$('xhair').checked;SET.fps=$('showfps').checked;
@@ -2157,7 +2159,7 @@ vrC.forEach(c=>{
   });
   c.addEventListener('disconnected',()=>{c.userData.gp=null;});
 });
-function vrPulse(c,power,ms){try{const a=c&&c.userData.gp&&c.userData.gp.hapticActuators;if(a&&a[0]&&a[0].pulse)a[0].pulse(power,ms);}catch(_){}}
+function vrPulse(c,power,ms){if(!SET.hapt)return;try{const a=c&&c.userData.gp&&c.userData.gp.hapticActuators;if(a&&a[0]&&a[0].pulse)a[0].pulse(power,ms);}catch(_){}}
 function vrNextSlot(dir){const cs=inv.indexOf(curW),d=dir>0?1:3;for(let k=1;k<=4;k++){const s=(cs+d*k)%4;if(inv[s]>=0){switchWeapon(s);break;}}}
 function vrInput(dt){ // PC commands on the controllers; no crouch/sprint buttons (you crouch for real, a full stick push runs)
   const P=player;let mx=0,my=0,grip=false;
@@ -2171,7 +2173,7 @@ function vrInput(dt){ // PC commands on the controllers; no crouch/sprint button
     else if(h==='right'){
       if(btn(0)){if(!pv[0])mouse.buf=.18;mouse.l=true;}else mouse.l=false;
       tj.jump=btn(4);if(edge(5))startReload(W[curW]);
-      if(Math.abs(ax)>.7){if(!VR.snap){VR.snap=1;VR.snapT=.18;rig.rotation.y-=Math.sign(ax)*Math.PI/6;}}else if(Math.abs(ax)<.3)VR.snap=0; // snap turn
+      if(Math.abs(ax)>.7){if(!VR.snap){VR.snap=1;VR.snapT=.18;rig.rotation.y-=Math.sign(ax)*SET.snap*Math.PI/180;}}else if(Math.abs(ax)<.3)VR.snap=0; // snap turn
       if(Math.abs(ay)>.7){if(!VR.sw){VR.sw=1;vrNextSlot(ay<0?1:-1);}}else if(Math.abs(ay)<.3)VR.sw=0;
     }
     for(let i=0;i<b.length;i++)pv[i]=btn(i);
@@ -2190,7 +2192,7 @@ function vrCamera(P,dt){
   if(VR.ctl){if(VR.two){VR.ctl.getWorldQuaternion(_vq);_vq.invert();_t3.copy(VR.aimDir).applyQuaternion(_vq);vm.quaternion.setFromUnitVectors(_vz,_t3);}else vm.quaternion.identity();}
   shieldG.position.set(0,-.02,-.42);shieldG.rotation.set(0,0,0);shieldG.scale.setScalar(1.15);vrArm.visible=true; // the shield is held right in front of the eyes, the arm reaches forward with it
   const sp=Math.hypot(P.vel.x,P.vel.z);VR.snapT=Math.max(0,VR.snapT-dt);
-  VR.vig=damp(VR.vig,Math.min(1,sp/4.5)*.6+(VR.snapT>0?.55:0),8,dt);vrVig.visible=VR.vig>.03;vrVig.material.opacity=Math.min(.85,VR.vig); // comfort vignette while moving/turning
+  VR.vig=damp(VR.vig,(SET.vig?1:0)*(Math.min(1,sp/4.5)*.6+(VR.snapT>0?.55:0)),8,dt);vrVig.visible=VR.vig>.03;vrVig.material.opacity=Math.min(.85,VR.vig); // comfort vignette while moving/turning
   vrLaserUpdate();
   vrFlash.visible=game.dmgFx>.02;if(vrFlash.visible)vrFlash.material.opacity=Math.min(.45,game.dmgFx*.55);
   camera.updateMatrixWorld(true);
@@ -2270,6 +2272,11 @@ const uiCx=uiCv.getContext('2d'),uiTex=new THREE.CanvasTexture(uiCv);uiTex.color
 const uiMesh=new THREE.Mesh(new THREE.PlaneGeometry(2,1.25),new THREE.MeshBasicMaterial({map:uiTex,transparent:true,depthTest:false}));uiMesh.renderOrder=1000;uiMesh.visible=false;scene.add(uiMesh);
 const uiRay=new THREE.Mesh(CYZ(.004,1,6),new THREE.MeshBasicMaterial({color:new THREE.Color(.6,2.2,5),fog:false,depthTest:false}));uiRay.renderOrder=1001;uiRay.frustumCulled=false;uiRay.visible=false;scene.add(uiRay);
 const uiRC=new THREE.Raycaster();
+// menu and end screens hide the arena behind a dark dome that follows the head; during the pause it only dims the world
+const vrBack=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,256);
+  g.addColorStop(0,'#04070b');g.addColorStop(.62,'#0a1018');g.addColorStop(1,'#2d1b0a');x.fillStyle=g;x.fillRect(0,0,256,256);
+  const m=new THREE.Mesh(new THREE.SphereGeometry(30,24,16),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.BackSide,transparent:true,opacity:1,depthTest:false,depthWrite:false,fog:false,toneMapped:false}));
+  m.renderOrder=990;m.frustumCulled=false;m.visible=false;scene.add(m);return m;})();
 const SELS={foes:[['both','Droni e soldati'],['drones','Solo droni'],['soldiers','Solo soldati']],diff:[['easy','Facile'],['normal','Normale'],['hard','Difficile']],dur:[['5','5 minuti'],['10','10 minuti'],['15','15 minuti'],['20','20 minuti'],['30','30 minuti'],['0','Illimitata']]};
 const vrName=()=>{let n=null;try{n=localStorage.getItem('up_name');}catch(_){}return n||'Giocatore VR';};
 function uiCycle(id,dir){const l=SELS[id],i=Math.max(0,l.findIndex(o=>o[0]===$(id).value)),v=l[(i+dir+l.length)%l.length][0];$(id).value=v;const m={dur:'mpdur',foes:'mpfoes',diff:'mpdiff'}[id];if(m)$(m).value=v;try{localStorage.setItem('up_'+id,v);}catch(_){}uiDraw();}
@@ -2303,28 +2310,43 @@ function uiDrawMp(){
   uiText($('mpmsg').textContent,640,742,26,'#ff9a8a');
 }
 function vrCreate(mode){mpGo({t:'create',name:vrName(),dur:+$('mpdur').value,mode,foes:$('mpfoes').value,diff:$('mpdiff').value});}
+function uiToggleRow(y,label,get,set){uiText(label,90,y+16,34,'#e8e8e8','left');uiBtn(900,y,230,70,get()?'SÌ':'NO',()=>{set(!get());uiDraw();},{fs:36});}
+function uiStepRow(y,label,txt,dec,inc){uiText(label,90,y+16,34,'#e8e8e8','left');uiBtn(640,y,90,70,'‹',dec,{fs:48});uiText(txt,885,y+16,36,'#ffd9a8');uiBtn(1040,y,90,70,'›',inc,{fs:48});}
+function uiVol(d){$('vol').value=clamp(+$('vol').value+d,0,1);$('vol').dispatchEvent(new Event('input'));uiDraw();}
+function uiSummary(y){uiText('Nemici: '+FOES_L[$('foes').value]+'   ·   Difficoltà: '+DIFF_L[$('diff').value]+'   ·   Durata: '+(+$('dur').value?$('dur').value+' min':'illimitata'),640,y,28,'#ffd9a8');}
 function uiDraw(){
   const c=uiCx,S=vrUI.screen;vrUI.regs=[];c.clearRect(0,0,1280,800);
   c.fillStyle='rgba(5,9,13,.93)';c.fillRect(0,0,1280,800);c.strokeStyle='#ffb866';c.lineWidth=6;c.strokeRect(3,3,1274,794);
-  uiText('ULTIMO PRESIDIO',640,26,34,'#ffb866');
-  if(S==='main'){
-    uiText('MENU',640,76,64);
-    uiBtn(340,190,600,100,'INIZIA MISSIONE',()=>{uiClose();startGame();},{prim:1,fs:46});
-    uiBtn(340,310,600,84,'MULTIPLAYER',()=>uiOpen('mp'));
-    uiBtn(340,412,290,84,'IMPOSTAZIONI',()=>uiOpen('set'),{fs:30});uiBtn(650,412,290,84,'COMANDI',()=>uiOpen('keys'),{fs:30});
-    uiBtn(340,514,600,84,'ESCI DALLA VR',()=>{if(VR.session)VR.session.end();});
-    uiText('Nemici, difficoltà e durata si scelgono in Impostazioni',640,640,26,'#aaa');
+  if(S!=='main')uiText('ULTIMO PRESIDIO',640,26,34,'#ffb866');
+  if(S==='main'){ // home: start leads to the settings of the mission, everything else is one click away
+    uiText('SPARATUTTO IN PRIMA PERSONA',640,46,24,'#ffb866');uiText('ULTIMO PRESIDIO',640,86,92);
+    uiBtn(340,240,600,104,'INIZIA MISSIONE',()=>uiOpen('prep'),{prim:1,fs:46});
+    uiBtn(340,362,290,84,'MULTIPLAYER',()=>uiOpen('mp'),{fs:30});uiBtn(650,362,290,84,'IMPOSTAZIONI',()=>uiOpen('set'),{fs:30});
+    uiBtn(340,464,290,84,'COMANDI',()=>uiOpen('keys'),{fs:30});uiBtn(650,464,290,84,'ESCI DALLA VR',()=>{if(VR.session)VR.session.end();},{fs:30});
+    uiSummary(610);uiText('Volume '+Math.round(SET.vol*100)+'%   ·   Rotazione a scatti '+SET.snap+'°',640,660,24,'#9aa');
+  }else if(S==='prep'){
+    uiText('PRIMA DELLA MISSIONE',640,90,52);uiSelRow(190,'Nemici','foes');uiSelRow(290,'Difficoltà','diff');uiSelRow(390,'Durata','dur');
+    uiText('Scegli come vuoi giocare, poi avvia.',640,490,26,'#aaa');
+    uiBtn(240,560,440,104,'AVVIA MISSIONE',()=>{uiClose();startGame();},{prim:1,fs:42});uiBtn(720,560,320,104,'INDIETRO',()=>uiOpen('main'),{fs:34});
   }else if(S==='set'){
-    uiText('IMPOSTAZIONI PARTITA',640,90,48);uiSelRow(200,'Nemici','foes');uiSelRow(300,'Difficoltà','diff');uiSelRow(400,'Durata','dur');
-    uiText('Valgono per le partite da soli e per le stanze che crei.',640,520,26,'#aaa');uiBtn(440,610,400,90,'INDIETRO',()=>uiOpen(game.state==='menu'?'main':'pause'));
+    uiText('IMPOSTAZIONI PARTITA',640,90,48);uiSelRow(190,'Nemici','foes');uiSelRow(290,'Difficoltà','diff');uiSelRow(390,'Durata','dur');
+    uiBtn(340,500,600,84,'AUDIO, COMFORT E VIBRAZIONE',()=>uiOpen('set2'),{fs:30});
+    uiText('Valgono per le partite da soli e per le stanze che crei.',640,610,24,'#aaa');uiBtn(440,670,400,84,'INDIETRO',()=>uiOpen('main'),{fs:34});
+  }else if(S==='set2'){
+    uiText('AUDIO, COMFORT E VIBRAZIONE',640,80,46);
+    uiStepRow(180,'Volume',Math.round(SET.vol*100)+'%',()=>uiVol(-.1),()=>uiVol(.1));
+    uiStepRow(270,'Rotazione a scatti',SET.snap+'°',()=>{SET.snap=Math.max(15,SET.snap-15);vrSave();uiDraw();},()=>{SET.snap=Math.min(60,SET.snap+15);vrSave();uiDraw();});
+    uiToggleRow(360,'Vignettatura di comfort',()=>SET.vig,v=>{SET.vig=v;vrSave();});uiToggleRow(450,'Vibrazione dei controller',()=>SET.hapt,v=>{SET.hapt=v;vrSave();});
+    uiBtn(440,610,400,90,'INDIETRO',()=>uiOpen(game.state==='menu'?'set':'pause'));
   }else if(S==='keys'){
     uiText('COMANDI VR',640,70,48);
     ['Stick sinistro: muoviti (spinto al massimo: corsa)','Stick destro ←/→: giri a scatti · ↑/↓: cambia arma','Grilletto destro: fuoco · lancio · coltello','Grip (una mano qualsiasi): mira / alza lo scudo','A: salta · B: ricarica · X: arma successiva','Grilletto sinistro: prendi / scambia arma a terra','Y: menu di pausa (abbandona, esci dalla VR)','Accovacciarsi: ti abbassi tu · niente scivolata','Due mani vicine su fucile o pompa: mira più stabile'].forEach((s,i)=>uiText(s,640,150+i*52,30,'#e8e8e8'));
     uiBtn(440,650,400,90,'INDIETRO',()=>uiOpen(game.state==='menu'?'main':'pause'));
   }else if(S==='mp'){uiDrawMp();}
   else if(S==='pause'){
-    uiText('PAUSA',640,90,64);uiBtn(340,200,600,100,'RIPRENDI',uiResume,{prim:1,fs:46});uiBtn(340,320,600,84,'COMANDI',()=>uiOpen('keys'));
-    if(MP.on&&MP.room)uiText('Stanza '+MP.room.code,640,420,34,'#ffd9a8');
+    uiText('PAUSA',640,80,64);uiBtn(340,180,600,100,'RIPRENDI',uiResume,{prim:1,fs:46});
+    uiBtn(340,296,290,84,'IMPOSTAZIONI',()=>uiOpen('set2'),{fs:28});uiBtn(650,296,290,84,'COMANDI',()=>uiOpen('keys'),{fs:28});
+    if(MP.on&&MP.room)uiText('Stanza '+MP.room.code,640,404,34,'#ffd9a8');
     uiBtn(340,480,600,84,'ABBANDONA PARTITA',()=>uiOpen('confirm'));uiBtn(340,580,600,84,'ESCI DALLA VR',()=>{if(VR.session)VR.session.end();});
   }else if(S==='confirm'){
     uiText('ABBANDONARE?',640,150,60);uiText(MP.on&&MP.host?'Sei il leader: la partita finisce per tutti.':MP.on?'Lascerai la squadra: gli altri continuano.':'Perderai i progressi di questa partita.',640,260,32,'#ffd9a8');
@@ -2337,17 +2359,14 @@ function uiDraw(){
   uiTex.needsUpdate=true;
 }
 function uiOpen(screen){
-  vrUI.screen=screen;vrUI.hover=-1;
-  if(!vrUI.open){
-    vrUI.open=true;uiMesh.visible=true;
-    if(game.state==='menu'){rig.position.set(0,0,36);rig.rotation.set(0,0,0);uiMesh.position.set(0,1.5,34.1);uiMesh.rotation.set(0,0,0);} // menu: in front of the arena
-    else{camera.getWorldPosition(_t1);camera.getWorldDirection(_d);_d.y=0;_d.normalize();uiMesh.position.set(_t1.x+_d.x*1.9,_t1.y-.08,_t1.z+_d.z*1.9);uiMesh.rotation.set(0,Math.atan2(-_d.x,-_d.z),0);}
-  }
-  if(screen==='main'&&game.state==='menu'){rig.position.set(0,0,36);rig.rotation.set(0,0,0);}
+  vrUI.screen=screen;vrUI.hover=-1;const was=vrUI.open;vrUI.open=true;uiMesh.visible=true;
+  if(game.state==='menu'){rig.position.set(0,0,36);rig.rotation.set(0,0,0);uiMesh.position.set(0,1.5,34.1);uiMesh.rotation.set(0,0,0);} // menu: the panel is re-placed every time, also after leaving a match (the rig has just been moved)
+  else if(!was){camera.getWorldPosition(_t1);camera.getWorldDirection(_d);_d.y=0;_d.normalize();uiMesh.position.set(_t1.x+_d.x*1.9,_t1.y-.08,_t1.z+_d.z*1.9);uiMesh.rotation.set(0,Math.atan2(-_d.x,-_d.z),0);}
   if(screen==='pause'&&(game.state==='playing'||game.state==='down')){VR.pausing=true;pauseGame();VR.pausing=false;}
+  vrBack.visible=true;
   uiDraw();
 }
-function uiClose(){vrUI.open=false;uiMesh.visible=false;uiRay.visible=false;}
+function uiClose(){vrUI.open=false;uiMesh.visible=false;uiRay.visible=false;vrBack.visible=false;}
 function uiResume(){uiClose();if(game.state==='paused')resumeGame();}
 function vrUiUpdate(dt){
   const R=VR.ctl,L=vrC.find(c=>c.userData.hand==='left'&&c.userData.gp),gpR=R&&R.userData.gp,pv=VR.prevUI;
@@ -2356,6 +2375,7 @@ function vrUiUpdate(dt){
   if(game.state==='dead'&&!(vrUI.open&&vrUI.screen==='end'))uiOpen('end');
   if(yEdge){if(!vrUI.open&&(game.state==='playing'||game.state==='down'))uiOpen('pause');else if(vrUI.open&&vrUI.screen==='pause')uiResume();}
   if(!vrUI.open)return;
+  vrBack.visible=true;camera.getWorldPosition(vrBack.position);vrBack.material.opacity=(game.state==='menu'||game.state==='dead')?1:.6;
   vrUI.t-=dt;if(vrUI.t<=0){vrUI.t=.5;uiDraw();} // lobby players, messages...
   let hv=-1;
   if(R){R.getWorldPosition(_t1);R.getWorldQuaternion(_vq);_d.set(0,0,-1).applyQuaternion(_vq);uiRC.set(_t1,_d);

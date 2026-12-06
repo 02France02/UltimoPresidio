@@ -1,5 +1,11 @@
 # Changelog — Ultimo Presidio
 
+## v0.14 — 2026-12-06
+- VR: entrando nel visore si vede solo la schermata principale su sfondo scuro (cupola `vrBack`), non più l'arena. "Inizia missione" apre una schermata *Prima della missione* (nemici, difficoltà, durata) con "Avvia missione".
+- VR: "Abbandona partita" e "Torna al menu" ora riportano davvero al menu (il pannello viene riposizionato davanti al rig dopo l'uscita dalla partita).
+- VR: nuova schermata *Audio, comfort e vibrazione* (volume, rotazione a scatti 15–60°, vignettatura, vibrazione), salvata in `up_vr`; raggiungibile anche dalla pausa.
+- File: `index.html`, `ARCHITETTURA.md`
+
 ## v0.13 — 2026-12-06
 - VR: l'arma si impugna con un solo braccio (il braccio sinistro non passa più sotto l'arma); i suggerimenti dicono "Premi B per ricaricare" e "Premi il grilletto sinistro per prendere" invece dei tasti del PC (e "Tocca RIC./PRENDI" sul telefono).
 - File: `index.html`, `ARCHITETTURA.md`
