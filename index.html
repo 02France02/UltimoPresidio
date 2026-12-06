@@ -71,7 +71,7 @@
   .tonly{display:none}body.touch .tonly{display:inline-block}body.touch p.tonly{display:block}
   .btn.dng{background:transparent;color:#ff8a7a;border:2px solid #ff6a5a;font-size:14px;padding:10px 26px;margin-top:14px}.btn.dng:hover{background:rgba(255,106,90,.18)}
   #invcode{font-size:56px;letter-spacing:.3em;text-indent:.3em;font-weight:800;color:#ffb866}#invlink{font-size:13px;opacity:.85;word-break:break-all;max-width:420px;margin:6px 0}
-  .secs{display:flex;gap:14px;margin-top:16px;justify-content:center}
+  .secs{display:flex;flex-wrap:wrap;gap:14px;margin-top:16px;justify-content:center}
   .btn.sec{background:transparent;color:#ffb866;border:2px solid #ffb866;font-size:15px;padding:12px 30px;margin-top:0}.btn.sec:hover{background:rgba(255,184,102,.18)}
   body.touch #kbody{display:none}
   #legm .keys{max-height:62vh;overflow:auto;margin-top:12px}
@@ -137,7 +137,7 @@
   <p>Droni da combattimento fuori controllo hanno invaso il deposito. Sei l'ultimo operatore rimasto: resisti, ondata dopo ondata.</p>
   <button class="btn" id="start">Inizia missione</button>
   <button class="btn sm" id="mpbtn" style="margin-top:10px">Multiplayer</button>
-  <div class="secs"><button class="btn sec" id="openkeys">Comandi</button><button class="btn sec" id="legbtn">Leggenda</button></div>
+  <div class="secs"><button class="btn sec" id="openkeys">Comandi</button><button class="btn sec" id="legbtn">Leggenda</button><button class="btn sec hidden" id="vrbtn">Entra in VR</button></div>
   <p id="thint" class="hidden" style="font-size:12px;margin:8px 0 0">Sinistra: joystick (al massimo = corsa) · Destra: trascina per guardare · tasti a destra</p>
   
   <div class="opts">
@@ -149,7 +149,7 @@
 </div>
 
 <div id="pause" class="ov hidden"><h3>In pausa</h3><h1 style="font-size:48px">PAUSA</h1><button class="btn" id="resume">Riprendi</button><button class="btn sm hidden" id="addplayer" style="margin-top:12px">Aggiungi giocatore</button>
-  <div class="secs"><button class="btn sec" id="openkeys2">Comandi</button><button class="btn sec" id="legbtn2">Leggenda</button></div>
+  <div class="secs"><button class="btn sec" id="openkeys2">Comandi</button><button class="btn sec" id="legbtn2">Leggenda</button><button class="btn sec hidden" id="vrbtn2">Entra in VR</button></div>
   <button class="btn dng" id="quitbtn">Abbandona partita</button></div>
 <div id="dead" class="ov hidden"><h3 id="deadh3">Fine della partita</h3><h1 id="deadh1" style="font-size:56px">PARTITA TERMINATA</h1><p id="deadtxt"></p><button class="btn" id="retry">Riprova</button></div>
 <div id="mpm" class="ov hidden"><h3>Cooperativo online</h3><h1 style="font-size:44px">LOBBY</h1>
@@ -213,12 +213,14 @@ const tj = {x:0,y:0,sprint:false,jump:false,crouch:false}; // virtual joystick +
 if(TOUCH)document.body.classList.add('touch');
 const MP = {on:false,host:false,id:0,ws:null,room:null,remotes:new Map(),out:[],ev:[],sendT:0,snapT:0}; // multiplayer state (host simulates, guests mirror)
 const isGuest = () => MP.on && !MP.host;
+const VR = {on:false,session:null,ctl:null,left:null,snap:0,sw:0,prev:{},pausing:false}; // ctl = right controller (weapon), left = wrist panel + shield
 const anyIn = f => f(player.pos) || [...MP.remotes.values()].some(r => f(r.pos)); // any player (local or remote) satisfies f(pos)
 
 /* ================================================================== RENDERER */
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:false, powerPreference:'high-performance'});
 renderer.shadowMap.enabled = true;
+renderer.xr.enabled = true; // WebXR (Meta Quest): has no effect until a VR session starts
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.62;
@@ -227,7 +229,7 @@ const maxAniso = renderer.capabilities.getMaxAnisotropy();
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, 0.03, 40000);
 camera.rotation.order = 'YXZ';
-scene.add(camera);
+const rig = new THREE.Group(); scene.add(rig); rig.add(camera); // in VR the headset pose is applied relative to this rig (it follows the player)
 
 /* ================================================================== SKY + LIGHT */
 const sunDir = new V3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90-17), THREE.MathUtils.degToRad(218));
@@ -834,6 +836,7 @@ function movePlayer(dt){
 }
 function updatePlayer(dt){
   const P=player;
+  if(VR.on)vrInput(dt);
   const f=clamp((down('forward')?1:0)-(down('back')?1:0)+tj.y,-1,1),s=clamp((down('right')?1:0)-(down('left')?1:0)+tj.x,-1,1);
   const cNow=down('crouch')||tj.crouch;
   P.slideCd=Math.max(0,P.slideCd-dt);
@@ -843,7 +846,7 @@ function updatePlayer(dt){
   P.cPrev=cNow;
   const sliding=P.slideT>0;if(sliding)P.slideT=Math.max(0,P.slideT-dt);
   const crouch=cNow||sliding;P.crouchT=damp(P.crouchT,crouch?1:0,12,dt);
-  const isSh=!!W[curW].shield,wantAds=mouse.r&&switchTo<0&&(isSh||!W[curW].reloading);
+  const isSh=!!W[curW].shield,wantAds=mouse.r&&switchTo<0&&(isSh||!W[curW].reloading)&&(!VR.on||isSh); // in VR the grip only raises the shield
   const sprinting=(down('sprint')||tj.sprint)&&f>0&&!wantAds&&!crouch&&!mouse.l&&P.onGround;
   P.sprinting=sprinting;P.wantAds=wantAds;P.shieldUp=isSh&&wantAds;
   P.rsT+=dt;if(P.rsT>=3&&P.rsHp<RS_MAX)P.rsHp=Math.min(RS_MAX,P.rsHp+RS_REGEN*dt); // regenerates after 3 s without being hit
@@ -861,6 +864,7 @@ function updatePlayer(dt){
   const hs=Math.hypot(P.vel.x,P.vel.z);
   if(P.onGround&&hs>.5){P.bobT+=dt*hs*1.9;P.stepT-=dt*hs;if(P.stepT<=0){P.stepT=2.3;SND.step();}}
   P.recP=damp(P.recP,0,7,dt);P.recY=damp(P.recY,0,7,dt);P.shake=damp(P.shake,0,5,dt);P.dip=damp(P.dip,0,9,dt);
+  if(VR.on){vrCamera(P);return;}
   const eye=lerp(1.66,1.05,P.crouchT)-P.dip+Math.abs(Math.sin(P.bobT))*.035*Math.min(1,hs/4.5)*(P.onGround?1:0);
   camera.position.set(P.pos.x,P.pos.y+eye,P.pos.z);
   const sh=P.shake;
@@ -886,20 +890,20 @@ function hurt(dmg,src){
 
 /* ================================================================== SHOOTING */
 const ray=new THREE.Raycaster(),_o=new V3(),_d=new V3(),_r=new V3(),_u=new V3(),_e=new V3(),_n=new V3(),_m=new V3(),_t1=new V3(),_t2=new V3(),_t3=new V3();
-function muzzleWorld(w,out){w.g.updateMatrixWorld(true);w.muzzle.getWorldPosition(out);camera.getWorldPosition(_t1);return out.sub(_t1).divideScalar(VM_S).add(_t1);}
+function muzzleWorld(w,out){w.g.updateMatrixWorld(true);w.muzzle.getWorldPosition(out);if(VR.on)return out;camera.getWorldPosition(_t1);return out.sub(_t1).divideScalar(VM_S).add(_t1);}
 function shoot(w){
-  if(w.melee){w.cool=60/w.rpm;mouse.buf=0;w.slashT=1;SND.knife();camera.getWorldPosition(_o);camera.getWorldDirection(_d);hitscan(w,_o,_d);return;}
+  if(w.melee){w.cool=60/w.rpm;mouse.buf=0;w.slashT=1;SND.knife();aimRay(_o,_d);hitscan(w,_o,_d);return;}
   if(w.grenade){w.ammo--;w.cool=.9;mouse.buf=0;throwGrenade();return;}
   w.ammo--;w.cool=60/w.rpm/(1+.35*(player.adrenT>0?1:0));mouse.buf=0;
   const ads=adsT;
   kickZ+=w.kick*1.6;kickR+=w.kick*2.2;player.recP+=w.kick*(1-ads*.35);player.recY+=(Math.random()-.5)*w.kick*.7;
   spreadBloom=Math.min(.03,spreadBloom+w.bloom);
   w.flash.visible=true;w.flash.rotation.z=Math.random()*6.28;w.flash.scale.setScalar(rand(.75,1.2));flashT=.045;
-  muzzleWorld(w,_m);camera.getWorldDirection(_d);muzzleLight.position.copy(_m).addScaledVector(_d,1.6);muzzleLight.intensity=w.key==='shotgun'?40:22;
+  muzzleWorld(w,_m);aimRay(_o,_d);muzzleLight.position.copy(_m).addScaledVector(_d,1.6);muzzleLight.intensity=w.key==='shotgun'?40:22;
   SND[w.key]();
   if(w.key==='shotgun'){w.pumpT=0;w.pumpS=0;}else ejectShell(w);
   if(w.key==='pistol')w.slideK=1;
-  camera.getWorldPosition(_o);camera.getWorldDirection(_d);
+  aimRay(_o,_d);
   _r.crossVectors(_d,camera.up).normalize();_u.crossVectors(_r,_d);
   for(let i=0;i<w.pellets;i++){
     const a=Math.random()*6.283,rr=Math.sqrt(Math.random())*curSpread;
@@ -935,7 +939,7 @@ function hitscan(w,o,dir){
   }
   return end;
 }
-function ejectShell(w){
+function ejectShell(w){if(VR.on)return;
   const s=shells[shellI++%shells.length];const big=w.key==='shotgun';s.m.geometry=big?s.g2:s.g1;s.m.material=big?M.shellRed:M.brass;
   camera.getWorldDirection(_t1);_t2.crossVectors(_t1,camera.up).normalize();
   s.m.position.copy(camera.position).addScaledVector(_t1,.42).addScaledVector(_t2,lerp(.2,.06,adsT)).y-=lerp(.16,.07,adsT);
@@ -982,6 +986,7 @@ function updateWeapon(dt){
   g.position.y+=-Math.abs(Math.sin(P.bobT))*.009*bob-switchT*.28-sprintT*.03-rl*.07+swayY*.2-P.dip*.15+Math.sin(time*1.6)*.0015*k;
   g.position.z+=kickZ+P.crouchT*.01*k;
   g.rotation.set(kickR*.6-switchT*.9-sprintT*.22+rl*.42+swayY*.6, w.hipRot*k+sprintT*.55+swayX*.8+rl*.15, rl*.5+swayX*-.6);
+  if(VR.on){g.position.set(0,-.03,.05+kickZ*.5);g.rotation.set(kickR*.6+rl*.4,0,0);}
   if(w.melee){w.slashT=damp(w.slashT||0,0,9,dt);g.position.z-=w.slashT*.12;g.position.x-=w.slashT*.1;g.rotation.x-=w.slashT*.9;g.rotation.z+=w.slashT;}
   if(w.hideAds)for(const m of w.hideAds)m.visible=adsT<.55;
   shieldG.visible=!!w.shield&&(adsT>.02||player.shieldUp);
@@ -1266,7 +1271,7 @@ function updateSoldier(n,dt){
 /* ================================================================== EXPLOSIONS / BARRELS / PICKUPS */
 const timers=[];const after=(t,fn)=>timers.push({t,fn});
 function explodeFx(pos,radius,dmg){
-  const s=radius/5,dist=pos.distanceTo(camera.position);
+  const s=radius/5,dist=pos.distanceTo(eyeW);
   for(let i=0;i<22;i++){const v=rsphere(4.5*s);fire.add(pos.x+v.x*.1,pos.y+v.y*.1,pos.z+v.z*.1,v.x,v.y+1.5,v.z,rand(.3,.65),1.2*s,3.4*s,rand(5,9),rand(2,3.6),.6,.9,-1,2.5);}
   for(let i=0;i<28;i++){const v=rsphere(2.6*s);smoke.add(pos.x+v.x*.35,pos.y+Math.abs(v.y)*.35,pos.z+v.z*.35,v.x,Math.abs(v.y)+.8,v.z,rand(2.4,4.8),1.6*s,rand(3.5,5.5)*s,.1,.095,.09,.8,-.25,1.6);}
   for(let i=0;i<36;i++){const v=rsphere(13*s);fire.add(pos.x,pos.y,pos.z,v.x,Math.abs(v.y)+2,v.z,rand(.5,1.3),.1,.03,9,5,1.6,1,12,.3);}
@@ -1295,7 +1300,7 @@ const grGeo=SPH(.07,10),grMat=new THREE.MeshStandardMaterial({color:0x3b4a2c,rou
 function mkGrenadeMesh(){const m=new THREE.Mesh(grGeo,grMat);m.castShadow=true;scene.add(m);return m;}
 function spawnGrenade(x,y,z,vx,vy,vz,owner){const m=mkGrenadeMesh();m.position.set(x,y,z);const g={id:++grId,m,vel:new V3(vx,vy,vz),t:0,owner:owner||0};grenades.push(g);return g;}
 function throwGrenade(){
-  camera.getWorldPosition(_o);camera.getWorldDirection(_d);
+  aimRay(_o,_d);
   const x=_o.x+_d.x*.6,y=_o.y+_d.y*.6-.15,z=_o.z+_d.z*.6,vx=_d.x*14+player.vel.x*.5,vy=_d.y*14+3.2,vz=_d.z*14+player.vel.z*.5;
   if(isGuest())mpToHost(['g',r2(x),r2(y),r2(z),r2(vx),r2(vy),r2(vz)]);else spawnGrenade(x,y,z,vx,vy,vz,MP.id||1);
   SND.click(.4,900);sNoise(.1,{f0:700,f1:300,gain:.25});
@@ -1372,7 +1377,7 @@ function hitBreakable(b){ // steel structures take several blasts: dents and dus
   if(!b.alive)return;b.h++;if(b.h>=b.need){breakIt(b);return;}
   const c=b.collider;sparks(b.pos,18,6);spawnDebris(b.pos,c.max.x-c.min.x,c.max.y-c.min.y,c.max.z-c.min.z,3,b.mat);
   for(let i=0;i<6;i++){const v=rsphere(1.4);smoke.add(b.pos.x+v.x,b.pos.y+Math.abs(v.y),b.pos.z+v.z,v.x,v.y+.6,v.z,rand(.8,1.5),.3,rand(1,1.8),.4,.38,.35,.5,0,1.5);}
-  SND.crash(b.pos.distanceTo(camera.position));
+  SND.crash(b.pos.distanceTo(eyeW));
 }
 function breakIt(b){
   if(!b.alive)return;b.alive=false;
@@ -1382,7 +1387,7 @@ function breakIt(b){
   spawnDebris(b.pos,w,h,d,wood?8:11,b.mat);
   const dc=wood?[.42,.32,.2]:[.45,.43,.4];
   for(let i=0;i<9;i++){const v=rsphere(1.6);smoke.add(b.pos.x,b.pos.y,b.pos.z,v.x,Math.abs(v.y)+.4,v.z,rand(.8,1.6),.3,rand(1,1.8),dc[0],dc[1],dc[2],.5,0,1.5);}
-  SND.crash(b.pos.distanceTo(camera.position));
+  SND.crash(b.pos.distanceTo(eyeW));
   for(const o of breakables){const bs=o.bases||(o.base?[o.base]:null);if(o.alive&&bs&&bs.includes(b)&&bs.every(x=>!x.alive))after(.05,()=>breakIt(o));}
 }
 function restoreBreakables(force){
@@ -1567,7 +1572,8 @@ function startGame(){
   if(TOUCH)try{const de=document.documentElement,r=de.requestFullscreen&&de.requestFullscreen({navigationUI:'hide'});if(r)r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});}catch(e){}
 }
 function lock(){if(NOLOCK)return;try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
-function pauseGame(){if(game.state!=='playing'&&game.state!=='down')return;game.prev=game.state;game.state='paused';show('pause',true);show('addplayer',MP.on);mouse.l=mouse.r=false;for(const k in keys)keys[k]=false;}
+function pauseGame(){if(VR.on&&!VR.pausing)return; // blur/visibility events fire when a VR session starts
+  if(game.state!=='playing'&&game.state!=='down')return;game.prev=game.state;game.state='paused';show('pause',true);show('addplayer',MP.on);mouse.l=mouse.r=false;for(const k in keys)keys[k]=false;}
 function resumeGame(){if(game.state!=='paused')return;game.state=game.prev||'playing';show('pause',false);if(AC)AC.resume();}
 function die(){ // you drop, the world goes on, and you are back 2 seconds later
   player.alive=false;game.state='down';mouse.l=mouse.r=false;vm.visible=false;player.deadT=0;player.respawnT=2;
@@ -1615,6 +1621,7 @@ function renderHelp(){
   row('Equipaggiamento','Fino a 4 armi: fucile, pistola e coltello + una trovata (pompa, scudo o granate nei bunker o lasciate dai nemici)');
   row('Bunker','Ti ripari dentro · le esplosioni interne staccano i muri e alla 3ª crolla');
   row('Scudo balistico',(TOUCH?'Pulsante Mira/Scudo':'Clic destro')+': copre quasi tutto il corpo davanti (piedi scoperti) · altrimenti sta sulla schiena · barra grigia = integrità, si rigenera dopo 3 s senza colpi');
+  row('VR (Meta Quest)','Apri il gioco nel browser del Quest e premi Entra in VR · stick sinistro: muovi (al massimo = corsa) · stick destro: gira a scatti, su/giù cambia slot · grilletto destro: fuoco · grip destro: scudo · A salta · B ricarica · X abbassati · grilletto sinistro: prendi/scambia · Y esci dalla VR (pausa e menu)');
   updateSlotLabels();
 }
 $('openkeys').onclick=$('openkeys2').onclick=()=>{capture=null;renderKeys();show('keysm',true);};
@@ -1957,15 +1964,119 @@ $('invshare').onclick=()=>{navigator.share({title:'Ultimo Presidio',text:'Entra 
 $('mpcopy').onclick=async()=>{mpStatus((await copyText(inviteLink()))?'Link copiato':'Copia non riuscita');};
 $('mpleave').onclick=()=>{mpSend({t:'leave'});if(MP.ws){const w=MP.ws;MP.ws=null;w.close();}MP.room=null;MP.id=0;show('mpm',false);show('menu',true);};
 
+/* ================================================================== VR (Meta Quest / WebXR) */
+// Rig = headset + controllers. The right controller holds the weapon and aims; the left one carries a wrist panel (HUD) and the riot shield.
+// Menus stay on the flat page: set everything up there, press "Entra in VR" and the match goes on in the headset (Y leaves VR and pauses).
+const eyeW=new V3(),_vq=new THREE.Quaternion();
+function aimRay(o,d){
+  if(VR.on&&VR.ctl){VR.ctl.getWorldPosition(o);VR.ctl.getWorldQuaternion(_vq);d.set(0,0,-1).applyQuaternion(_vq);}
+  else{camera.getWorldPosition(o);camera.getWorldDirection(d);}
+}
+const vrCv=document.createElement('canvas');vrCv.width=512;vrCv.height=320;
+const vrCx=vrCv.getContext('2d'),vrTex=new THREE.CanvasTexture(vrCv);vrTex.colorSpace=THREE.SRGBColorSpace;
+const vrPanel=new THREE.Mesh(new THREE.PlaneGeometry(.26,.1625),new THREE.MeshBasicMaterial({map:vrTex,transparent:true,depthTest:false}));
+vrPanel.renderOrder=998;vrPanel.position.set(0,.05,0);vrPanel.rotation.x=-.9;
+const vrHand=new THREE.Mesh(new THREE.BoxGeometry(.05,.04,.1),M.glove);vrHand.position.z=.03;
+const vrFlash=new THREE.Mesh(new THREE.PlaneGeometry(4,4),new THREE.MeshBasicMaterial({color:0xff2010,transparent:true,opacity:0,depthTest:false,depthWrite:false}));
+vrFlash.position.z=-.3;vrFlash.renderOrder=999;vrFlash.visible=false;camera.add(vrFlash);
+const vrC=[renderer.xr.getController(0),renderer.xr.getController(1)];
+vrC.forEach(c=>{
+  rig.add(c);
+  c.addEventListener('connected',e=>{
+    c.userData.hand=e.data.handedness;c.userData.gp=e.data.gamepad;
+    if(e.data.handedness==='right'){VR.ctl=c;c.add(vm);vm.scale.setScalar(.5);vm.position.set(0,0,0);vm.rotation.set(0,0,0);}
+    else if(e.data.handedness==='left'){VR.left=c;c.add(shieldG,vrPanel,vrHand);shieldG.scale.setScalar(.6);}
+  });
+  c.addEventListener('disconnected',()=>{c.userData.gp=null;});
+});
+function vrPulse(c,power,ms){try{const a=c&&c.userData.gp&&c.userData.gp.hapticActuators;if(a&&a[0]&&a[0].pulse)a[0].pulse(power,ms);}catch(_){}}
+function vrInput(dt){ // thumbsticks, triggers and buttons -> the same state the keyboard/touch controls drive
+  const P=player;let mx=0,my=0;
+  for(const c of vrC){
+    const gp=c.userData.gp;if(!gp)continue;
+    const h=c.userData.hand,a=gp.axes,b=gp.buttons,pv=VR.prev[h]||(VR.prev[h]=[]),ax=a[2]||0,ay=a[3]||0;
+    const btn=i=>!!(b[i]&&b[i].pressed),edge=i=>btn(i)&&!pv[i];
+    if(h==='left'){
+      mx=ax;my=-ay;
+      if(edge(0))takeWeapon();
+      if(edge(4))tj.crouch=!tj.crouch;
+      if(edge(5)&&VR.session)VR.session.end();
+    }else if(h==='right'){
+      if(btn(0)){if(!pv[0]){mouse.buf=.18;vrPulse(c,.5,30);}mouse.l=true;}else mouse.l=false;
+      mouse.r=btn(1);tj.jump=btn(4);
+      if(edge(5))startReload(W[curW]);
+      if(Math.abs(ax)>.7){if(!VR.snap){VR.snap=1;rig.rotation.y-=Math.sign(ax)*Math.PI/6;}}else if(Math.abs(ax)<.3)VR.snap=0; // snap turn
+      if(Math.abs(ay)>.7){if(!VR.sw){VR.sw=1;const cs=inv.indexOf(curW),d=ay<0?1:3;for(let k=1;k<=4;k++){const s=(cs+d*k)%4;if(inv[s]>=0){switchWeapon(s);break;}}}}else if(Math.abs(ay)<.3)VR.sw=0;
+    }
+    for(let i=0;i<b.length;i++)pv[i]=btn(i);
+  }
+  const m=Math.hypot(mx,my);tj.x=m<.15?0:mx;tj.y=m<.15?0:my;tj.sprint=m>.92&&my>.5;
+  camera.getWorldDirection(_d);P.yaw=Math.atan2(-_d.x,-_d.z);P.pitch=Math.asin(clamp(_d.y,-1,1)); // heading = where the head looks
+}
+function vrCamera(P){
+  rig.position.set(P.pos.x,P.pos.y-.55*P.crouchT,P.pos.z);
+  camera.getWorldPosition(_t1);chest.set(_t1.x,_t1.y-.35,_t1.z);
+  if(VR.left){shieldG.position.set(0,0,-.3);shieldG.rotation.set(0,0,0);}
+  vrFlash.visible=game.dmgFx>.02;if(vrFlash.visible)vrFlash.material.opacity=Math.min(.45,game.dmgFx*.55);
+  camera.updateMatrixWorld(true);
+}
+let vrHudT=0;
+function vrHud(dt){ // wrist panel, redrawn ~10 times a second
+  vrHudT-=dt;if(vrHudT>0)return;vrHudT=.1;
+  const c=vrCx,P=player,w=W[curW];
+  c.clearRect(0,0,512,320);c.fillStyle='rgba(6,10,12,.8)';c.fillRect(0,0,512,320);
+  c.strokeStyle='rgba(255,184,102,.85)';c.lineWidth=3;c.strokeRect(2,2,508,316);
+  c.textBaseline='top';c.fillStyle='#fff';c.font='bold 22px sans-serif';
+  const left=isGuest()?(game.left||0):drones.filter(d=>d.alive).length+npcs.filter(n=>n.alive).length+game.queue.length;
+  c.fillText('ONDATA '+(game.wave||1)+'   OSTILI '+left+'   '+(game.duration?fmtT(game.timeLeft):'∞'),14,10);c.fillText('PUNTI '+game.score,14,38);
+  const bar=(y,v,col,label)=>{c.fillStyle='rgba(255,255,255,.18)';c.fillRect(14,y,320,18);c.fillStyle=col;c.fillRect(14,y,320*clamp(v,0,1),18);c.font='bold 14px sans-serif';c.lineWidth=3;c.strokeStyle='#000';c.strokeText(label,20,y+2);c.fillStyle='#fff';c.fillText(label,20,y+2);};
+  bar(76,P.hp/100,P.hp<30?'#ff4a3a':'#e9efe6','VITA '+Math.ceil(P.hp));
+  bar(100,P.shield/shieldMax(),'#46c8ff','SCUDO '+Math.ceil(P.shield));
+  if(hasShield())bar(124,P.rsHp/RS_MAX,P.rsBroken?'#ff4a3a':'#b8c4d0','SCUDO BAL. '+Math.round(P.rsHp/RS_MAX*100)+'%');
+  if(P.adrenT>0)bar(148,P.adrenT/ADR_T,'#ffa020','ADRENALINA');
+  c.font='bold 20px sans-serif';c.fillStyle='#ffd27a';c.fillText(w.short+(w.melee?'':'   '+w.ammo+' / '+(w.reserve===Infinity?'∞':w.reserve)),14,176);
+  const cs=inv.indexOf(curW);c.font='14px sans-serif';c.fillText([0,1,2,3].map(i=>(i===cs?'[':' ')+(i+1)+' '+slotLabel(i)+(i===cs?']':' ')).join(' '),14,206);
+  c.drawImage($('radar'),356,64,142,142);
+  c.font='bold 17px sans-serif';c.fillStyle='#fff';
+  const msg=game.state==='dead'?'PARTITA FINITA — premi Y per uscire dalla VR':game.bannerT>0?$('bh').textContent+'  '+$('bp').textContent:$('hint').textContent;
+  c.fillText(msg.slice(0,46),14,240);c.fillText(msg.slice(46,92),14,262);
+  if(!P.alive){c.fillStyle='#ff6a5a';c.fillText('SEI CADUTO — rientri tra '+Math.ceil(Math.max(0,P.respawnT))+' s',14,288);}
+  if(game.state!=='playing'&&game.state!=='down')vrFlash.visible=false;
+  vrTex.needsUpdate=true;
+}
+async function enterVR(){
+  if(VR.on||!navigator.xr)return;
+  try{
+    applyQuality('bassa'); // the headset needs the light settings: small shadows, no post-processing
+    const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});
+    renderer.xr.setReferenceSpaceType('local-floor');renderer.xr.setFramebufferScaleFactor(.8);try{renderer.xr.setFoveation(1);}catch(_){}
+    await renderer.xr.setSession(s);
+    VR.session=s;VR.on=true;VR.prev={};s.addEventListener('end',vrEnd);
+    for(const id of ['menu','pause','keysm','legm','mpm','invm','quitm'])show(id,false);
+    if(game.state==='menu')startGame();else if(game.state==='paused')resumeGame();
+  }catch(e){applyQuality($('quality').value);alert('VR non disponibile: '+e.message);}
+}
+function vrEnd(){
+  VR.on=false;VR.session=null;VR.ctl=VR.left=null;VR.snap=VR.sw=0;VR.prev={};
+  camera.add(vm);vm.scale.setScalar(VM_S);vm.position.set(0,0,0);vm.rotation.set(0,0,0);
+  vm.add(shieldG);shieldG.scale.setScalar(1);shieldG.position.set(0,0,-.55);shieldG.rotation.set(0,0,0);
+  vrPanel.removeFromParent();vrHand.removeFromParent();
+  rig.position.set(0,0,0);rig.rotation.set(0,0,0);vrFlash.visible=false;
+  tj.x=tj.y=0;tj.sprint=tj.jump=tj.crouch=false;mouse.l=mouse.r=false;
+  applyQuality($('quality').value);
+  VR.pausing=true;pauseGame();VR.pausing=false; // back on the flat page: pause menu (leave match, legend, controls...)
+}
+$('vrbtn').onclick=$('vrbtn2').onclick=enterVR;
+if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok){show('vrbtn',true);show('vrbtn2',true);}}).catch(()=>{});
+
 /* ================================================================== MAIN LOOP */
 const clock=new THREE.Clock();let time=0,fpsA=60;
 function frame(){
-  requestAnimationFrame(frame);
   const dt=Math.min(clock.getDelta(),.05);fpsA=lerp(fpsA,1/Math.max(dt,.001),.05);
-  step(dt);composer.render();
+  step(dt);if(VR.on){vrHud(dt);renderer.render(scene,camera);}else composer.render(); // no post-processing in VR
 }
 function step(dt){
-  time+=dt;
+  time+=dt;camera.getWorldPosition(eyeW);
   const st=game.state;
   if(TOUCH)tchShow(st==='playing'||st==='down'||TEDIT);
   const live=st==='playing'||st==='down'||(MP.on&&st==='paused'); // in multiplayer the world never stops
@@ -1991,7 +2102,7 @@ function step(dt){
   }
   if(st!=='paused'||MP.on){
     smoke.update(dt);fire.update(dt);
-    const us=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360));smoke.mat.uniforms.uScale.value=fire.mat.uniforms.uScale.value=us;
+    const us=VR.on?700:renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360));smoke.mat.uniforms.uScale.value=fire.mat.uniforms.uScale.value=us;
     for(const f of flashes){f.t+=dt;const k=1-f.t/f.dur;f.l.intensity=k>0?f.peak*k*k:0;}
     for(const tr of tracers){if(!tr.on)continue;tr.t+=dt;const h=Math.min(tr.dist,tr.t*260),tl=Math.max(0,h-9);
       if(tr.t>=tr.dur+.035){tr.on=false;tr.m.visible=false;continue;}
@@ -2018,8 +2129,8 @@ $('best').textContent=game.best?'Record: '+game.best:'';
 vm.visible=false;game.state='menu';
 show('loading',false);show('menu',true);
 window.__booted=true;
-window.__game={game,player,drones,W,camera,renderer,scene,keys,mouse,startGame,spawnDrone,explode,get fps(){return fpsA;},get curW(){return curW;},switchWeapon,bunkers,breakables,pickups,spawnPickup,hurt,supplyDrop,colliders,npcs,spawnSoldier,bunkerHit,KB,bolts,MP,step,mpOnMsg,quitToMenu,takeWeapon,equipSwap,get swapId(){return game.swapId;},inv,IDX,grenades,spawnGrenade,placeMapWeapons,bunkerCut,TL,get shieldUp(){return player.shieldUp;}};
-frame();
+window.__game={game,player,drones,W,camera,renderer,scene,keys,mouse,startGame,spawnDrone,explode,get fps(){return fpsA;},get curW(){return curW;},switchWeapon,bunkers,breakables,pickups,spawnPickup,hurt,supplyDrop,colliders,npcs,spawnSoldier,bunkerHit,KB,bolts,MP,step,mpOnMsg,VR,vrC,vrInput,vrHud,vrCamera,aimRay,vrEnd,rig,quitToMenu,takeWeapon,equipSwap,get swapId(){return game.swapId;},inv,IDX,grenades,spawnGrenade,placeMapWeapons,bunkerCut,TL,get shieldUp(){return player.shieldUp;}};
+renderer.setAnimationLoop(frame); // drives both the page and WebXR sessions
 </script>
 </body>
 </html>

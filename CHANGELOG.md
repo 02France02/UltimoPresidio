@@ -1,5 +1,10 @@
 # Changelog — Ultimo Presidio
 
+## v0.9 — 2026-12-06
+- Modalità VR per Meta Quest 3 (WebXR): pulsante *Entra in VR*, arma e mira dal controller destro, movimento con lo stick sinistro, rotazione a scatti, pannello al polso con vita/scudi/munizioni/radar, scudo nella mano sinistra, uscita con Y.
+- Il ciclo di rendering usa `setAnimationLoop` (necessario per il visore); la camera sta in un `rig` che segue il giocatore.
+- File: `index.html`, `ARCHITETTURA.md`
+
 ## v0.8 — 2026-12-06
 - Pulsante **Abbandona partita** (con conferma) nel menu di pausa: torna al menu; da ospite lascia la squadra, da leader chiude la partita per tutti.
 - Pulsante **Aggiungi giocatore** (online): codice stanza e link di invito (`?room=CODICE`), copia e condividi; nuovi giocatori possono entrare anche a partita in corso (max 4).

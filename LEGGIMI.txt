@@ -44,6 +44,12 @@ EQUIPAGGIAMENTO
   nei bunker o cadono dai nemici. Con 4 armi premi T per scambiare quella in mano.
   Menu iniziale: pulsanti Comandi (tasti, layout pulsanti) e Leggenda.
 
+REALTA' VIRTUALE (Meta Quest 3)
+  Apri il gioco dall'indirizzo https nel browser del Quest e premi "Entra in VR".
+  Stick sx: muovi · stick dx: gira a scatti, su/giu cambia slot · grilletto dx: fuoco
+  grip dx: scudo · A salta · B ricarica · X abbassati · grilletto sx: prendi arma
+  Y: esci dalla VR (pausa e menu sulla pagina piatta).
+
 MULTIPLAYER (cooperativo, fino a 4 giocatori, anche PC + telefono)
   Va aperto dall'indirizzo del server (non con doppio clic su index.html).
   Menu -> Multiplayer: uno crea la partita e condivide il codice di 4 lettere,

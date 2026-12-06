@@ -1,6 +1,6 @@
 # Architettura — Ultimo Presidio
 
-> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v0.8** (abbandona partita, aggiungi giocatore, rigenerazione, respawn, durata partita, visuale mentre si spara da telefono).
+> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v0.9** (modalità VR per Meta Quest 3; il resto è la v0.8).
 > Stato delle parti: ✅ fatto · 🔧 fatto, in verifica · 📋 pianificato (non esiste ancora nel codice).
 
 ## 1. Panoramica
@@ -46,8 +46,9 @@ Le sezioni sono marcate con commenti `/* ===== NOME */`, in quest'ordine:
 9. **EXPLOSIONS / BARRELS / PICKUPS** — `explode`, distruzione casse/barriere, danno ai bunker, bonus a terra, `supplyDrop`.
 10. **GAME FLOW + HUD** — ondate, radar, HUD, menu, pausa, morte, editor dei tasti.
 11. **TOUCH CONTROLS** ✅ — joystick, sguardo, tasti a schermo (testati con emulazione desktop, non su telefono vero).
-12. **MULTIPLAYER (client)** 🔧 — lobby, avatar remoti, snapshot, eventi, morte co-op (vedi §9).
-13. **MAIN LOOP / BOOT** — `frame()` (rAF + render) e `step(dt)` (logica, richiamabile anche nei test), avvio, `window.__game` (solo debug/test).
+12. **VR (Meta Quest / WebXR)** 🔧 — rig, controller, pannello al polso, ingresso/uscita dalla sessione (vedi §6).
+13. **MULTIPLAYER (client)** 🔧 — lobby, avatar remoti, snapshot, eventi, morte co-op (vedi §9).
+14. **MAIN LOOP / BOOT** — `frame()` (agganciato a `renderer.setAnimationLoop`, quindi vale anche in VR) e `step(dt)` (logica, richiamabile anche nei test), avvio, `window.__game` (solo debug/test).
 
 ## 4. Stati e ciclo di gioco
 `game.state`: `boot → menu → playing ⇄ paused → dead → (retry) playing`.
@@ -94,6 +95,16 @@ Ondata completata ⇒ `restoreBunkers`, `restoreBreakables`, rifornimenti in 2 b
 Sotto *Inizia missione* e *Multiplayer* ci sono due sezioni ben visibili, e l'elenco dei tasti compare solo lì dentro (stessi due pulsanti anche in pausa):
 - **Comandi** (`#keysm`): rimappatura dei tasti (PC) e, sul telefono, *Layout pulsanti*.
 - **Leggenda** (`#legm`): movimento, mouse, scivolata, slot, prendi/scambia, bonus, equipaggiamento, bunker, scudo.
+
+### VR – Meta Quest 3 (WebXR) 🔧
+Si gioca dal browser del Quest all'indirizzo https del gioco (WebXR richiede https; Render lo fornisce). Il pulsante **Entra in VR** compare in menu e in pausa solo se `navigator.xr` supporta `immersive-vr`.
+- **Menu e lobby restano sulla pagina piatta** (nel visore non ci sono pannelli HTML): si imposta tutto lì, si preme *Entra in VR* e la partita (da soli o già avviata online) continua nel visore. Se il gioco è al menu, parte una partita da soli.
+- **Rig**: `camera` è figlia di `rig`; in VR la posa della testa è relativa al rig, che segue `player.pos` (a pavimento: `local-floor`). `player.yaw/pitch` derivano dalla direzione della testa (muoversi, scudo e avatar online guardano dove guardi).
+- **Arma e mira**: `vm` passa sul controller destro; `aimRay` prende origine e direzione dal controller (anche per coltello e granate); niente ADS, niente bossoli, niente camera-shake (comfort).
+- **Comandi**: stick sinistro = movimento (al massimo = corsa); stick destro = rotazione a scatti di 30° (sx/dx) e cambio slot (su/giù); grilletto destro = fuoco/lancio/coltellata; grip destro = scudo; A salto; B ricarica; X abbassati (riduce la sagoma e abbassa la testa di 55 cm); grilletto sinistro = prendi/scambia arma; **Y = esci dalla VR** (torna alla pagina piatta e mette in pausa: da lì si abbandona, si apre la legenda, ecc.).
+- **HUD**: pannello al polso sinistro (`vrHud`, canvas ~10 Hz: ondata, nemici, tempo, punti, vita, scudi, arma e munizioni, slot, radar, messaggi e suggerimenti) + lampo rosso sulla testa quando si è colpiti. Lo scudo balistico è una piccola placca nella mano sinistra.
+- **Prestazioni**: in VR qualità *bassa*, scala del framebuffer 0.8, foveation massima, niente post-processing (`renderer.render` diretto, il tone mapping resta quello del renderer). Non provata su un visore reale.
+- Limiti: le collisioni usano il centro del rig (camminare fisicamente non sposta il giocatore), la pausa/menu in VR passano dall'uscita (Y), i testi di fine partita sono sul polso.
 
 ## 7. Persistenza e parametri
 - `localStorage`: `up_best` (record), `up_keys` (tasti), `up_name` (nome in lobby), `up_tl` (layout dei pulsanti touch).
