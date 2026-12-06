@@ -1,5 +1,9 @@
 # Changelog — Ultimo Presidio
 
+## v0.16 — 2026-12-06
+- VR: tolta la presa a due mani su fucile e pompa. Avvicinando la mano sinistra la canna si agganciava a quella mano ("il braccio sinistro si attacca al destro"); ora l'arma segue solo il controller destro e la sinistra resta libera. Avambraccio sinistro più corto.
+- File: `index.html`, `ARCHITETTURA.md`, `LEGGIMI.txt`
+
 ## v0.15 — 2026-12-06
 - VR: il raggio del puntatore nel menu era nascosto dalla cupola scura (era opaco, la cupola trasparente viene disegnata dopo): ora è trasparente, più spesso e bianco-azzurro, sempre visibile.
 - VR: la mano sinistra è un guanto con avambraccio agganciato al controller sinistro (prima era un blocco), così segue la mano vera e non l'arma.

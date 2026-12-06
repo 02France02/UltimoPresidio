@@ -178,7 +178,7 @@
       <p id="thint" class="hidden" style="font-size:12px;margin:0">Sinistra: joystick (al massimo = corsa) · Destra: trascina per guardare · tasti a destra</p>
     </div>
   </div>
-  <div class="mfoot"><span>ULTIMO PRESIDIO</span><span>v0.15</span></div>
+  <div class="mfoot"><span>ULTIMO PRESIDIO</span><span>v0.16</span></div>
 </div>
 
 <div id="pause" class="ov hidden"><h3>In pausa</h3><h1 style="font-size:48px">PAUSA</h1><button class="btn" id="resume">Riprendi</button><button class="btn sm tonly" id="fsbtn2" style="margin-top:12px">Schermo intero</button><button class="btn sm hidden" id="addplayer" style="margin-top:12px">Aggiungi giocatore</button>
@@ -280,7 +280,7 @@ function spawnAt(initial){ // initial: fixed spot per player; later: the free sp
   }
   return [MP.on?-3+(MP.id-1)*2:0,42];
 }
-const VR = {on:false,session:null,ctl:null,left:null,snap:0,sw:0,prev:{},prevUI:{},pausing:false,two:false,aimDir:new V3(0,0,-1),vig:0,snapT:0}; // ctl = right controller (weapon), left = wrist panel + shield
+const VR = {on:false,session:null,ctl:null,left:null,snap:0,sw:0,prev:{},prevUI:{},pausing:false,vig:0,snapT:0}; // ctl = right controller (weapon), left = wrist panel + shield
 const anyIn = f => f(player.pos) || [...MP.remotes.values()].some(r => f(r.pos)); // any player (local or remote) satisfies f(pos)
 
 /* ================================================================== RENDERER */
@@ -842,7 +842,7 @@ const shieldG=new THREE.Group();shieldG.position.z=-.55;shieldG.visible=false;vm
  bar(0,.34,.92,.025,str,.032);
  const gl=new THREE.Mesh(new THREE.PlaneGeometry(.4,.17),M.lens);gl.position.set(0,.015,0);shieldG.add(gl);}
 ['Fucile','Pistola','Coltello','Pompa','Scudo','Granate'].forEach((n,i)=>{W[i].short=n;});
-W[0].two=W[3].two=true;[.72,1.15,1.5,.72,1.15,1.25].forEach((v,i)=>{W[i].vrs=v;}); // VR: model scale in the hand (a pistol was too small) and which weapons take two hands
+[.72,1.15,1.5,.72,1.15,1.25].forEach((v,i)=>{W[i].vrs=v;}); // VR: model scale in the hand (a pistol was too small)
 const IDX={rifle:0,pistol:1,knife:2,shotgun:3,shield:4,gren:5};
 const inv=[0,1,2,-1]; // 4 equipment slots: rifle, pistol, knife + one special (shotgun / riot shield / grenades) found on the map or dropped
 const ownedW=()=>inv.filter(i=>i>=0).map(i=>W[i]);
@@ -1061,7 +1061,6 @@ function updateWeapon(dt){
   spreadBloom=damp(spreadBloom,0,6,dt);kickZ=damp(kickZ,0,14,dt);kickR=damp(kickR,0,13,dt);
   const hs=Math.hypot(P.vel.x,P.vel.z),mv=Math.min(1,hs/4.5);
   curSpread=lerp(w.spread,w.adsSpread,adsT)+spreadBloom*(1-adsT*.5)+mv*.014*(1-adsT*.8)+(P.onGround?0:.03)-(P.crouchT*.0015);
-  if(VR.on&&VR.two)curSpread*=.55; // both hands on the weapon: steadier
   swayX=damp(swayX,clamp(-mouse.dx*.0009,-.05,.05),9,dt);swayY=damp(swayY,clamp(-mouse.dy*.0009,-.05,.05),9,dt);mouse.dx=mouse.dy=0;
   const bob=mv*(1-adsT*.88)*(P.onGround?1:.2),g=w.g,k=1-adsT;
   g.position.lerpVectors(w.hip,w.ads,adsT);
@@ -2139,14 +2138,14 @@ $('mpleave').onclick=()=>{mpSend({t:'leave'});if(MP.ws){const w=MP.ws;MP.ws=null
 // Menus stay on the flat page: set everything up there, press "Entra in VR" and the match goes on in the headset (Y leaves VR and pauses).
 const eyeW=new V3(),_vq=new THREE.Quaternion();
 function aimRay(o,d){ // with two hands on a rifle the barrel points from the right hand to the left one
-  if(VR.on&&VR.ctl){VR.ctl.getWorldPosition(o);if(VR.two)d.copy(VR.aimDir);else{VR.ctl.getWorldQuaternion(_vq);d.set(0,0,-1).applyQuaternion(_vq);}}
+  if(VR.on&&VR.ctl){VR.ctl.getWorldPosition(o);VR.ctl.getWorldQuaternion(_vq);d.set(0,0,-1).applyQuaternion(_vq);}
   else{camera.getWorldPosition(o);camera.getWorldDirection(d);}
 }
 const vrCv=document.createElement('canvas');vrCv.width=512;vrCv.height=320;
 const vrCx=vrCv.getContext('2d'),vrTex=new THREE.CanvasTexture(vrCv);vrTex.colorSpace=THREE.SRGBColorSpace;
 const vrPanel=new THREE.Mesh(new THREE.PlaneGeometry(.26,.1625),new THREE.MeshBasicMaterial({map:vrTex,transparent:true,depthTest:false}));
 vrPanel.renderOrder=998;vrPanel.position.set(0,.05,0);vrPanel.rotation.x=-.9;
-const vrHand=new THREE.Group();fist(vrHand,0,0,0,0,true,new V3(.3,-.5,1),.5);vrHand.scale.setScalar(.8);vrHand.position.z=.03; // left hand + forearm follow the left controller, never the weapon
+const vrHand=new THREE.Group();fist(vrHand,0,0,0,0,true,new V3(.3,-.5,1),.3);vrHand.scale.setScalar(.8);vrHand.position.z=.03; // left hand + forearm follow the left controller, never the weapon
 const vrFlash=new THREE.Mesh(new THREE.PlaneGeometry(4,4),new THREE.MeshBasicMaterial({color:0xff2010,transparent:true,opacity:0,depthTest:false,depthWrite:false}));
 vrFlash.position.z=-.3;vrFlash.renderOrder=999;vrFlash.visible=false;camera.add(vrFlash);
 const vrC=[renderer.xr.getController(0),renderer.xr.getController(1)];
@@ -2163,7 +2162,6 @@ function vrPulse(c,power,ms){if(!SET.hapt)return;try{const a=c&&c.userData.gp&&c
 function vrNextSlot(dir){const cs=inv.indexOf(curW),d=dir>0?1:3;for(let k=1;k<=4;k++){const s=(cs+d*k)%4;if(inv[s]>=0){switchWeapon(s);break;}}}
 function vrInput(dt){ // PC commands on the controllers; no crouch/sprint buttons (you crouch for real, a full stick push runs)
   const P=player;let mx=0,my=0,grip=false;
-  const L=vrC.find(c=>c.userData.hand==='left'&&c.userData.gp);
   for(const c of vrC){
     const gp=c.userData.gp;if(!gp)continue;
     const h=c.userData.hand,a=gp.axes,b=gp.buttons,pv=VR.prev[h]||(VR.prev[h]=[]),ax=a[2]||0,ay=a[3]||0;
@@ -2182,14 +2180,12 @@ function vrInput(dt){ // PC commands on the controllers; no crouch/sprint button
   const m=Math.hypot(mx,my);tj.x=m<.15?0:mx;tj.y=m<.15?0:my;tj.sprint=m>.92&&my>.5;
   if(vrUI.open){mouse.l=mouse.r=false;tj.x=tj.y=0;tj.sprint=tj.jump=false;}
   camera.getWorldDirection(_d);P.yaw=Math.atan2(-_d.x,-_d.z);P.pitch=Math.asin(clamp(_d.y,-1,1)); // heading = where the head looks
-  VR.two=false;const w=W[curW];
-  if(w.two&&VR.ctl&&L&&!vrUI.open){VR.ctl.getWorldPosition(_t1);L.getWorldPosition(_t2);_t2.sub(_t1);const l=_t2.length();if(l>.15&&l<.6){VR.two=true;VR.aimDir.copy(_t2).divideScalar(l);}}
 }
 function vrCamera(P,dt){
   rig.position.set(P.pos.x,P.pos.y,P.pos.z);
   camera.getWorldPosition(_t1);chest.set(_t1.x,_t1.y-.35,_t1.z);
   P.crouchT=clamp((1.5-camera.position.y)/.55,0,1); // you really crouch: the hit box shrinks with your head
-  if(VR.ctl){if(VR.two){VR.ctl.getWorldQuaternion(_vq);_vq.invert();_t3.copy(VR.aimDir).applyQuaternion(_vq);vm.quaternion.setFromUnitVectors(_vz,_t3);}else vm.quaternion.identity();}
+  if(VR.ctl)vm.quaternion.identity(); // the weapon follows the right controller only
   shieldG.position.set(0,-.02,-.42);shieldG.rotation.set(0,0,0);shieldG.scale.setScalar(1.15);vrArm.visible=true; // the shield is held right in front of the eyes, the arm reaches forward with it
   const sp=Math.hypot(P.vel.x,P.vel.z);VR.snapT=Math.max(0,VR.snapT-dt);
   VR.vig=damp(VR.vig,(SET.vig?1:0)*(Math.min(1,sp/4.5)*.6+(VR.snapT>0?.55:0)),8,dt);vrVig.visible=VR.vig>.03;vrVig.material.opacity=Math.min(.85,VR.vig); // comfort vignette while moving/turning
@@ -2237,7 +2233,7 @@ async function enterVR(){
   }catch(e){applyQuality($('quality').value);alert('VR non disponibile: '+e.message);}
 }
 function vrEnd(){
-  uiClose();VR.on=false;VR.session=null;VR.ctl=VR.left=null;VR.two=false;
+  uiClose();VR.on=false;VR.session=null;VR.ctl=VR.left=null;
   camera.add(vm);vm.scale.setScalar(VM_S);vm.position.set(0,0,0);vm.rotation.set(0,0,0);vm.quaternion.identity();
   vm.add(shieldG);shieldG.scale.setScalar(1);shieldG.position.set(0,0,-.55);shieldG.rotation.set(0,0,0);
   vrPanel.removeFromParent();vrHand.removeFromParent();vrArm.visible=false;vrLaser.visible=vrDot.visible=false;vrVig.visible=false;
@@ -2342,7 +2338,7 @@ function uiDraw(){
     uiBtn(440,610,400,90,'INDIETRO',()=>uiOpen(game.state==='menu'?'set':'pause'));
   }else if(S==='keys'){
     uiText('COMANDI VR',640,70,48);
-    ['Stick sinistro: muoviti (spinto al massimo: corsa)','Stick destro ←/→: giri a scatti · ↑/↓: cambia arma','Grilletto destro: fuoco · lancio · coltello','Grip (una mano qualsiasi): mira / alza lo scudo','A: salta · B: ricarica · X: arma successiva','Grilletto sinistro: prendi / scambia arma a terra','Y: menu di pausa (abbandona, esci dalla VR)','Accovacciarsi: ti abbassi tu · niente scivolata','Due mani vicine su fucile o pompa: mira più stabile'].forEach((s,i)=>uiText(s,640,150+i*52,30,'#e8e8e8'));
+    ['Stick sinistro: muoviti (spinto al massimo: corsa)','Stick destro ←/→: giri a scatti · ↑/↓: cambia arma','Grilletto destro: fuoco · lancio · coltello','Grip (una mano qualsiasi): mira / alza lo scudo','A: salta · B: ricarica · X: arma successiva','Grilletto sinistro: prendi / scambia arma a terra','Y: menu di pausa (abbandona, esci dalla VR)','Accovacciarsi: ti abbassi tu · niente scivolata','Il fucile e la pompa si impugnano con una mano sola'].forEach((s,i)=>uiText(s,640,150+i*52,30,'#e8e8e8'));
     uiBtn(440,650,400,90,'INDIETRO',()=>uiOpen(game.state==='menu'?'main':'pause'));
   }else if(S==='mp'){uiDrawMp();}
   else if(S==='pause'){

@@ -58,7 +58,7 @@ REALTA' VIRTUALE (Meta Quest 3)
   Stick sx: muovi (a fondo = corsa) · stick dx: gira a scatti, su/giu cambia slot
   Grilletto dx: fuoco · Grip: mira o alza lo scudo · A salta · B ricarica
   X arma successiva · Grilletto sx: prendi arma · Y: pausa/menu
-  Accovacciati davvero (niente tasto). Due mani sul fucile: mira piu stabile.
+  Accovacciati davvero (niente tasto). Fucile e pompa si usano con una mano sola.
 
 MULTIPLAYER (cooperativo fino a 4 giocatori, oppure 1v1 senza droni e soldati; anche PC + telefono)
   Va aperto dall'indirizzo del server (non con doppio clic su index.html).
