@@ -1,6 +1,6 @@
 # Architettura — Ultimo Presidio
 
-> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v0.6** (touch, lobby e co-op online; il test a due client è in corso).
+> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v0.7** (inventario a 4 slot, scivolata, granate, sangue, strutture più fragili, layout touch; test in corso).
 > Stato delle parti: ✅ fatto · 🔧 fatto, in verifica · 📋 pianificato (non esiste ancora nel codice).
 
 ## 1. Panoramica
@@ -38,11 +38,11 @@ Le sezioni sono marcate con commenti `/* ===== NOME */`, in quest'ordine:
    - `breakable()` registra oggetti distruttibili (casse, barriere) in `breakables[]`.
    - `bunker()` costruisce 4 stanze agibili (porta + feritoie + tetto) in `bunkers[]`.
 3. **PARTICLES / AUDIO / POST** — `PSys` (fumo, fuoco), decal, tracce, `SND.*`, composer.
-4. **WEAPONS (view model)** — armi 1-3 + arma 4 (pistola + scudo balistico) come figli di `camera`; `shieldG` è la placca con vetro.
+4. **WEAPONS (view model)** — 6 armi in `W` (fucile, pistola, coltello, pompa, pistola+scudo, granate) come figli di `camera`; `inv[4]` dice quali sono equipaggiate; `shieldG` è la placca con vetro.
 5. **PLAYER** — stato `player`, tasti configurabili `KB` / `down()`, `movePlayer`, `updatePlayer`, `hurt`.
 6. **SHOOTING** — `shoot`, `hitscan` (mondo, droni, soldati con sfere di hit: testa ×2.5), ricarica, cambio arma.
 7. **DRONES** — 3 tipi (ricognitore, cannoniera, kamikaze), IA di volo, bolt nemici (`bolts[]`).
-8. **SOLDIERS** — fanti NPC a terra (`npcs[]`): camminano, strafano, si incastrano → deviano, entrano nei bunker, sparano raffiche.
+8. **SOLDIERS** — fanti NPC a terra (`npcs[]`): camminano, strafano, si incastrano → deviano, entrano nei bunker, sparano raffiche; sangue (spruzzi + macchie a terra, `bloodSplat`); modello dettagliato in `buildSoldier`.
 9. **EXPLOSIONS / BARRELS / PICKUPS** — `explode`, distruzione casse/barriere, danno ai bunker, bonus a terra, `supplyDrop`.
 10. **GAME FLOW + HUD** — ondate, radar, HUD, menu, pausa, morte, editor dei tasti.
 11. **TOUCH CONTROLS** ✅ — joystick, sguardo, tasti a schermo (testati con emulazione desktop, non su telefono vero).
@@ -61,19 +61,34 @@ Ondata completata ⇒ `restoreBunkers`, `restoreBreakables`, rifornimenti in 2 b
   - Alzato (clic destro / tasto Scudo): copre il 90% del corpo davanti (piedi scoperti). Non alzato: sulla schiena (spalle–fianchi).
   - Logica in `shieldBlock()`/`shieldHit()`; i nemici mirano dove lo scudo non copre (`aimAt`).
 - **Bonus a terra**: medikit, scudo energetico, adrenalina (12 s), armatura, munizioni.
+- **Equipaggiamento (max 4)**: si parte con fucile d'assalto (slot 1), pistola (2) e coltello (3); il 4º slot è libero. **Pompa, scudo balistico e granate** si trovano in casse con una colonna di luce dentro i bunker (ricreate a ogni ondata se mancano) o cadono dai nemici (5% droni, 8% soldati). Qualunque arma può stare in qualunque slot (`inv[4]`).
+  - Con uno slot libero l'arma a terra si prende da sola. Con **tutti e 4 gli slot pieni non si scambia più da solo**: avvicinandosi compare il suggerimento e si preme **T** (`takeWeapon`; sul telefono il pulsante *Prendi*): l'arma nello slot in cui ti trovi viene sostituita da quella a terra e la tua cade a terra con le sue munizioni (`p.w`).
+  - Se l'arma è già tua si prendono solo munizioni. Tasti 1-4 e rotellina scorrono gli slot occupati. In multiplayer lo scambio passa dal leader (evento `sw`).
+- **Scivolata**: sprint + accovacciati → slitta ~0.9 s con inerzia (cooldown 1.4 s), si può saltare per uscirne. Sul touch il tasto *Giù* mentre corri.
+- **Granate** (slot 4): clic = lancio (parabola, rimbalzi sulle pareti, miccia 2.3 s, raggio 5.2 m). La simulazione è del leader (`grenades[]`, snapshot `gr`).
+- **Coltello**: attacco a corto raggio (2.4 m, 55 danni, ×2.5 alla testa), niente munizioni.
+- **Droni più deboli**: ricognitore 3.5, cannoniera 5.5 per colpo; esplosioni dei kamikaze 16/20, schianto 10/24.
+- **Scudo balistico più coprente**: alzato copre il corpo davanti salvo gli ultimi ~5% (piedi), cono di ±75°; sulla schiena copre dai fianchi in su, cono di ±75°. Vale solo se lo scudo è nell'equipaggiamento (`hasShield()`); la barra grigia compare solo allora.
+- **Strutture più fragili**: ogni esplosione contata su un bunker ne stacca 3 pezzi di muro (2 se esterna ma forte); alla 3ª crolla. Casse e barriere (≥4.5 m di raggio) cadono subito, i **container** d'acciaio reggono 2 esplosioni forti (≥5 m; ammaccature e polvere la prima volta) e trascinano quelli impilati.
 - **Distruzione**: casse e barriere cadono con le esplosioni; i bunker crollano alla 3ª esplosione interna (`bunkerHit` → `collapseBunker`), non con le armi.
 - **Esplosioni**: danno ridotto se c'è un muro in mezzo (35%) o lo scudo davanti/dietro (40%).
 
 ## 6. Input
-- **PC**: tastiera + mouse con pointer lock. Tasti rimappabili (menu *Comandi*), 2 slot per azione, salvati in `localStorage` (`up_keys`). Default: WASD, Q corsa, Shift/C abbassarsi, Spazio salto, R ricarica, 1-4 armi, clic sx fuoco, clic dx mira/scudo.
+- **PC**: tastiera + mouse con pointer lock. Tasti rimappabili (menu *Comandi*), 2 slot per azione, salvati in `localStorage` (`up_keys`). Default: WASD, Q corsa, Shift/C abbassarsi (Q + Shift/C = scivolata), Spazio salto, R ricarica, T prendi/scambia arma, 1-4 slot, clic sx fuoco/lancio/coltellata, clic dx mira/scudo.
 - **Telefono** 🔧 (`TOUCH` = `pointer:coarse` oppure `?touch`): niente pointer lock.
   - Joystick flottante a sinistra (spinto al massimo = corsa), trascinamento a destra = sguardo.
-  - Pulsanti: fuoco (tenuto), mira/scudo (on/off), salto, giù (on/off), ricarica, armi 1-4, pausa.
+  - Pulsanti: fuoco (tenuto), mira/scudo (on/off), salto, giù (on/off, con scivolata se corri), ricarica, *Prendi* (compare solo vicino a un'arma da scambiare), slot 1-4, pausa.
+  - **Layout personalizzabile**: *Layout pulsanti* (menu o pausa) apre l'editor: si trascinano i pulsanti dove si vuole, un cursore regola la dimensione, *Ripristina* torna ai valori base. Salvato in `localStorage` (`up_tl`) come frazioni dello schermo.
   - Stato virtuale in `tj` (`x,y,sprint,jump,crouch`) letto da `updatePlayer`; `mouse.l/r` pilotati dai pulsanti.
   - Avvio: schermo intero + blocco orizzontale (dove supportato), qualità *bassa*, pausa in verticale o se la pagina va in background.
 
+### Menu principale
+Sotto *Inizia missione* e *Multiplayer* ci sono due sezioni ben visibili, e l'elenco dei tasti compare solo lì dentro (stessi due pulsanti anche in pausa):
+- **Comandi** (`#keysm`): rimappatura dei tasti (PC) e, sul telefono, *Layout pulsanti*.
+- **Leggenda** (`#legm`): movimento, mouse, scivolata, slot, prendi/scambia, bonus, equipaggiamento, bunker, scudo.
+
 ## 7. Persistenza e parametri
-- `localStorage`: `up_best` (record), `up_keys` (tasti).
+- `localStorage`: `up_best` (record), `up_keys` (tasti), `up_name` (nome in lobby), `up_tl` (layout dei pulsanti touch).
 - URL: `?nolock` (senza pointer lock, per test), `?touch` (forza i controlli touch).
 - `window.__game`: stato e funzioni esposte per i test automatici.
 
@@ -117,8 +132,8 @@ Server → client: `joined`, `players`, `start`, `msg`, `closed` (`reason`: `hos
 
 ### 9.3 Modello di rete (client)
 **Il leader simula, gli ospiti rispecchiano.** Il server non sa nulla del gioco (§9.1).
-- **Ospite → leader** (messaggio `p`, 20 Hz): stato del giocatore `[x,y,z,yaw,pitch,arma,flag,accovacciato,hp]` + eventi accodati: `h` colpo a drone/soldato/barile (id, danno, direzione), `t` richiesta di raccogliere un bonus, `tr` traccia di sparo, `dn` sono a terra.
-- **Leader → tutti** (messaggio `s`, 15 Hz): snapshot con ondata/punteggio/nemici rimasti, droni `[id,tipo,x,y,z,yaw,morente]`, soldati, proiettili nemici, bonus `[id,tipo,x,y,z,keep]`, tutti i giocatori, bitmap del mondo (casse, barili, stato dei bunker) ed eventi: `b` esplosione, `ban` banner, `sh` sparo nemico, `wd` ondata finita, `tr` traccia.
+- **Ospite → leader** (messaggio `p`, 20 Hz): stato del giocatore `[x,y,z,yaw,pitch,arma,flag,accovacciato,hp]` + eventi accodati: `h` colpo a drone/soldato/barile (id, danno, direzione), `t` richiesta di raccogliere un bonus, `g` lancio di una granata (posizione e velocità), `tr` traccia di sparo, `dn` sono a terra.
+- **Leader → tutti** (messaggio `s`, 15 Hz): snapshot con ondata/punteggio/nemici rimasti, droni `[id,tipo,x,y,z,yaw,morente]`, soldati, proiettili nemici, bonus `[id,tipo,x,y,z,keep]` (anche le casse arma), granate `gr`, tutti i giocatori (flag: 1 scudo alzato, 2 scudo rotto, 4 vivo, 8 ha lo scudo), bitmap del mondo (casse/container, barili, stato dei bunker e pezzi di muro staccati `c`) ed eventi: `b` esplosione, `ban` banner, `sh` sparo nemico, `wd` ondata finita, `tr` traccia.
 - **Eventi diretti** (`e`, subito): `ph` un proiettile ti ha colpito (lo applichi tu con scudo/armatura/scudo balistico), `gv` bonus assegnato, `rv` rianimato, `ov` fine partita.
 - **Ognuno applica il danno al proprio giocatore**: salute, scudo, armatura e scudo balistico restano locali. Il mondo (nemici, bonus, distruzioni) è deciso solo dal leader.
 - **Proxy**: sugli ospiti `drones` e `npcs` contengono solo copie visive che inseguono lo snapshot; i colpi dell'ospite passano da `dealDrone/dealSoldier/dealBarrel` → evento `h` al leader.

@@ -21,7 +21,8 @@ COMANDI
   Spazio ............. salto
   Shift / C .......... accovacciati
   R .................. ricarica
-  1 2 3 4 / rotellina  cambio arma (4 = pistola + scudo)
+  1 2 3 4 / rotellina  cambio slot (max 4 armi)
+  T .................. prendi/scambia l'arma a terra (slot pieni)
   Esc ................ pausa
 
 TASTI E NEMICI
@@ -37,6 +38,11 @@ BONUS E BUNKER
   Armatura (3 livelli: piu' protezione e scudo piu' grande).
   Entra nei bunker per ripararti: dopo ogni ondata trovi rifornimenti dentro.
   Le esplosioni distruggono casse e barriere.
+
+EQUIPAGGIAMENTO
+  Si parte con fucile, pistola e coltello. Pompa, scudo e granate si trovano
+  nei bunker o cadono dai nemici. Con 4 armi premi T per scambiare quella in mano.
+  Menu iniziale: pulsanti Comandi (tasti, layout pulsanti) e Leggenda.
 
 MULTIPLAYER (cooperativo, fino a 4 giocatori, anche PC + telefono)
   Va aperto dall'indirizzo del server (non con doppio clic su index.html).

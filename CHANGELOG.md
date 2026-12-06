@@ -1,5 +1,17 @@
 # Changelog — Ultimo Presidio
 
+## v0.7 — 2026-12-06
+- Inventario a 4 slot: si parte con fucile d'assalto, pistola e coltello; pompa, scudo balistico e granate si trovano nei bunker o cadono dai nemici. Con gli slot pieni lo scambio non è automatico: si preme T (o *Prendi* sul telefono) e l'arma in mano viene sostituita, la vecchia resta a terra.
+- Menu principale riordinato: sezioni *Comandi* (tasti, layout pulsanti) e *Leggenda*, niente più elenchi sparsi.
+- Corretto un errore introdotto durante il lavoro (`startWave` mancante) prima del rilascio.
+- Scivolata (corsa + accovacciati), granate lanciabili, coltello.
+- Droni meno dannosi; scudo balistico più coprente (davanti e dietro) e disponibile solo se raccolto.
+- Sangue sui soldati (spruzzi e macchie a terra); modello dei soldati molto più dettagliato.
+- Strutture più fragili: i bunker perdono pezzi di muro a ogni esplosione, i container reggono due esplosioni forti.
+- Touch: layout dei pulsanti personalizzabile (trascina, dimensione, ripristina).
+- Multiplayer: sincronizzati granate, casse arma, scudo e pezzi di muro.
+- File: `index.html`, `ARCHITETTURA.md`
+
 ## v0.6 — 2026-12-06
 - Multiplayer cooperativo online (PC e telefono insieme): lobby con codice stanza, il leader avvia, fino a 4 giocatori.
 - Server Node (`server/`) per Render: stanze, ponte messaggi, `render.yaml`, test automatici.
