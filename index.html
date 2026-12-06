@@ -91,7 +91,7 @@
   .sgrid{display:grid;gap:14px;min-width:min(440px,88vw);margin:16px 0;text-align:left}
   .sgrid label{display:flex;justify-content:space-between;align-items:center;gap:22px;font-size:14px;letter-spacing:.1em}
   .sgrid select,.sgrid input{font:inherit;font-size:14px;padding:8px 10px;background:#1c1c1e;color:#fff;border:1px solid #555;min-width:170px}
-  #setm{overflow-y:auto}#setm>:first-child{margin-top:auto}#setm>:last-child{margin-bottom:auto}
+  #setm{overflow-y:auto;justify-content:flex-start}#setm>:first-child{margin-top:auto}#setm>:last-child{margin-bottom:auto}
   .sgrid input[type=checkbox]{min-width:0;width:22px;height:22px;accent-color:#ffb866}
   @media (max-height:520px){.mwrap{padding:2vh 5vw;gap:4vw}.mbrand h1{font-size:44px}.mbrand p{display:none}.mbar{margin:8px 0}.btn.prim{padding:12px 20px;font-size:16px}.btn.nav{padding:12px 6px;font-size:11px}.mnav{gap:8px}.mgrid{gap:7px}.mfoot{display:none}.sgrid{gap:8px;margin:8px 0}}
   @media (orientation:portrait){.mwrap{flex-direction:column;justify-content:center;gap:3vh}.mbrand,.mnav{flex:none;width:100%;max-width:420px}}
@@ -1761,7 +1761,8 @@ function applySettings(){
   if(masterG)masterG.gain.value=SET.vol;$('cross').style.display=SET.xhair?'':'none';$('fpsb').classList.toggle('hidden',!SET.fps);
 }
 for(const id of SET_IDS)$(id).addEventListener('input',()=>{applySettings();try{const o={};for(const k of SET_IDS)o[k]=$(k).type==='checkbox'?$(k).checked:$(k).value;localStorage.setItem('up_set',JSON.stringify(o));}catch(_){}});
-$('setbtn').onclick=$('setbtn2').onclick=()=>{show('setmatch',game.state==='menu');show('setm',true);}; // from the pause menu only the in-game settings show$('setclose').onclick=()=>{show('setm',false);$('mpdur').value=$('dur').value;$('mpfoes').value=$('foes').value;$('mpdiff').value=$('diff').value;};
+$('setbtn').onclick=$('setbtn2').onclick=()=>{show('setmatch',game.state==='menu');show('setm',true);}; // from the pause menu only the in-game settings show
+$('setclose').onclick=()=>{show('setm',false);$('mpdur').value=$('dur').value;$('mpfoes').value=$('foes').value;$('mpdiff').value=$('diff').value;};
 $('quality').onchange=()=>applyQuality($('quality').value);
 for(const id of ['foes','diff','dur','quality'])$(id).addEventListener('change',()=>{try{localStorage.setItem('up_'+id,$(id).value);}catch(_){}}); // settings are remembered as soon as they change
 $('kclose').onclick=()=>{capture=null;show('keysm',false);};
