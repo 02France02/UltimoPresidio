@@ -1,0 +1,50 @@
+ULTIMO PRESIDIO - sparatutto in prima persona
+=============================================
+
+COME SI GIOCA
+1. Funziona su computer (mouse e tastiera) e su telefono/tablet in
+   orizzontale (controlli touch a schermo).
+2. Estrai lo zip: clic destro sul file .zip -> "Estrai tutto" (Windows)
+   oppure doppio clic (Mac). Non aprire il gioco da dentro lo zip.
+3. Apri la cartella "ultimo-presidio" e fai doppio clic su "index.html".
+   Si apre nel browser: usa Chrome, Edge o Firefox aggiornati.
+4. Tieni attiva la connessione a internet: all'avvio il gioco scarica
+   il motore 3D. Senza internet resta fermo su "Caricamento...".
+5. Premi "INIZIA MISSIONE" e clicca dentro la finestra per catturare il mouse.
+
+COMANDI
+  W A S D ............ movimento
+  Mouse .............. mira
+  Clic sinistro ...... fuoco
+  Clic destro ........ mira di precisione (con l'arma 4: alza lo scudo)
+  Q .................. corsa
+  Spazio ............. salto
+  Shift / C .......... accovacciati
+  R .................. ricarica
+  1 2 3 4 / rotellina  cambio arma (4 = pistola + scudo)
+  Esc ................ pausa
+
+TASTI E NEMICI
+  Menu iniziale/pausa -> "Comandi": cambia i tasti.
+  Scudo balistico: alzato copre il 90% davanti (piedi scoperti), altrimenti
+  sta sulla schiena e la protegge. Barra grigia = integrita', si rigenera
+  dopo 3 secondi senza colpi.
+  Oltre ai droni ci sono soldati a terra che sparano.
+  Un bunker crolla dopo 3 esplosioni al suo interno.
+
+BONUS E BUNKER
+  Raccogli a terra: Medikit (cura), Scudo, Adrenalina (boost 12 s),
+  Armatura (3 livelli: piu' protezione e scudo piu' grande).
+  Entra nei bunker per ripararti: dopo ogni ondata trovi rifornimenti dentro.
+  Le esplosioni distruggono casse e barriere.
+
+MULTIPLAYER (cooperativo, fino a 4 giocatori, anche PC + telefono)
+  Va aperto dall'indirizzo del server (non con doppio clic su index.html).
+  Menu -> Multiplayer: uno crea la partita e condivide il codice di 4 lettere,
+  gli altri lo inseriscono; solo il leader preme Avvia.
+
+SE NON PARTE
+- Resta su "Caricamento...": controlla la connessione e ricarica la pagina (F5).
+- Si apre come testo o non si apre: clic destro su index.html ->
+  "Apri con" -> Chrome (o Edge / Firefox).
+- Va a scatti: nel menu iniziale imposta "Qualita' grafica" su Media o Bassa.

@@ -1,0 +1,38 @@
+# Changelog — Ultimo Presidio
+
+## v0.6 — 2026-12-06
+- Multiplayer cooperativo online (PC e telefono insieme): lobby con codice stanza, il leader avvia, fino a 4 giocatori.
+- Server Node (`server/`) per Render: stanze, ponte messaggi, `render.yaml`, test automatici.
+- Il leader simula nemici/ondate/bonus/bunker; gli ospiti mirrorano gli snapshot; avatar blu con nome, radar, tracce di sparo.
+- Morte co-op (rianimazione a ogni ondata, fine partita se cadono tutti).
+- Refactor interni: bersaglio nemico (`pickTarget`), `step()` separato dal rendering, `explode` diviso in effetti + mondo.
+- File: `index.html`, `server/`, `package.json`, `render.yaml`, `ARCHITETTURA.md`
+
+## v0.5 — 2026-12-06
+- Controlli touch (telefono/tablet): joystick, sguardo a trascinamento, pulsanti fuoco/mira-scudo/salto/giù/ricarica/armi/pausa; schermo intero in orizzontale, qualità bassa di default, pausa in verticale.
+- Aggiunto `ARCHITETTURA.md` (documento vivo, aggiornato a ogni versione).
+- File: `index.html`, `ARCHITETTURA.md`
+
+## v0.4 — 2026-12-06
+- Tasti: Shift (e C) = abbassarsi, corsa spostata su Q. Nuovo menu "Comandi" (menu e pausa) per rimappare i tasti, salvati nel browser.
+- Arma 4: pistola + scudo balistico. Clic destro alza lo scudo (piccolo vetro), clic sinistro spara. Alzato copre il 90% del corpo davanti (piedi scoperti); altrimenti sta sulla schiena e la protegge. Ha una barra di integrità (200) che si rigenera dopo 3 s senza colpi.
+- Soldati NPC (dall'ondata 1) che camminano, si riparano, entrano nei bunker e sparano; colpo alla testa = danno x2.5. Contano per l'ondata e nel radar.
+- Bunker: 3 esplosioni interne (o forti vicine) li fanno crollare; i colpi di arma no. Tornano a fine ondata.
+- Le esplosioni dietro un muro fanno meno danno; lo scudo ne para il 60% se è davanti.
+- File: `index.html`
+
+## v0.3 — 2026-12-06
+- Nuovi bonus a terra: Medikit (+50 PS), Scudo (+50), Adrenalina (12 s: velocità, cadenza, ricarica, rigenerazione).
+- Armatura a 3 livelli (-15/-30/-45% danni, scudo massimo 75/100/125): in un bunker a ogni ondata pari e dai droni pesanti.
+- 4 bunker agibili (porta, finestre, tetto): riparano da colpi ed esplosioni; dopo ogni ondata contengono rifornimenti.
+- Le esplosioni distruggono casse (sempre) e barriere (solo esplosioni forti); tornano a fine ondata.
+- File: `index.html`
+
+## v0.2 — 2026-12-06
+- Progetto spostato nella sua sottocartella `ultimo-presidio/`.
+- Aggiunte le istruzioni per chi riceve il gioco e creato il pacchetto compresso da condividere.
+- File: `LEGGIMI.txt`, `CHANGELOG.md`, `Ultimo-Presidio.zip`
+
+## v0.1 — 2026-12-06
+- Prima versione del gioco: sparatutto in prima persona da browser (Three.js), arena, tre armi, tre tipi di droni, ondate, interfaccia e audio.
+- File: `index.html`

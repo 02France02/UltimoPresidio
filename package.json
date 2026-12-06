@@ -1,0 +1,13 @@
+{
+  "name": "ultimo-presidio",
+  "version": "0.6.0",
+  "private": true,
+  "description": "Ultimo Presidio: gioco e server lobby multiplayer",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node server/test.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" }
+}
