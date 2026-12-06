@@ -15,7 +15,7 @@ const ROOM_TTL = 6 * 3600 * 1000;
 const rooms = new Map();
 
 const send = (ws, o) => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
-const info = r => ({ code: r.code, state: r.state, host: r.host, dur: r.dur, players: [...r.players.values()].map(p => ({ id: p.id, name: p.name })) });
+const info = r => ({ code: r.code, state: r.state, host: r.host, dur: r.dur, mode: r.mode, max: r.max, players: [...r.players.values()].map(p => ({ id: p.id, name: p.name })) });
 const cast = (r, o, except) => { for (const p of r.players.values()) if (p.id !== except) send(p.ws, o); };
 const cleanName = n => String(n == null ? '' : n).replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 16) || 'Giocatore';
 function newCode() {
@@ -47,7 +47,8 @@ function handle(ws, m) {
     case 'create': {
       if (ws.room) return send(ws, { t: 'error', msg: 'Sei già in una stanza' });
       const dur = Math.min(60, Math.max(0, Math.floor(+m.dur) || 0)); // minuti, 0 = senza limite
-      const r = { code: newCode(), state: 'lobby', dur, host: 1, nextId: 2, players: new Map(), created: Date.now() };
+      const mode = m.mode === 'duel' ? 'duel' : 'coop'; // 1v1: due giocatori, niente nemici
+      const r = { code: newCode(), state: 'lobby', dur, mode, max: mode === 'duel' ? 2 : MAX_PLAYERS, host: 1, nextId: 2, players: new Map(), created: Date.now() };
       ws.room = r; ws.pid = 1;
       r.players.set(1, { id: 1, name: cleanName(m.name), ws });
       rooms.set(r.code, r);
@@ -58,7 +59,7 @@ function handle(ws, m) {
       const r = rooms.get(String(m.code || '').toUpperCase().trim());
       if (!r) return send(ws, { t: 'error', msg: 'Stanza non trovata' });
       if (r.state === 'ended') return send(ws, { t: 'error', msg: 'Partita terminata' });
-      if (r.players.size >= MAX_PLAYERS) return send(ws, { t: 'error', msg: 'Stanza piena' });
+      if (r.players.size >= r.max) return send(ws, { t: 'error', msg: 'Stanza piena' });
       const id = r.nextId++;
       ws.room = r; ws.pid = id;
       r.players.set(id, { id, name: cleanName(m.name), ws });
@@ -71,6 +72,7 @@ function handle(ws, m) {
       if (!r) return send(ws, { t: 'error', msg: 'Non sei in una stanza' });
       if (ws.pid !== r.host) return send(ws, { t: 'error', msg: 'Solo il leader può avviare' });
       if (r.state !== 'lobby') return;
+      if (r.mode === 'duel' && r.players.size < 2) return send(ws, { t: 'error', msg: 'Servono 2 giocatori per il 1v1' });
       r.state = 'playing'; r.seed = Math.floor(Math.random() * 2 ** 31);
       return cast(r, { t: 'start', room: info(r), seed: r.seed });
     }

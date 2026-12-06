@@ -1,5 +1,11 @@
 # Changelog — Ultimo Presidio
 
+## v0.10 — 2026-12-06
+- Modalità **1v1** nel multiplayer (si sceglie alla creazione): duello senza droni e soldati, 2 giocatori, vince chi fa più eliminazioni allo scadere del tempo. Rientro lontano dall'avversario, niente radar sull'avversario, bonus periodici nei bunker, riepilogo "Hai vinto / Hai perso / Pareggio".
+- Server: modalità e numero massimo di giocatori per stanza, il 1v1 parte solo in due.
+- Telefono: pulsante **Schermo intero** nel menu di pausa e nel menu principale.
+- File: `index.html`, `server/server.js`, `server/test.js`, `ARCHITETTURA.md`
+
 ## v0.9 — 2026-12-06
 - Modalità VR per Meta Quest 3 (WebXR): pulsante *Entra in VR*, arma e mira dal controller destro, movimento con lo stick sinistro, rotazione a scatti, pannello al polso con vita/scudi/munizioni/radar, scudo nella mano sinistra, uscita con Y.
 - Il ciclo di rendering usa `setAnimationLoop` (necessario per il visore); la camera sta in un `rig` che segue il giocatore.

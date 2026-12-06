@@ -1,6 +1,6 @@
 # Architettura — Ultimo Presidio
 
-> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v0.9** (modalità VR per Meta Quest 3; il resto è la v0.8).
+> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v0.10** (modalità 1v1; VR per Meta Quest 3 dalla v0.9).
 > Stato delle parti: ✅ fatto · 🔧 fatto, in verifica · 📋 pianificato (non esiste ancora nel codice).
 
 ## 1. Panoramica
@@ -59,6 +59,10 @@ Ondata completata ⇒ `restoreBunkers`, `restoreBreakables`, rifornimenti in 2 b
 ## 5. Sistemi di gioco
 - **Salute**: dopo 2 s senza essere colpiti (anche contro lo scudo balistico) la vita risale di 4 PS/s (`lastHurt` in `updatePlayer`).
 - **Morte e respawn**: a 0 PS si va in stato `down` per 2 s (il mondo continua), poi `revivePlayer` riporta al punto di partenza con vita piena e 2 s di protezione (`invT`); si perdono scudo energetico e adrenalina, restano ondata, punteggio, armi e armatura. Non c'è più "missione fallita": il record si salva a ogni caduta. In co-op ognuno rientra da solo.
+- **Modalità 1v1** (si sceglie alla creazione online, `room.mode = 'duel'`, massimo 2 giocatori, il server vuole 2 giocatori per avviare): **niente droni, soldati e ondate**. I due si sparano a vicenda (colpi hitscan contro le sfere dell'avatar, testa ×2.5), si usano granate, coltello e scudo; vince chi ha più eliminazioni allo scadere del tempo (parità = pareggio).
+  - Il danno lo applica chi lo subisce (scudo/armatura/scudo balistico come sempre): chi spara manda `pv` al leader, che lo inoltra a chi è colpito (`pd`); `lastAtk` ricorda chi ti ha colpito per ultimo (anche con una granata, `owner` nell'evento `b`) e alla morte la vittima manda `kl`: il leader aggiorna `game.duel` (eliminazioni per id, negli snapshot come `ds`) e avvisa tutti (`dk`, messaggio nel feed).
+  - Rientro dopo 2 s nel punto di partenza **più lontano dall'avversario** (`spawnAt`, 6 punti liberi); l'avversario non compare sul radar e ha l'avatar rosso. Ogni ~18 s il leader fa comparire un bonus in un bunker (`duelTick`); le casse arma restano sulla mappa.
+  - HUD: *Tu* / *Avversario* / *Cadute* al posto di Ondata / Ostili / Punti; riepilogo finale "Hai vinto / Hai perso / Pareggio".
 - **Durata partita** (`game.duration`, minuti scelti alla creazione: 5/10/15/20/30 o illimitata; predefinito 10): il tempo scorre sul leader/da soli (in pausa da soli si ferma), è nel HUD (`Tempo`) e negli snapshot (`tm`). Allo scadere `timeUp` mostra il riepilogo (ondata, nemici, punteggio, cadute, record) a tutti; il leader avvisa il server (`end`) che chiude gli ingressi.
 - **Salute e protezioni** (`hurt`): armatura (3 livelli: −15/−30/−45%) → scudo energetico (+25 per livello, max 50–125) → PS.
 - **Scudo balistico** (arma 4): integrità `rsHp` 200, rigenera 40/s dopo 3 s senza colpi, rotto a 0 (torna attivo al 25%).
@@ -87,7 +91,7 @@ Ondata completata ⇒ `restoreBunkers`, `restoreBreakables`, rifornimenti in 2 b
   - Avvio: schermo intero + blocco orizzontale (dove supportato), qualità *bassa*, pausa in verticale o se la pagina va in background.
 
 ### Pausa, abbandono e inviti
-- **Pausa** (Esc, o il pulsante II sul telefono; anche da a terra in co-op): *Riprendi*, *Aggiungi giocatore* (solo online), *Comandi*, *Leggenda*, **Abbandona partita**.
+- **Pausa** (Esc, o il pulsante II sul telefono; anche da a terra in co-op): *Riprendi*, **Schermo intero** (solo telefono, sotto Riprendi; stesso pulsante nel menu principale; `toggleFullscreen`, con blocco orizzontale; su iPhone Safari non esiste l'API: avviso con il trucco *Aggiungi alla schermata Home*, e le meta tag `apple-mobile-web-app-capable` la fanno partire a tutto schermo da lì), *Aggiungi giocatore* (solo online), *Comandi*, *Leggenda*, **Abbandona partita**.
 - **Abbandona partita** chiede conferma e torna al menu (`quitToMenu`): da soli perde i progressi, da ospite lascia la squadra (gli altri continuano, il suo avatar sparisce), da leader chiude la partita per tutti.
 - **Aggiungi giocatore** mostra il codice stanza e un link `…/?room=CODICE` (copia / condividi): chi lo apre trova la lobby con il codice già inserito, scrive il nome e preme *Unisciti*. Lo stesso pulsante *Copia link invito* c'è in lobby.
 
@@ -135,7 +139,7 @@ Hosting scelto: **Render** (Web Service Node con WebSocket; Vercel non supporta 
 
 | Client → server | Effetto |
 |---|---|
-| `{t:'create',name,dur}` | crea la stanza (`dur` = minuti 0-60, 0 illimitata) → `joined` |
+| `{t:'create',name,dur,mode}` | crea la stanza (`dur` = minuti 0-60, 0 illimitata; `mode` = `coop` (max 4) o `duel` (max 2)) → `joined` |
 | `{t:'join',code,name}` | entra → `joined` (+ `start` se la partita è già in corso); gli altri ricevono `players` |
 | `{t:'start'}` | solo leader → tutti ricevono `start` (con `seed`) |
 | `{t:'msg',to,data}` | ponte in partita: `to` = `'host'` \| `'all'` \| id; il destinatario riceve `{t:'msg',from,data}` |
@@ -152,9 +156,9 @@ Server → client: `joined`, `players`, `start`, `msg`, `closed` (`reason`: `hos
 
 ### 9.3 Modello di rete (client)
 **Il leader simula, gli ospiti rispecchiano.** Il server non sa nulla del gioco (§9.1).
-- **Ospite → leader** (messaggio `p`, 20 Hz): stato del giocatore `[x,y,z,yaw,pitch,arma,flag,accovacciato,hp]` + eventi accodati: `h` colpo a drone/soldato/barile (id, danno, direzione), `t` richiesta di raccogliere un bonus, `g` lancio di una granata (posizione e velocità), `tr` traccia di sparo, `dn` sono a terra.
-- **Leader → tutti** (messaggio `s`, 15 Hz): snapshot con ondata/punteggio/nemici rimasti, droni `[id,tipo,x,y,z,yaw,morente]`, soldati, proiettili nemici, bonus `[id,tipo,x,y,z,keep]` (anche le casse arma), granate `gr`, tutti i giocatori (flag: 1 scudo alzato, 2 scudo rotto, 4 vivo, 8 ha lo scudo), bitmap del mondo (casse/container, barili, stato dei bunker e pezzi di muro staccati `c`) ed eventi: `b` esplosione, `ban` banner, `sh` sparo nemico, `wd` ondata finita, `tr` traccia.
-- **Eventi diretti** (`e`, subito): `ph` un proiettile ti ha colpito (lo applichi tu con scudo/armatura/scudo balistico), `gv` bonus assegnato, `rv` rianimato, `ov` fine partita.
+- **Ospite → leader** (messaggio `p`, 20 Hz): stato del giocatore `[x,y,z,yaw,pitch,arma,flag,accovacciato,hp]` + eventi accodati: `h` colpo a drone/soldato/barile (id, danno, direzione), `pv` colpo a un giocatore (1v1), `kl` eliminazione subita (1v1), `t` richiesta di raccogliere un bonus, `g` lancio di una granata (posizione e velocità), `tr` traccia di sparo, `dn` sono a terra.
+- **Leader → tutti** (messaggio `s`, 15 Hz): snapshot con ondata/punteggio/nemici rimasti, droni `[id,tipo,x,y,z,yaw,morente]`, soldati, proiettili nemici, bonus `[id,tipo,x,y,z,keep]` (anche le casse arma), granate `gr`, tutti i giocatori (flag: 1 scudo alzato, 2 scudo rotto, 4 vivo, 8 ha lo scudo), bitmap del mondo (casse/container, barili, stato dei bunker e pezzi di muro staccati `c`) ed eventi: `dk` eliminazione (1v1), `b` esplosione (con il proprietario della granata), `ban` banner, `sh` sparo nemico, `wd` ondata finita, `tr` traccia.
+- **Eventi diretti** (`e`, subito): `pd` danno da un giocatore (1v1), `ph` un proiettile ti ha colpito (lo applichi tu con scudo/armatura/scudo balistico), `gv` bonus assegnato, `rv` rianimato, `ov` fine partita.
 - **Ognuno applica il danno al proprio giocatore**: salute, scudo, armatura e scudo balistico restano locali. Il mondo (nemici, bonus, distruzioni) è deciso solo dal leader.
 - **Proxy**: sugli ospiti `drones` e `npcs` contengono solo copie visive che inseguono lo snapshot; i colpi dell'ospite passano da `dealDrone/dealSoldier/dealBarrel` → evento `h` al leader.
 - **Bersaglio dei nemici** (`pickTarget` → `TGT`): il giocatore vivo più vicino, locale o remoto.

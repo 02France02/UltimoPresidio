@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ultimo Presidio</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>
   html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
@@ -113,7 +114,7 @@
 
 <div id="hud" class="hidden">
   <canvas id="radar" width="150" height="150"></canvas>
-  <div id="top"><div>Ondata<b id="wave">1</b></div><div>Ostili<b id="left">0</b></div><div>Punti<b id="score">0</b></div><div>Tempo<b id="tleft">∞</b></div></div>
+  <div id="top"><div><span id="lw">Ondata</span><b id="wave">1</b></div><div><span id="ll">Ostili</span><b id="left">0</b></div><div><span id="ls">Punti</span><b id="score">0</b></div><div>Tempo<b id="tleft">∞</b></div></div>
   <div id="cross"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="d"></i></div>
   <svg id="hit" viewBox="-12 -12 24 24"><path id="hitp" d="M-10-10L-4-4M10-10L4-4M-10 10L-4 4M10 10L4 4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
   <div id="dmgdir"><div></div></div>
@@ -137,7 +138,7 @@
   <p>Droni da combattimento fuori controllo hanno invaso il deposito. Sei l'ultimo operatore rimasto: resisti, ondata dopo ondata.</p>
   <button class="btn" id="start">Inizia missione</button>
   <button class="btn sm" id="mpbtn" style="margin-top:10px">Multiplayer</button>
-  <div class="secs"><button class="btn sec" id="openkeys">Comandi</button><button class="btn sec" id="legbtn">Leggenda</button><button class="btn sec hidden" id="vrbtn">Entra in VR</button></div>
+  <div class="secs"><button class="btn sec" id="openkeys">Comandi</button><button class="btn sec" id="legbtn">Leggenda</button><button class="btn sec hidden" id="vrbtn">Entra in VR</button><button class="btn sec tonly" id="fsbtn">Schermo intero</button></div>
   <p id="thint" class="hidden" style="font-size:12px;margin:8px 0 0">Sinistra: joystick (al massimo = corsa) · Destra: trascina per guardare · tasti a destra</p>
   
   <div class="opts">
@@ -148,13 +149,14 @@
   </div>
 </div>
 
-<div id="pause" class="ov hidden"><h3>In pausa</h3><h1 style="font-size:48px">PAUSA</h1><button class="btn" id="resume">Riprendi</button><button class="btn sm hidden" id="addplayer" style="margin-top:12px">Aggiungi giocatore</button>
+<div id="pause" class="ov hidden"><h3>In pausa</h3><h1 style="font-size:48px">PAUSA</h1><button class="btn" id="resume">Riprendi</button><button class="btn sm tonly" id="fsbtn2" style="margin-top:12px">Schermo intero</button><button class="btn sm hidden" id="addplayer" style="margin-top:12px">Aggiungi giocatore</button>
   <div class="secs"><button class="btn sec" id="openkeys2">Comandi</button><button class="btn sec" id="legbtn2">Leggenda</button><button class="btn sec hidden" id="vrbtn2">Entra in VR</button></div>
   <button class="btn dng" id="quitbtn">Abbandona partita</button></div>
 <div id="dead" class="ov hidden"><h3 id="deadh3">Fine della partita</h3><h1 id="deadh1" style="font-size:56px">PARTITA TERMINATA</h1><p id="deadtxt"></p><button class="btn" id="retry">Riprova</button></div>
 <div id="mpm" class="ov hidden"><h3>Cooperativo online</h3><h1 style="font-size:44px">LOBBY</h1>
   <div id="mp1"><input class="inp" id="mpname" maxlength="16" placeholder="Il tuo nome" autocomplete="off"><br>
-    <div style="margin-top:12px;font-size:13px"><label>Durata partita <select id="mpdur"><option value="5">5 min</option><option value="10" selected>10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="0">Illimitata</option></select></label></div>
+    <div style="margin-top:12px;font-size:13px"><label>Modalità <select id="mpmode"><option value="coop">Cooperativo (droni e soldati)</option><option value="duel">1v1 (duello, senza NPC e droni)</option></select></label></div>
+    <div style="margin-top:8px;font-size:13px"><label>Durata partita <select id="mpdur"><option value="5">5 min</option><option value="10" selected>10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="0">Illimitata</option></select></label></div>
     <button class="btn sm" id="mpcreate" style="margin-top:12px">Crea partita</button>
     <div style="margin-top:18px"><input class="inp" id="mpcode" maxlength="4" placeholder="CODICE" autocomplete="off" style="text-transform:uppercase"> <button class="btn sm" id="mpjoin">Unisciti</button></div></div>
   <div id="mp2" class="hidden"><div id="mpcodebig"></div><div id="mpdurtxt" style="font-size:13px"></div><p style="margin:2px 0 10px">Condividi questo codice con gli altri giocatori</p><div id="mplist"></div>
@@ -213,6 +215,18 @@ const tj = {x:0,y:0,sprint:false,jump:false,crouch:false}; // virtual joystick +
 if(TOUCH)document.body.classList.add('touch');
 const MP = {on:false,host:false,id:0,ws:null,room:null,remotes:new Map(),out:[],ev:[],sendT:0,snapT:0}; // multiplayer state (host simulates, guests mirror)
 const isGuest = () => MP.on && !MP.host;
+const duel = () => MP.on && !!MP.room && MP.room.mode === 'duel'; // 1v1: no drones, no soldiers, players shoot each other
+const DUEL_SP = [[0,42],[0,-44],[-42,0],[42,0],[-30,32],[30,-32]];
+function spawnAt(initial){ // initial: fixed spot per player; later: the free spot farthest from the opponent
+  const free=(x,z)=>!colliders.some(c=>c.min.y<1.5&&c.max.y>.2&&x>c.min.x-.6&&x<c.max.x+.6&&z>c.min.z-.6&&z<c.max.z+.6);
+  if(duel()){
+    if(initial){const ix=MP.room?MP.room.players.findIndex(q=>q.id===MP.id):0,p=DUEL_SP[Math.max(0,ix)%2];if(free(p[0],p[1]))return p;} // by seat in the room, not by id (a late joiner has id 3)
+    const o=[...MP.remotes.values()].find(r=>r.alive);let best=null,bd=-1;
+    for(const p of DUEL_SP){if(!free(p[0],p[1]))continue;const d=o?Math.hypot(o.pos.x-p[0],o.pos.z-p[1]):0;if(d>bd){bd=d;best=p;}}
+    if(best)return best;
+  }
+  return [MP.on?-3+(MP.id-1)*2:0,42];
+}
 const VR = {on:false,session:null,ctl:null,left:null,snap:0,sw:0,prev:{},pausing:false}; // ctl = right controller (weapon), left = wrist panel + shield
 const anyIn = f => f(player.pos) || [...MP.remotes.values()].some(r => f(r.pos)); // any player (local or remote) satisfies f(pos)
 
@@ -919,12 +933,16 @@ function hitscan(w,o,dir){
   let dist=hits.length?hits[0].distance:w.range,hit=hits[0]||null,dr=null;
   for(const d of drones){if(!d.alive)continue;const p=d.obj.position,ox=p.x-o.x,oy=p.y-o.y,oz=p.z-o.z,tca=ox*dir.x+oy*dir.y+oz*dir.z;if(tca<0)continue;
     const d2=ox*ox+oy*oy+oz*oz-tca*tca,rr=d.r*d.r;if(d2>rr)continue;const t=tca-Math.sqrt(rr-d2);if(t<dist){dist=t;dr=d;}}
-  let so=null,sm=1;
+  let so=null,sm=1,pr=null,pm=1;
   for(const n of npcs){if(!n.alive)continue;const bp=n.obj.position;
     for(const s of SOLD_HIT){const ox=bp.x-o.x,oy=bp.y+s[0]-o.y,oz=bp.z-o.z,tca=ox*dir.x+oy*dir.y+oz*dir.z;if(tca<0)continue;
       const d2=ox*ox+oy*oy+oz*oz-tca*tca,rr=s[1]*s[1];if(d2>rr)continue;const tt=tca-Math.sqrt(rr-d2);if(tt<dist){dist=tt;dr=null;so=n;sm=s[2];}}}
+  if(duel())for(const r of MP.remotes.values()){if(!r.alive)continue;const sc=lerp(1,.72,r.crouch);
+    for(const s of SOLD_HIT){const ox=r.pos.x-o.x,oy=r.pos.y+s[0]*sc-o.y,oz=r.pos.z-o.z,tca=ox*dir.x+oy*dir.y+oz*dir.z;if(tca<0)continue;
+      const d2=ox*ox+oy*oy+oz*oz-tca*tca,rr=s[1]*s[1];if(d2>rr)continue;const tt=tca-Math.sqrt(rr-d2);if(tt<dist){dist=tt;dr=null;so=null;pr=r;pm=s[2];}}}
   const end=_e.copy(o).addScaledVector(dir,dist);
-  if(so){bloodSpray(end,dir,9);if(Math.random()<.5)addBlood(so.obj.position.x+rand(-.5,.5),so.obj.position.z+rand(-.5,.5),rand(.4,.9));
+  if(pr){bloodSpray(end,dir,9);game.hitT=1;game.hitKill=false;SND.hit();dealPlayer(pr,w.dmg*pm,end);}
+  else if(so){bloodSpray(end,dir,9);if(Math.random()<.5)addBlood(so.obj.position.x+rand(-.5,.5),so.obj.position.z+rand(-.5,.5),rand(.4,.9));
     game.hitT=1;game.hitKill=false;SND.hit();dealSoldier(so,w.dmg*sm,dir,sm>2);}
   else if(dr){sparks(end,7,3.5);fire.add(end.x,end.y,end.z,0,0,0,.08,.5,.2,6,4,2,1);game.hitT=1;game.hitKill=false;SND.hit();dealDrone(dr,w.dmg,dir);}
   else if(hit){
@@ -1270,7 +1288,7 @@ function updateSoldier(n,dt){
 
 /* ================================================================== EXPLOSIONS / BARRELS / PICKUPS */
 const timers=[];const after=(t,fn)=>timers.push({t,fn});
-function explodeFx(pos,radius,dmg){
+function explodeFx(pos,radius,dmg,owner){
   const s=radius/5,dist=pos.distanceTo(eyeW);
   for(let i=0;i<22;i++){const v=rsphere(4.5*s);fire.add(pos.x+v.x*.1,pos.y+v.y*.1,pos.z+v.z*.1,v.x,v.y+1.5,v.z,rand(.3,.65),1.2*s,3.4*s,rand(5,9),rand(2,3.6),.6,.9,-1,2.5);}
   for(let i=0;i<28;i++){const v=rsphere(2.6*s);smoke.add(pos.x+v.x*.35,pos.y+Math.abs(v.y)*.35,pos.z+v.z*.35,v.x,Math.abs(v.y)+.8,v.z,rand(2.4,4.8),1.6*s,rand(3.5,5.5)*s,.1,.095,.09,.8,-.25,1.6);}
@@ -1278,10 +1296,10 @@ function explodeFx(pos,radius,dmg){
   fire.add(pos.x,pos.y,pos.z,0,0,0,.14,7*s,2*s,10,7,4,1);
   flashLight(pos,520*s,.35);SND.boom(dist);player.shake=Math.min(1.6,player.shake+clamp(1.6-dist*.045,0,1.6));
   if(pos.y<3)addScorch(pos.x,pos.z,groundAt(pos.x,pos.z,pos.y+.5),radius*1.1);
-  const dp=pos.distanceTo(chest);if(dp<radius){let k=1-dp/radius;if(!insideCollider(pos)&&segBlocked(pos,chest))k*=.35;if(shieldBlock(player.pos.x-pos.x,player.pos.z-pos.z,chest.y)){shieldHit(dmg*k*.5);k*=.4;}hurt(dmg*k,pos);}
+  const dp=pos.distanceTo(chest);if(dp<radius){let k=1-dp/radius;if(!insideCollider(pos)&&segBlocked(pos,chest))k*=.35;if(shieldBlock(player.pos.x-pos.x,player.pos.z-pos.z,chest.y)){shieldHit(dmg*k*.5);k*=.4;}if(owner&&owner!==MP.id)player.lastAtk={id:owner,t:time};hurt(dmg*k,pos);}
 }
-function explode(pos,radius,dmg,src){ // host / single player: effects + damage to the world
-  explodeFx(pos,radius,dmg);mpEv(['b',r2(pos.x),r2(pos.y),r2(pos.z),radius,dmg]);
+function explode(pos,radius,dmg,src,owner){ // host / single player: effects + damage to the world
+  explodeFx(pos,radius,dmg,owner);mpEv(['b',r2(pos.x),r2(pos.y),r2(pos.z),radius,dmg,owner||0]);
   for(const d of drones.slice()){if(d===src||!d.alive)continue;const dd=d.obj.position.distanceTo(pos);if(dd<radius+d.r){_t3.copy(d.obj.position).sub(pos).normalize();damageDrone(d,dmg*2.4*(1-dd/(radius+d.r)),_t3);}}
   for(const b of barrels){if(b.dead)continue;const dd=b.pos.distanceTo(pos);if(dd<radius+.5)after(rand(.1,.3),()=>damageBarrel(b,999));}
   for(const n of npcs){if(!n.alive)continue;const dd=Math.hypot(n.obj.position.x-pos.x,n.obj.position.y+1-pos.y,n.obj.position.z-pos.z);if(dd<radius+.5)damageSoldier(n,dmg*2.2*(1-dd/(radius+.5)),null,false);}
@@ -1316,7 +1334,7 @@ function updateGrenades(dt){
         else{p.set(nx,oy,nz);g.vel.y*=-.35;if(insideCollider(p))p.set(ox,oy,oz);}}
       g.vel.x*=.8;g.vel.z*=.8;}
     g.m.rotation.x+=dt*6;
-    if(g.t>=2.3){grenades.splice(i,1);scene.remove(g.m);explode(p.clone(),5.2,55,null);}
+    if(g.t>=2.3){grenades.splice(i,1);scene.remove(g.m);explode(p.clone(),5.2,55,null,g.owner);}
   }
 }
 function damageBarrel(b,dmg){
@@ -1536,12 +1554,14 @@ function drawRadar(){
   for(const p of pickups)plot(p.g.position.x,p.g.position.z,PKC[p.kind],p.kind==='armor'?4:2.5);
   for(const d of drones)if(d.alive)plot(d.obj.position.x,d.obj.position.z,d.type==='seeker'?'#ff2a2a':'#ff7a3a',d.type==='heavy'?5:3.2);
   for(const n of npcs)if(n.alive)plot(n.obj.position.x,n.obj.position.z,'#ff3030',3.4);
-  for(const r of MP.remotes.values())plot(r.pos.x,r.pos.z,r.alive?'#5ac8ff':'#456',3.8);
+  if(!duel())for(const r of MP.remotes.values())plot(r.pos.x,r.pos.z,r.alive?'#5ac8ff':'#456',3.8); // no radar for the opponent in a duel
   c.beginPath();c.moveTo(0,-6);c.lineTo(4.5,5);c.lineTo(-4.5,5);c.closePath();c.fillStyle='#fff';c.fill();c.restore();
 }
 function updateHud(dt){
   const w=W[curW];
   setTxt('wave',game.wave||1);setTxt('left',isGuest()?(game.left||0):drones.filter(d=>d.alive).length+npcs.filter(n=>n.alive).length+game.queue.length);setTxt('score',game.score);setTxt('tleft',game.duration?fmtT(game.timeLeft):'∞');
+  if(duel()){const my=game.duel[MP.id]||0,opp=Object.keys(game.duel).reduce((a,k)=>a+(+k!==MP.id?game.duel[k]:0),0);setTxt('lw','Tu');setTxt('wave',my);setTxt('ll','Avversario');setTxt('left',opp);setTxt('ls','Cadute');setTxt('score',game.deaths||0);}
+  else{setTxt('lw','Ondata');setTxt('ll','Ostili');setTxt('ls','Punti');}
   setTxt('hpnum',Math.ceil(player.hp));$('hpfill').style.width=player.hp+'%';$('hpfill').style.background=player.hp<30?'#ff4a3a':'#e9efe6';
   setTxt('shnum',Math.ceil(player.shield));$('shfill').style.width=player.shield/shieldMax()*100+'%';
   setTxt('armor',player.armor?ARM_NAME[player.armor]+' · −'+Math.round(ARM[player.armor]*100)+'% danni':'');
@@ -1560,18 +1580,31 @@ function updateHud(dt){
 function resetGame(){
   drones.slice().forEach(removeDrone);npcs.slice().forEach(removeSoldier);grenades.forEach(g=>scene.remove(g.m));grenades.length=0;bloods.forEach(m=>{m.visible=false;});bolts.forEach(b=>{b.on=false;b.m.visible=false;});pickups.forEach(p=>scene.remove(p.g));pickups.length=0;timers.length=0;
   barrelSpecs.forEach(sp=>{if(!sp.alive)spawnBarrel(sp);});restoreBreakables(true);restoreBunkers(true);
-  Object.assign(player,{hp:100,shield:0,armor:0,adrenT:0,adrK:0,shieldUp:false,rsHp:RS_MAX,rsT:3,rsBroken:false,slideT:0,slideCd:0,cPrev:false,lastHurt:9,invT:0,respawnT:0,yaw:0,pitch:0,alive:true,recP:0,recY:0,shake:0,dip:0,deadT:0,crouchT:0});player.pos.set(MP.on?-3+(MP.id-1)*2:0,0,42);player.vel.set(0,0,0);
+  Object.assign(player,{hp:100,shield:0,armor:0,adrenT:0,adrK:0,shieldUp:false,rsHp:RS_MAX,rsT:3,rsBroken:false,slideT:0,slideCd:0,cPrev:false,lastHurt:9,invT:0,respawnT:0,yaw:0,pitch:0,alive:true,recP:0,recY:0,shake:0,dip:0,deadT:0,crouchT:0});{const sp=spawnAt(true);player.pos.set(sp[0],0,sp[1]);}player.vel.set(0,0,0);
   W.forEach(w=>{w.ammo=w.mag;w.reserve=w.res0;w.reloading=false;w.cool=0;w.g.visible=false;});curW=0;switchTo=-1;switchT=0;inv[0]=0;inv[1]=1;inv[2]=2;inv[3]=-1;W[0].g.visible=true;hudWeapon();
-  Object.assign(game,{deaths:0,wave:0,score:0,kills:0,queue:[],between:2.2,dmgFx:0,dmgDirT:0,hitT:0});
+  Object.assign(game,{duel:{},supT:10,deaths:0,wave:0,score:0,kills:0,queue:[],between:2.2,dmgFx:0,dmgDirT:0,hitT:0});
 }
 function show(id,on){$(id).classList.toggle('hidden',!on);}
 function startGame(){
   initAudio();sens=+$('sens').value;applyQuality($('quality').value);resetGame();if(!isGuest())placeMapWeapons();
   game.duration=((MP.on?(MP.room&&MP.room.dur)||0:+$('dur').value)||0)*60;game.timeLeft=game.duration;try{localStorage.setItem('up_dur',$('dur').value);}catch(_){}
+  if(duel())banner('1V1','Vince chi fa più eliminazioni allo scadere del tempo',3);
   show('menu',false);show('dead',false);show('pause',false);show('hud',true);vm.visible=true;game.state='playing';lock();
   if(TOUCH)try{const de=document.documentElement,r=de.requestFullscreen&&de.requestFullscreen({navigationUI:'hide'});if(r)r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});}catch(e){}
 }
 function lock(){if(NOLOCK)return;try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
+const fsActive=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+async function toggleFullscreen(){
+  const de=document.documentElement,rq=de.requestFullscreen||de.webkitRequestFullscreen;
+  try{
+    if(fsActive())await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+    else if(rq){await rq.call(de,{navigationUI:'hide'});try{await screen.orientation.lock('landscape');}catch(_){}}
+    else alert("Questo browser non permette lo schermo intero dalla pagina. Su iPhone: Condividi → Aggiungi alla schermata Home, poi apri il gioco da lì.");
+  }catch(e){alert('Schermo intero non disponibile: '+e.message);}
+}
+const fsLabel=()=>{for(const id of ['fsbtn','fsbtn2'])$(id).textContent=fsActive()?'Esci da schermo intero':'Schermo intero';};
+document.addEventListener('fullscreenchange',fsLabel);document.addEventListener('webkitfullscreenchange',fsLabel);
+$('fsbtn').onclick=$('fsbtn2').onclick=toggleFullscreen;
 function pauseGame(){if(VR.on&&!VR.pausing)return; // blur/visibility events fire when a VR session starts
   if(game.state!=='playing'&&game.state!=='down')return;game.prev=game.state;game.state='paused';show('pause',true);show('addplayer',MP.on);mouse.l=mouse.r=false;for(const k in keys)keys[k]=false;}
 function resumeGame(){if(game.state!=='paused')return;game.state=game.prev||'playing';show('pause',false);if(AC)AC.resume();}
@@ -1580,6 +1613,7 @@ function die(){ // you drop, the world goes on, and you are back 2 seconds later
   if(game.score>game.best){game.best=game.score;try{localStorage.setItem('up_best',game.best);}catch(e){}}
   game.deaths=(game.deaths||0)+1;banner('SEI CADUTO','Rientri tra 2 secondi',2);
   if(isGuest())mpToHost(['dn']);
+  if(duel()){const k=player.lastAtk&&time-player.lastAtk.t<4?player.lastAtk.id:0;player.lastAtk=null;if(isGuest())mpToHost(['kl',k,MP.id]);else duelKill(k,MP.id);}
 }
 $('start').onclick=startGame;$('retry').onclick=()=>{if(MP.on)location.reload();else startGame();};
 $('resume').onclick=()=>{if(NOLOCK)resumeGame();else lock();};
@@ -1615,6 +1649,7 @@ function renderHelp(){
     row('Prendi / scambia',n('take')+": con gli slot pieni sostituisce l'arma che hai in mano con quella a terra (la tua resta lì)");
     row('Esc','Pausa');
   }
+  row('1v1','Modalità duello (si sceglie alla creazione della partita online): niente droni né soldati, vince chi fa più eliminazioni allo scadere del tempo · rientri dopo 2 s lontano dall\'avversario che non vedi sul radar');
   row('Durata','La partita ha un tempo scelto alla creazione (5-30 minuti o illimitata): allo scadere finisce per tutti e vedi il riepilogo');
   row('Salute','Si rigenera piano piano dopo 2 secondi senza essere colpito · se cadi rientri dopo 2 secondi con 2 secondi di protezione');
   row('Bonus a terra','Medikit · Scudo · Adrenalina · Armatura (più protezione e scudo)');
@@ -1720,7 +1755,8 @@ const dealBarrel=(b,dmg)=>{if(isGuest())mpToHost(['h','b',b.idx,dmg]);else damag
 // ---- remote players (avatars)
 function mpRemote(id){
   let r=MP.remotes.get(id);if(r)return r;
-  const pl=(MP.room&&MP.room.players.find(p=>p.id===id))||{name:'Giocatore'},s=buildSoldier(true);
+  const pl=(MP.room&&MP.room.players.find(p=>p.id===id))||{name:'Giocatore'},s=buildSoldier(!duel());
+  if(duel())s.g.traverse(o=>{if(o.isMesh&&o.material&&o.material.color){o.material=o.material.clone();o.material.color.lerp(new THREE.Color(0xc03020),.6);}}); // the opponent is tinted red
   const cv=document.createElement('canvas');cv.width=256;cv.height=64;const c=cv.getContext('2d');c.font='bold 34px sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#000';c.fillStyle='#fff';c.strokeText(pl.name,128,44);c.fillText(pl.name,128,44);
   const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false,transparent:true}));tag.scale.set(1.6,.4,1);tag.position.y=2.15;tag.renderOrder=5;s.g.add(tag);
   const plate=new THREE.Mesh(bx(.5,.8,.05),M.frame);plate.position.set(0,1.25,-.2);plate.castShadow=true;s.g.add(plate);
@@ -1772,7 +1808,7 @@ function updateSoldierProxy(n,dt){
 // ---- host: snapshot of everything the guests must see
 function mpSnapshot(){
   const rb=a=>Math.round(a*10)/10;
-  return {k:'s',w:game.wave,l:drones.filter(d=>d.alive).length+npcs.filter(n=>n.alive).length+game.queue.length,sc:game.score,kl:game.kills,tm:Math.ceil(game.timeLeft||0),
+  return {k:'s',w:game.wave,l:drones.filter(d=>d.alive).length+npcs.filter(n=>n.alive).length+game.queue.length,sc:game.score,kl:game.kills,tm:Math.ceil(game.timeLeft||0),ds:game.duel||{},
     d:drones.map(d=>{const p=d.obj.position;return [d.id,DTYPES.indexOf(d.type),r2(p.x),r2(p.y),r2(p.z),r2(d.yaw),d.dying>0?1:0];}),
     n:npcs.map(n=>{const p=n.obj.position;return [n.id,r2(p.x),r2(p.z),r2(n.yaw),r2(n.vel.x),r2(n.vel.z),n.alive?0:1];}),
     b:bolts.filter(b=>b.on).map(b=>{const p=b.m.position;return [rb(p.x),rb(p.y),rb(p.z),rb(b.v.x),rb(b.v.y),rb(b.v.z)];}),
@@ -1783,7 +1819,7 @@ function mpSnapshot(){
     e:MP.ev};
 }
 function mpApplySnap(s){
-  game.wave=s.w;game.left=s.l;game.score=s.sc;game.kills=s.kl;if(game.duration)game.timeLeft=s.tm;
+  game.wave=s.w;game.left=s.l;game.score=s.sc;game.kills=s.kl;if(game.duration)game.timeLeft=s.tm;if(s.ds)game.duel=s.ds;
   const dseen=new Set();
   for(const e of s.d){dseen.add(e[0]);const d=drones.find(x=>x.id===e[0])||mkDroneProxy(e);d.tx=e[2];d.ty=e[3];d.tz=e[4];d.tyaw=e[5];
     if(e[6]&&!d.dying){d.dying=.001;d.alive=false;d.spin.set(rand(-5,5),0,rand(-5,5));d.vel.y=1.5;}}
@@ -1829,6 +1865,21 @@ function mpTake(from,id){
   const p=pickups[i];if(Math.hypot(r.pos.x-p.g.position.x,r.pos.z-p.g.position.z)>4)return;
   scene.remove(p.g);pickups.splice(i,1);mpDirect(from,['gv',p.kind,p.w?1:0,p.w?p.w.ammo:0,p.w?enc(p.w.reserve):0]);
 }
+function dealPlayer(r,dmg,end){ // you hit the opponent: the host tells them, they apply it (shield, armour...) to themselves
+  const vx=r.pos.x-player.pos.x,vz=r.pos.z-player.pos.z;
+  if(isGuest())mpToHost(['pv',r.id,r2(dmg),r2(vx),r2(vz),r2(end.y),r2(player.pos.x),r2(player.pos.z)]);
+  else mpDirect(r.id,['pd',r2(dmg),r2(vx),r2(vz),r2(end.y),r2(player.pos.x),r2(player.pos.z),MP.id]);
+}
+function pdHit(dmg,vx,vz,y,sx,sz,from){player.lastAtk={id:from,t:time};bulletHitLocal(clamp(+dmg||0,0,150),vx,vz,y,{x:sx,z:sz},new V3(player.pos.x,y,player.pos.z));}
+const pname=id=>{const p=MP.room&&MP.room.players.find(q=>q.id===id);return p?p.name:'Giocatore';};
+function dkFeed(k,v){feed(k&&k!==v?pname(k)+' ha eliminato '+pname(v):pname(v)+' è caduto');}
+function duelKill(k,v){if(k&&k!==v){game.duel[k]=(game.duel[k]||0)+1;}mpEv(['dk',k,v]);dkFeed(k,v);}
+function duelTick(dt){ // 1v1 has no waves: a bonus appears in a random bunker every ~18 s, weapon crates stay on the map
+  game.supT-=dt;if(game.supT>0)return;game.supT=18;
+  const bs=bunkers.filter(b=>!b.down);if(!bs.length)return;
+  const b=bs[(Math.random()*bs.length)|0],ks=['med','shield','adren','ammo','med'];if(!pickups.some(p=>p.kind==='armor'))ks.push('armor');
+  spawnPickup(ks[(Math.random()*ks.length)|0],b.x+rand(-2.4,2.4),b.z+rand(-1.4,1.4),true,true);placeMapWeapons();
+}
 function mpSwap(from,id,old,am,rs){
   const i=pickups.findIndex(p=>p.id===id),r=MP.remotes.get(from);if(i<0||!r||!(old>=0&&old<W.length))return;
   const p=pickups[i];if(p.kind[0]!=='w'||Math.hypot(r.pos.x-p.g.position.x,r.pos.z-p.g.position.z)>4)return;
@@ -1839,19 +1890,21 @@ function mpSwap(from,id,old,am,rs){
 function mpHandleEvents(from,list){
   if(!Array.isArray(list))return;
   for(const e of list){
-    const hostOnly=e[0]==='h'||e[0]==='t'||e[0]==='dn'||e[0]==='g'||e[0]==='sw';
+    const hostOnly=e[0]==='h'||e[0]==='t'||e[0]==='dn'||e[0]==='g'||e[0]==='sw'||e[0]==='pv'||e[0]==='kl';
     if(hostOnly&&!MP.host)continue;
     if(!hostOnly&&e[0]!=='tr'&&MP.host)continue;
     switch(e[0]){
       case 'h':mpHit(e);break;
       case 't':mpTake(from,e[1]);break;
       case 'sw':mpSwap(from,e[1],e[2],e[3],e[4]);break;
+      case 'pv':if(duel()){if(e[1]===MP.id)pdHit(e[2],e[3],e[4],e[5],e[6],e[7],from);else mpDirect(e[1],['pd',e[2],e[3],e[4],e[5],e[6],e[7],from]);}break;
+      case 'kl':if(duel())duelKill(+e[1]||0,+e[2]||0);break;
       case 'g':{const r=MP.remotes.get(from);if(r)spawnGrenade(+e[1],+e[2],+e[3],clamp(+e[4],-25,25),clamp(+e[5],-25,25),clamp(+e[6],-25,25),from);break;}
       case 'dn':{const r=MP.remotes.get(from);if(r){r.alive=false;mpCheckOver();}break;}
       case 'tr':if(e[7]!==MP.id){addTracer(new V3(e[1],e[2],e[3]),new V3(e[4],e[5],e[6]));
         const dx=e[1]-player.pos.x,dz=e[3]-player.pos.z,dist=Math.hypot(dx,dz);SND.npcShot(dist,clamp((dx*Math.cos(player.yaw)-dz*Math.sin(player.yaw))/Math.max(4,dist),-1,1));
         if(MP.host)mpEv(e);}break;
-      case 'b':explodeFx(new V3(e[1],e[2],e[3]),e[4],e[5]);break;
+      case 'b':explodeFx(new V3(e[1],e[2],e[3]),e[4],e[5],e[6]);break;
       case 'ban':banner(e[1],e[2]);break;
       case 'sh':{const dx=e[2]-player.pos.x,dz=e[4]-player.pos.z,dist=Math.hypot(dx,dz),pan=clamp((dx*Math.cos(player.yaw)-dz*Math.sin(player.yaw))/Math.max(4,dist),-1,1);
         if(e[1]===0)SND.bolt(dist,pan);else SND.npcShot(dist,pan);break;}
@@ -1861,6 +1914,8 @@ function mpHandleEvents(from,list){
       case 'gs':{const ps=pendingSwap;pendingSwap=null;if(ps&&WK[e[1]]!==undefined)equipSwap(ps.slot,WK[e[1]],e[2]?{ammo:e[3],reserve:dec(e[4])}:null);break;}
       case 'rv':revivePlayer();break;
       case 'ov':showMpOver(e[1],e[2],e[3]);break;
+      case 'pd':pdHit(e[1],e[2],e[3],e[4],e[5],e[6],e[7]);break;
+      case 'dk':dkFeed(e[1],e[2]);break;
     }
   }
 }
@@ -1872,7 +1927,7 @@ function reviveAll(){
 }
 function revivePlayer(){
   player.alive=true;player.hp=100;player.shield=0;player.adrenT=0;player.rsHp=RS_MAX;player.rsBroken=false;player.lastHurt=9;player.invT=2;player.respawnT=0;
-  player.pos.set(MP.on?-3+(MP.id-1)*2:0,0,42);player.vel.set(0,0,0);player.slideT=0;
+  {const sp=spawnAt(false);player.pos.set(sp[0],0,sp[1]);}player.vel.set(0,0,0);player.slideT=0;
   if(game.state==='down')game.state='playing';else if(game.state==='paused'&&game.prev==='down')game.prev='playing';
   vm.visible=true;camera.rotation.z=0;banner('RIENTRATO','Protezione per 2 secondi',1.6);
 }
@@ -1885,7 +1940,10 @@ function endScreen(h3,h1,html){
 const mpEndScreen=html=>endScreen('Partita interrotta','PARTITA TERMINATA',html);
 function timeUp(){game.timeLeft=0;if(MP.on)mpAll(['ov',game.wave,game.kills,game.score]);if(MP.host)mpSend({t:'end'}); // 'ov' must go out first: after 'end' the server stops relaying
  showMpOver(game.wave,game.kills,game.score);}
-function showMpOver(w,k,s){endScreen('Tempo scaduto','FINE DELLA PARTITA','Ondata raggiunta: <b>'+(w||1)+'</b> &nbsp;·&nbsp; Nemici abbattuti: <b>'+k+'</b><br>Punteggio '+(MP.on?'squadra':'')+': <b>'+s+'</b> &nbsp;·&nbsp; Cadute: <b>'+(game.deaths||0)+'</b>'+(game.best?' &nbsp;·&nbsp; Record: <b>'+Math.max(game.best,s)+'</b>':''));}
+function showMpOver(w,k,s){
+  if(duel()){const my=game.duel[MP.id]||0,opp=Object.keys(game.duel).reduce((a,id)=>a+(+id!==MP.id?game.duel[id]:0),0);
+    endScreen('Tempo scaduto',my>opp?'HAI VINTO':my<opp?'HAI PERSO':'PAREGGIO','Eliminazioni: tu <b>'+my+'</b> &nbsp;·&nbsp; avversario <b>'+opp+'</b><br>Cadute: <b>'+(game.deaths||0)+'</b>');return;}
+  endScreen('Tempo scaduto','FINE DELLA PARTITA','Ondata raggiunta: <b>'+(w||1)+'</b> &nbsp;·&nbsp; Nemici abbattuti: <b>'+k+'</b><br>Punteggio '+(MP.on?'squadra':'')+': <b>'+s+'</b> &nbsp;·&nbsp; Cadute: <b>'+(game.deaths||0)+'</b>'+(game.best?' &nbsp;·&nbsp; Record: <b>'+Math.max(game.best,s)+'</b>':''));}
 
 // ---- network tick: guests send their state (20 Hz), the host sends snapshots (15 Hz)
 function mpTick(dt){
@@ -1903,7 +1961,7 @@ function mpOnData(from,d){
 const mpStatus=t=>{$('mpmsg').textContent=t||'';};
 function mpRenderRoom(){
   const r=MP.room;if(!r)return;show('mp1',false);show('mp2',true);
-  $('mpcodebig').textContent=r.code;$('mpdurtxt').textContent='Durata: '+(r.dur?r.dur+' minuti':'illimitata');const L=$('mplist');L.textContent='';
+  $('mpcodebig').textContent=r.code;$('mpdurtxt').textContent=(r.mode==='duel'?'1v1 · ':'Cooperativo · ')+'Durata: '+(r.dur?r.dur+' minuti':'illimitata');const L=$('mplist');L.textContent='';
   for(const p of r.players){const d=document.createElement('div');d.textContent=(p.id===r.host?'★ ':'')+p.name+(p.id===MP.id?' (tu)':'');L.append(d);}
   const lead=MP.id===r.host;show('mpstart',lead);show('mpwait',!lead);
 }
@@ -1938,7 +1996,7 @@ function mpConnect(){
 const mpName=()=>{const n=$('mpname').value.trim()||'Giocatore';try{localStorage.setItem('up_name',n);}catch(e){}return n;};
 async function mpGo(msg){try{await mpConnect();}catch(e){mpStatus(e.message);return;}mpSend(msg);}
 $('mpbtn').onclick=()=>{try{$('mpname').value=localStorage.getItem('up_name')||'';}catch(e){}show('menu',false);show('mpm',true);mpLobbyReset(location.protocol==='file:'?'Per giocare online apri il gioco dall\'indirizzo del server':'');};
-$('mpcreate').onclick=()=>{try{localStorage.setItem('up_dur',$('mpdur').value);}catch(_){}mpGo({t:'create',name:mpName(),dur:+$('mpdur').value});};
+$('mpcreate').onclick=()=>{try{localStorage.setItem('up_dur',$('mpdur').value);}catch(_){}mpGo({t:'create',name:mpName(),dur:+$('mpdur').value,mode:$('mpmode').value});};
 $('mpjoin').onclick=()=>mpGo({t:'join',code:$('mpcode').value,name:mpName()});
 $('mpstart').onclick=()=>mpSend({t:'start'});
 function quitToMenu(){
@@ -1957,7 +2015,7 @@ $('quityes').onclick=quitToMenu;
 const inviteLink=()=>location.origin+'/?room='+(MP.room?MP.room.code:'');
 async function copyText(s){try{await navigator.clipboard.writeText(s);return true;}catch(e){const t=document.createElement('textarea');t.value=s;document.body.append(t);t.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){}t.remove();return ok;}}
 $('addplayer').onclick=()=>{const r=MP.room;if(!r)return;$('invcode').textContent=r.code;$('invlink').textContent=inviteLink();
-  $('invcount').textContent=r.players.length+' / 4 giocatori'+(r.players.length>=4?' · stanza piena':'');$('invmsg').textContent='';$('invshare').classList.toggle('hidden',!navigator.share);show('invm',true);};
+  $('invcount').textContent=r.players.length+' / '+(r.max||4)+' giocatori'+(r.players.length>=(r.max||4)?' · stanza piena':'');$('invmsg').textContent='';$('invshare').classList.toggle('hidden',!navigator.share);show('invm',true);};
 $('invclose').onclick=()=>show('invm',false);
 $('invcopy').onclick=async()=>{$('invmsg').textContent=(await copyText(inviteLink()))?'Link copiato':'Copia non riuscita: selezionalo a mano';};
 $('invshare').onclick=()=>{navigator.share({title:'Ultimo Presidio',text:'Entra nella mia partita! Codice '+MP.room.code,url:inviteLink()}).catch(()=>{});};
@@ -2087,7 +2145,7 @@ function step(dt){
     else if(st==='down'){player.deadT=Math.min(1,player.deadT+dt*1.4);camera.position.y=lerp(camera.position.y,player.pos.y+.35,player.deadT*.2);camera.rotation.z=lerp(camera.rotation.z,.9,player.deadT*.12);}
     if(isGuest()){for(const d of drones)updateDroneProxy(d,dt);for(const n of npcs)updateSoldierProxy(n,dt);}
     else{for(const d of drones.slice())updateDrone(d,dt);for(const n of npcs.slice())updateSoldier(n,dt);}
-    updateBolts(dt);updateGrenades(dt);updatePickups(dt);if(!isGuest())updateWaves(dt);
+    updateBolts(dt);updateGrenades(dt);updatePickups(dt);if(!isGuest()){if(duel())duelTick(dt);else updateWaves(dt);}
     for(let i=timers.length-1;i>=0;i--){timers[i].t-=dt;if(timers[i].t<=0){const f=timers[i].fn;timers.splice(i,1);f();}}
     if(MP.on){updateRemotes(dt);mpTick(dt);}
     updateHud(dt);
@@ -2129,7 +2187,7 @@ $('best').textContent=game.best?'Record: '+game.best:'';
 vm.visible=false;game.state='menu';
 show('loading',false);show('menu',true);
 window.__booted=true;
-window.__game={game,player,drones,W,camera,renderer,scene,keys,mouse,startGame,spawnDrone,explode,get fps(){return fpsA;},get curW(){return curW;},switchWeapon,bunkers,breakables,pickups,spawnPickup,hurt,supplyDrop,colliders,npcs,spawnSoldier,bunkerHit,KB,bolts,MP,step,mpOnMsg,VR,vrC,vrInput,vrHud,vrCamera,aimRay,vrEnd,rig,quitToMenu,takeWeapon,equipSwap,get swapId(){return game.swapId;},inv,IDX,grenades,spawnGrenade,placeMapWeapons,bunkerCut,TL,get shieldUp(){return player.shieldUp;}};
+window.__game={game,player,drones,W,camera,renderer,scene,keys,mouse,startGame,spawnDrone,explode,get fps(){return fpsA;},get curW(){return curW;},switchWeapon,bunkers,breakables,pickups,spawnPickup,hurt,supplyDrop,colliders,npcs,spawnSoldier,bunkerHit,KB,bolts,MP,step,mpOnMsg,duel,spawnAt,duelTick,dealPlayer,pdHit,VR,vrC,vrInput,vrHud,vrCamera,aimRay,vrEnd,rig,quitToMenu,takeWeapon,equipSwap,get swapId(){return game.swapId;},inv,IDX,grenades,spawnGrenade,placeMapWeapons,bunkerCut,TL,get shieldUp(){return player.shieldUp;}};
 renderer.setAnimationLoop(frame); // drives both the page and WebXR sessions
 </script>
 </body>

@@ -80,6 +80,19 @@ const last = (ws, t) => [...ws.inbox].reverse().find(m => m.t === t);
   await sleep(200);
   assert(closed, 'rate limit');
 
+  // modalità 1v1: massimo 2 giocatori, si parte solo in due
+  const d1 = await client(), d2 = await client(), d3 = await client();
+  send(d1, { t: 'create', name: 'D1', mode: 'duel', dur: 5 }); await sleep(60);
+  const jd = last(d1, 'joined');
+  assert(jd.room.mode === 'duel' && jd.room.max === 2, '1v1 creato');
+  send(d1, { t: 'start' }); await sleep(60);
+  assert.strictEqual(last(d1, 'error').msg, 'Servono 2 giocatori per il 1v1');
+  send(d2, { t: 'join', code: jd.room.code, name: 'D2' }); await sleep(60);
+  send(d3, { t: 'join', code: jd.room.code, name: 'D3' }); await sleep(60);
+  assert.strictEqual(last(d3, 'error').msg, 'Stanza piena', 'il 1v1 ha al massimo 2 giocatori');
+  send(d1, { t: 'start' }); await sleep(60);
+  assert(last(d2, 'start') && last(d2, 'start').room.mode === 'duel', '1v1 avviato');
+
   const res = await fetch('http://127.0.0.1:' + port() + '/health');
   assert.strictEqual(await res.text(), 'ok');
   const page = await fetch('http://127.0.0.1:' + port() + '/');
