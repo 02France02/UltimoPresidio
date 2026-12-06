@@ -1,5 +1,9 @@
 # Changelog — Ultimo Presidio
 
+## v0.12 — 2026-12-06
+- Impostazioni anche dalla pausa (PC e telefono): sensibilità, sensibilità in mira, campo visivo, volume, inverti asse verticale, mirino, FPS e qualità grafica; si applicano subito e restano salvate.
+- File: `index.html`, `ARCHITETTURA.md`
+
 ## v0.11 — 2026-12-06
 - VR: il menu compare nel visore (puntatore con il controller, impostazioni, multiplayer con tastiera per il codice, pausa); entrando non parte più la partita da sola.
 - VR: comandi del PC sui controller (grip = mira/scudo, X arma successiva, Y pausa), niente tasti per accovacciarsi e correre; pistola più grande, scudo davanti agli occhi con il braccio in avanti, due mani sul fucile, mirino laser, vibrazione, audio spazializzato, vignettatura di comfort, grafica più nitida.

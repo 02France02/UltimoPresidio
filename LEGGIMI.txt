@@ -40,6 +40,7 @@ BONUS E BUNKER
   Le esplosioni distruggono casse e barriere.
 
 PARTITA
+  Impostazioni (menu o pausa): sensibilita, campo visivo, volume, mirino, FPS, qualita.
   Impostazioni (menu): nemici (droni, soldati o entrambi), difficolta e durata.
 
 EQUIPAGGIAMENTO

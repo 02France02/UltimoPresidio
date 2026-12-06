@@ -91,6 +91,8 @@
   .sgrid{display:grid;gap:14px;min-width:min(440px,88vw);margin:16px 0;text-align:left}
   .sgrid label{display:flex;justify-content:space-between;align-items:center;gap:22px;font-size:14px;letter-spacing:.1em}
   .sgrid select,.sgrid input{font:inherit;font-size:14px;padding:8px 10px;background:#1c1c1e;color:#fff;border:1px solid #555;min-width:170px}
+  #setm{overflow-y:auto}#setm>:first-child{margin-top:auto}#setm>:last-child{margin-bottom:auto}
+  .sgrid input[type=checkbox]{min-width:0;width:22px;height:22px;accent-color:#ffb866}
   @media (max-height:520px){.mwrap{padding:2vh 5vw;gap:4vw}.mbrand h1{font-size:44px}.mbrand p{display:none}.mbar{margin:8px 0}.btn.prim{padding:12px 20px;font-size:16px}.btn.nav{padding:12px 6px;font-size:11px}.mnav{gap:8px}.mgrid{gap:7px}.mfoot{display:none}.sgrid{gap:8px;margin:8px 0}}
   @media (orientation:portrait){.mwrap{flex-direction:column;justify-content:center;gap:3vh}.mbrand,.mnav{flex:none;width:100%;max-width:420px}}
   .secs{display:flex;flex-wrap:wrap;gap:14px;margin-top:16px;justify-content:center}
@@ -142,6 +144,7 @@
   <div id="banner"><h2 id="bh"></h2><p id="bp"></p></div>
   <div id="feed"></div>
   <div id="hint"></div>
+  <div id="fpsb" class="hidden" style="position:absolute;left:24px;top:176px;font-size:12px;color:#9fe0a0"></div>
   <div id="bl">
     <div id="armor"></div>
     <div class="row"><span id="shnum">0</span><div class="bar"><div id="shfill"></div></div></div>
@@ -177,18 +180,9 @@
   </div>
   <div class="mfoot"><span>ULTIMO PRESIDIO</span><span>v0.11</span></div>
 </div>
-<div id="setm" class="ov hidden" style="background:rgba(0,0,0,.92)"><h3>Partita</h3><h1 style="font-size:40px">IMPOSTAZIONI</h1>
-  <div class="sgrid">
-    <label>Nemici<select id="foes"><option value="both">Droni e soldati</option><option value="drones">Solo droni</option><option value="soldiers">Solo soldati</option></select></label>
-    <label>Difficoltà<select id="diff"><option value="easy">Facile</option><option value="normal" selected>Normale</option><option value="hard">Difficile</option></select></label>
-    <label>Durata partita<select id="dur"><option value="5">5 min</option><option value="10" selected>10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="0">Illimitata</option></select></label>
-    <label>Qualità grafica<select id="quality"><option value="alta">Alta</option><option value="media">Media</option><option value="bassa">Bassa</option></select></label>
-    <label>Sensibilità<input id="sens" type="range" min="0.4" max="2.5" step="0.1" value="1"></label>
-  </div>
-  <p style="font-size:12px;margin:0 0 6px">Valgono per le partite da soli; online le sceglie chi crea la stanza.</p>
-  <button class="btn sm" id="setclose">Chiudi</button></div>
+
 <div id="pause" class="ov hidden"><h3>In pausa</h3><h1 style="font-size:48px">PAUSA</h1><button class="btn" id="resume">Riprendi</button><button class="btn sm tonly" id="fsbtn2" style="margin-top:12px">Schermo intero</button><button class="btn sm hidden" id="addplayer" style="margin-top:12px">Aggiungi giocatore</button>
-  <div class="secs"><button class="btn sec" id="openkeys2">Comandi</button><button class="btn sec" id="legbtn2">Leggenda</button><button class="btn sec hidden" id="vrbtn2">Entra in VR</button></div>
+  <div class="secs"><button class="btn sec" id="setbtn2">Impostazioni</button><button class="btn sec" id="openkeys2">Comandi</button><button class="btn sec" id="legbtn2">Leggenda</button><button class="btn sec hidden" id="vrbtn2">Entra in VR</button></div>
   <button class="btn dng" id="quitbtn">Abbandona partita</button></div>
 <div id="dead" class="ov hidden"><h3 id="deadh3">Fine della partita</h3><h1 id="deadh1" style="font-size:56px">PARTITA TERMINATA</h1><p id="deadtxt"></p><button class="btn" id="retry">Riprova</button></div>
 <div id="mpm" class="ov hidden" style="overflow-y:auto"><h3>Cooperativo online</h3><h1 style="font-size:44px">LOBBY</h1>
@@ -219,6 +213,24 @@
   <p id="invmsg" style="min-height:18px;color:#9fe0a0"></p></div>
 <div id="quitm" class="ov hidden" style="background:rgba(0,0,0,.92)"><h3>Conferma</h3><h1 style="font-size:36px">ABBANDONARE?</h1><p id="quittxt"></p>
   <div style="display:flex;gap:14px"><button class="btn dng" id="quityes">Sì, abbandona</button><button class="btn sm" id="quitno" style="margin-top:14px">Continua a giocare</button></div></div>
+<div id="setm" class="ov hidden" style="background:rgba(0,0,0,.92)"><h3>Gioco</h3><h1 style="font-size:40px">IMPOSTAZIONI</h1>
+  <div class="sgrid">
+    <div id="setmatch" class="sgrid" style="margin:0;min-width:0">
+      <label>Nemici<select id="foes"><option value="both">Droni e soldati</option><option value="drones">Solo droni</option><option value="soldiers">Solo soldati</option></select></label>
+      <label>Difficoltà<select id="diff"><option value="easy">Facile</option><option value="normal" selected>Normale</option><option value="hard">Difficile</option></select></label>
+      <label>Durata partita<select id="dur"><option value="5">5 min</option><option value="10" selected>10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="0">Illimitata</option></select></label>
+      <p style="font-size:12px;margin:0;opacity:.7">Valgono per le partite da soli; online le sceglie chi crea la stanza.</p>
+    </div>
+    <label>Qualità grafica<select id="quality"><option value="alta">Alta</option><option value="media">Media</option><option value="bassa">Bassa</option></select></label>
+    <label>Sensibilità<input id="sens" type="range" min="0.4" max="2.5" step="0.05" value="1"></label>
+    <label>Sensibilità in mira<input id="adssens" type="range" min="0.3" max="1" step="0.05" value="0.55"></label>
+    <label>Campo visivo<input id="fovs" type="range" min="60" max="100" step="1" value="75"></label>
+    <label>Volume<input id="vol" type="range" min="0" max="1" step="0.05" value="0.85"></label>
+    <label>Inverti asse verticale<input id="invy" type="checkbox"></label>
+    <label>Mostra mirino<input id="xhair" type="checkbox" checked></label>
+    <label>Mostra FPS<input id="showfps" type="checkbox"></label>
+  </div>
+  <button class="btn sm" id="setclose">Chiudi</button></div>
 <div id="legm" class="ov hidden" style="background:rgba(0,0,0,.92)"><h3>Guida</h3><h1 style="font-size:40px">LEGGENDA</h1><div class="keys" id="keyhelp"></div>
   <div style="margin-top:14px"><button class="btn sm" id="legclose">Chiudi</button></div></div>
 <div id="keysm" class="ov hidden" style="background:rgba(0,0,0,.92)"><h3>Impostazioni</h3><h1 style="font-size:40px">COMANDI</h1><div id="kbody"></div>
@@ -639,11 +651,11 @@ const tracers=[];for(let i=0;i<28;i++){const m=new THREE.Mesh(tracerGeo,tracerMa
 function addTracer(from,to){const tr=tracers.find(t=>!t.on);if(!tr)return;tr.from.copy(from);tr.to.copy(to);tr.dist=from.distanceTo(to);if(tr.dist<3)return;tr.dur=tr.dist/260;tr.t=0;tr.on=true;tr.m.visible=true;}
 
 /* ================================================================== AUDIO */
-let AC=null,sfxBus,noiseBuf;
+let AC=null,sfxBus,noiseBuf,masterG=null;
 function initAudio(){
   if(AC){AC.resume();return;}
   try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
-  const master=AC.createGain();master.gain.value=.85;const comp=AC.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=6;master.connect(comp);comp.connect(AC.destination);
+  const master=AC.createGain();masterG=master;master.gain.value=SET.vol;const comp=AC.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=6;master.connect(comp);comp.connect(AC.destination);
   sfxBus=AC.createGain();sfxBus.connect(master);
   const sr=AC.sampleRate,len=Math.floor(sr*2.6),ir=AC.createBuffer(2,len,sr);
   for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let lp=0;for(let i=0;i<len;i++){const t=i/len;lp+=((Math.random()*2-1)-lp)*(.55-.45*t);d[i]=lp*Math.pow(1-t,3.4);}}
@@ -931,7 +943,7 @@ function updatePlayer(dt){
   const sh=P.shake;
   camera.rotation.set(P.pitch+P.recP+(Math.random()-.5)*sh*.05,P.yaw+P.recY+(Math.random()-.5)*sh*.05,(Math.random()-.5)*sh*.04);
   chest.set(P.pos.x,P.pos.y+eye-.35,P.pos.z);
-  const tf=W[curW].adsFov,fov=lerp(75,tf,adsT)+sprintT*5+P.adrK*4+(P.slideT>0?5:0);if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix();}
+  const tf=W[curW].adsFov,fov=lerp(SET.fov,tf,adsT)+sprintT*5+P.adrK*4+(P.slideT>0?5:0);if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix();}
   camera.updateMatrixWorld(true);
 }
 function hurt(dmg,src){
@@ -1652,6 +1664,7 @@ function updateHud(dt){
   game.dmgDirT=Math.max(0,game.dmgDirT-dt*.9);const dd=$('dmgdir');dd.style.opacity=game.dmgDirT;dd.style.transform='rotate('+game.dmgAng+'rad)';
   if(game.bannerT>0){game.bannerT-=dt;if(game.bannerT<=0)$('banner').style.opacity=0;}
   drawRadar();
+  if(SET.fps)setTxt('fpsb',Math.round(fpsA)+' FPS');
 }
 function resetGame(){
   drones.slice().forEach(removeDrone);npcs.slice().forEach(removeSoldier);grenades.forEach(g=>scene.remove(g.m));grenades.length=0;bloods.forEach(m=>{m.visible=false;});bolts.forEach(b=>{b.on=false;b.m.visible=false;});pickups.forEach(p=>scene.remove(p.g));pickups.length=0;timers.length=0;
@@ -1728,6 +1741,7 @@ function renderHelp(){
     row('Esc','Pausa');
   }
   row('1v1','Modalità duello (si sceglie alla creazione della partita online): niente droni né soldati, vince chi fa più eliminazioni allo scadere del tempo · rientri dopo 2 s lontano dall\'avversario che non vedi sul radar');
+  row('Impostazioni','Dal menu o dalla pausa: sensibilità (anche in mira), campo visivo, volume, inverti asse verticale, mirino, FPS e qualità grafica; si applicano subito e restano salvate');
   row('Nemici e difficoltà','Da Impostazioni (da soli) o alla creazione della partita online: solo droni, solo soldati o entrambi; difficoltà facile, normale o difficile');
   row('Durata','La partita ha un tempo scelto alla creazione (5-30 minuti o illimitata): allo scadere finisce per tutti e vedi il riepilogo');
   row('Salute','Si rigenera piano piano dopo 2 secondi senza essere colpito · se cadi rientri dopo 2 secondi con 2 secondi di protezione');
@@ -1740,7 +1754,14 @@ function renderHelp(){
 }
 $('openkeys').onclick=$('openkeys2').onclick=()=>{capture=null;renderKeys();show('legm',false);show('keysm',true);};
 $('legbtn').onclick=$('legbtn2').onclick=()=>{show('keysm',false);show('legm',true);};$('legclose').onclick=()=>show('legm',false);
-$('setbtn').onclick=()=>show('setm',true);$('setclose').onclick=()=>{show('setm',false);$('mpdur').value=$('dur').value;$('mpfoes').value=$('foes').value;$('mpdiff').value=$('diff').value;};
+const SET={ads:.55,fov:75,vol:.85,invy:false,xhair:true,fps:false}; // in-game settings, live and remembered
+const SET_IDS=['sens','adssens','fovs','vol','invy','xhair','showfps'];
+function applySettings(){
+  sens=+$('sens').value;SET.ads=+$('adssens').value;SET.fov=+$('fovs').value;SET.vol=+$('vol').value;SET.invy=$('invy').checked;SET.xhair=$('xhair').checked;SET.fps=$('showfps').checked;
+  if(masterG)masterG.gain.value=SET.vol;$('cross').style.display=SET.xhair?'':'none';$('fpsb').classList.toggle('hidden',!SET.fps);
+}
+for(const id of SET_IDS)$(id).addEventListener('input',()=>{applySettings();try{const o={};for(const k of SET_IDS)o[k]=$(k).type==='checkbox'?$(k).checked:$(k).value;localStorage.setItem('up_set',JSON.stringify(o));}catch(_){}});
+$('setbtn').onclick=$('setbtn2').onclick=()=>{show('setmatch',game.state==='menu');show('setm',true);}; // from the pause menu only the in-game settings show$('setclose').onclick=()=>{show('setm',false);$('mpdur').value=$('dur').value;$('mpfoes').value=$('foes').value;$('mpdiff').value=$('diff').value;};
 $('quality').onchange=()=>applyQuality($('quality').value);
 for(const id of ['foes','diff','dur','quality'])$(id).addEventListener('change',()=>{try{localStorage.setItem('up_'+id,$(id).value);}catch(_){}}); // settings are remembered as soon as they change
 $('kclose').onclick=()=>{capture=null;show('keysm',false);};
@@ -1755,7 +1776,7 @@ addEventListener('keydown',e=>{
   keys[e.code]=true;if(e.code==='ShiftRight')keys.ShiftLeft=true;});
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='ShiftRight')keys.ShiftLeft=false;});
 addEventListener('mousemove',e=>{if(game.state!=='playing')return;if(!NOLOCK&&document.pointerLockElement!==canvas)return;
-  const k=.0022*sens*(1-adsT*.45);player.yaw-=e.movementX*k;player.pitch=clamp(player.pitch-e.movementY*k,-1.5,1.5);mouse.dx+=e.movementX;mouse.dy+=e.movementY;});
+  const k=.0022*sens*(1-adsT*(1-SET.ads));player.yaw-=e.movementX*k;player.pitch=clamp(player.pitch-e.movementY*k*(SET.invy?-1:1),-1.5,1.5);mouse.dx+=e.movementX;mouse.dy+=e.movementY;});
 canvas.addEventListener('mousedown',e=>{if(game.state!=='playing')return;if(!NOLOCK&&document.pointerLockElement!==canvas){lock();return;}
   if(e.button===0){mouse.l=true;mouse.buf=.18;}if(e.button===2)mouse.r=true;});
 addEventListener('mouseup',e=>{if(e.button===0)mouse.l=false;if(e.button===2)mouse.r=false;});
@@ -1771,7 +1792,7 @@ function tchShow(on){if(on===tchOn)return;tchOn=on;$('touch').classList.toggle('
 if(TOUCH){
   const cap=(el,e)=>{try{el.setPointerCapture(e.pointerId);}catch(_){}};
   const z=$('tzone'),jb=$('jbase'),jk=$('jknob');
-  const lookBy=(dx,dy)=>{const k=.0044*sens*(1-adsT*.45);player.yaw-=dx*k;player.pitch=clamp(player.pitch-dy*k,-1.5,1.5);mouse.dx+=dx;mouse.dy+=dy;};
+  const lookBy=(dx,dy)=>{const k=.0044*sens*(1-adsT*(1-SET.ads));player.yaw-=dx*k;player.pitch=clamp(player.pitch-dy*k*(SET.invy?-1:1),-1.5,1.5);mouse.dx+=dx;mouse.dy+=dy;};
   const stick=e=>{let dx=e.clientX-jx,dy=e.clientY-jy;const l=Math.hypot(dx,dy);if(l>JR){dx*=JR/l;dy*=JR/l;}
     jk.style.transform='translate('+dx+'px,'+dy+'px)';
     const nx=dx/JR,ny=-dy/JR,m=Math.hypot(nx,ny);tj.x=m<.12?0:nx;tj.y=m<.12?0:ny;tj.sprint=m>.92&&ny>.5;};
@@ -2399,6 +2420,8 @@ let savedQ=null;try{for(const id of ['foes','diff','dur','quality']){const v=loc
 if(TOUCH){if(savedQ===null)$('quality').value='media';show('thint',true);} // phones start on the middle setting (sharp, no bloom) unless a choice was saved
 applyQuality($('quality').value);
 renderHelp();
+try{const s=JSON.parse(localStorage.getItem('up_set')||'null');if(s)for(const id in s){const el=$(id);if(el){if(el.type==='checkbox')el.checked=!!s[id];else el.value=s[id];}}}catch(_){}
+applySettings();
 $('mpdur').value=$('dur').value;$('mpfoes').value=$('foes').value;$('mpdiff').value=$('diff').value;
 $('best').textContent=game.best?'Record: '+game.best:'';
 {const q=(new URLSearchParams(location.search).get('room')||'').trim().toUpperCase();if(/^[A-Z]{4}$/.test(q)){$('mpbtn').onclick();$('mpcode').value=q;}} // invite link

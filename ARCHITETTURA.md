@@ -94,7 +94,7 @@ Ondata completata ⇒ `restoreBunkers`, `restoreBreakables`, rifornimenti in 2 b
   - Avvio: schermo intero + blocco orizzontale (dove supportato), qualità *bassa*, pausa in verticale o se la pagina va in background.
 
 ### Pausa, abbandono e inviti
-- **Pausa** (Esc, o il pulsante II sul telefono; anche da a terra in co-op): *Riprendi*, **Schermo intero** (solo telefono, sotto Riprendi; stesso pulsante nel menu principale; `toggleFullscreen`, con blocco orizzontale; su iPhone Safari non esiste l'API: avviso con il trucco *Aggiungi alla schermata Home*, e le meta tag `apple-mobile-web-app-capable` la fanno partire a tutto schermo da lì), *Aggiungi giocatore* (solo online), *Comandi*, *Leggenda*, **Abbandona partita**.
+- **Pausa** (Esc, o il pulsante II sul telefono; anche da a terra in co-op): *Riprendi*, **Impostazioni** (`#setm`: da qui solo quelle di gioco, dal menu anche nemici/difficoltà/durata), **Schermo intero** (solo telefono, sotto Riprendi; stesso pulsante nel menu principale; `toggleFullscreen`, con blocco orizzontale; su iPhone Safari non esiste l'API: avviso con il trucco *Aggiungi alla schermata Home*, e le meta tag `apple-mobile-web-app-capable` la fanno partire a tutto schermo da lì), *Aggiungi giocatore* (solo online), *Comandi*, *Leggenda*, **Abbandona partita**.
 - **Abbandona partita** chiede conferma e torna al menu (`quitToMenu`): da soli perde i progressi, da ospite lascia la squadra (gli altri continuano, il suo avatar sparisce), da leader chiude la partita per tutti.
 - **Aggiungi giocatore** mostra il codice stanza e un link `…/?room=CODICE` (copia / condividi): chi lo apre trova la lobby con il codice già inserito, scrive il nome e preme *Unisciti*. Lo stesso pulsante *Copia link invito* c'è in lobby.
 
@@ -113,6 +113,9 @@ Si gioca dal browser del Quest all'indirizzo https del gioco (WebXR richiede htt
 - **Realismo** analizzato e aggiunto: vibrazione dei controller (sparo per arma, danno, esplosioni per distanza, scudo colpito), audio spazializzato HRTF (`aOut`), vignettatura di comfort mentre ci si muove o si ruota, mirino laser, due mani sul fucile, altezza reale della testa per la sagoma, pannello al polso (`vrHud`) con vita/scudi/arma/slot/radar/messaggi e lampo rosso quando si è colpiti. Ancora da fare: ricarica fisica, mani tracciate (hand tracking), audio 3D completo (davanti/dietro) e collisioni con il movimento reale nella stanza.
 - **Grafica**: livello `vr` (1× risoluzione, MSAA sul layer XR perché il renderer è creato con `antialias` fuori dai telefoni, ombre 2048, foveation .25, niente post-processing; il tone mapping resta quello del renderer).
 - Non provata su un visore reale.
+
+### Impostazioni di gioco (PC e telefono)
+Pannello `#setm`, aperto dal menu principale o dalla pausa; ogni valore si applica **subito** e si salva in `localStorage` (`up_set`, più `up_foes/up_diff/up_dur/up_quality`): sensibilità (`sens`, mouse e touch), sensibilità in mira (`SET.ads`, quanto si riduce con ADS), campo visivo (`SET.fov`, base del FOV in `updatePlayer`), volume generale (`masterG`), inverti asse verticale, mostra mirino, mostra FPS (`#fpsb`) e qualità grafica (`applyQuality`). Dalla pausa il gruppo *Partita* (nemici, difficoltà, durata) è nascosto perché vale solo all'avvio.
 
 ## 7. Persistenza e parametri
 - `localStorage`: `up_best` (record), `up_keys` (tasti), `up_name` (nome in lobby), `up_tl` (layout dei pulsanti touch).
