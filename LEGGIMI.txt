@@ -39,6 +39,9 @@ BONUS E BUNKER
   Entra nei bunker per ripararti: dopo ogni ondata trovi rifornimenti dentro.
   Le esplosioni distruggono casse e barriere.
 
+PARTITA
+  Impostazioni (menu): nemici (droni, soldati o entrambi), difficolta e durata.
+
 EQUIPAGGIAMENTO
   Si parte con fucile, pistola e coltello. Pompa, scudo e granate si trovano
   nei bunker o cadono dai nemici. Con 4 armi premi T per scambiare quella in mano.
@@ -49,10 +52,12 @@ TELEFONO
   schermata Home e apri il gioco da li.
 
 REALTA' VIRTUALE (Meta Quest 3)
-  Apri il gioco dall'indirizzo https nel browser del Quest e premi "Entra in VR".
-  Stick sx: muovi · stick dx: gira a scatti, su/giu cambia slot · grilletto dx: fuoco
-  grip dx: scudo · A salta · B ricarica · X abbassati · grilletto sx: prendi arma
-  Y: esci dalla VR (pausa e menu sulla pagina piatta).
+  Apri il gioco dall'indirizzo https nel browser del Quest e premi "Entra in VR":
+  il menu compare nel visore (puntatore: controller destro, clic: grilletto destro).
+  Stick sx: muovi (a fondo = corsa) · stick dx: gira a scatti, su/giu cambia slot
+  Grilletto dx: fuoco · Grip: mira o alza lo scudo · A salta · B ricarica
+  X arma successiva · Grilletto sx: prendi arma · Y: pausa/menu
+  Accovacciati davvero (niente tasto). Due mani sul fucile: mira piu stabile.
 
 MULTIPLAYER (cooperativo fino a 4 giocatori, oppure 1v1 senza droni e soldati; anche PC + telefono)
   Va aperto dall'indirizzo del server (non con doppio clic su index.html).

@@ -22,12 +22,13 @@ const last = (ws, t) => [...ws.inbox].reverse().find(m => m.t === t);
 (async () => {
   const a = await client(), b = await client(), c = await client();
 
-  send(a, { t: 'create', name: 'Alfa<script>', dur: 15 }); await sleep(60);
+  send(a, { t: 'create', name: 'Alfa<script>', dur: 15, foes: 'drones', diff: 'hard' }); await sleep(60);
   const ja = last(a, 'joined');
   assert(ja && ja.id === 1 && /^[A-Z]{4}$/.test(ja.room.code), 'create');
   assert.strictEqual(ja.room.players[0].name, 'Alfascript', 'nome ripulito');
   const code = ja.room.code;
   assert.strictEqual(ja.room.dur, 15, 'durata scelta alla creazione');
+  assert(ja.room.foes === 'drones' && ja.room.diff === 'hard', 'nemici e difficoltà scelti alla creazione');
 
   send(b, { t: 'join', code: code.toLowerCase(), name: 'Beta' }); await sleep(60);
   assert(last(b, 'joined') && last(b, 'joined').id === 2, 'join (codice case-insensitive)');

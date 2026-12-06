@@ -1,5 +1,15 @@
 # Changelog — Ultimo Presidio
 
+## v0.11 — 2026-12-06
+- VR: il menu compare nel visore (puntatore con il controller, impostazioni, multiplayer con tastiera per il codice, pausa); entrando non parte più la partita da sola.
+- VR: comandi del PC sui controller (grip = mira/scudo, X arma successiva, Y pausa), niente tasti per accovacciarsi e correre; pistola più grande, scudo davanti agli occhi con il braccio in avanti, due mani sul fucile, mirino laser, vibrazione, audio spazializzato, vignettatura di comfort, grafica più nitida.
+- Partita: scelta dei nemici (droni, soldati o entrambi) e della difficoltà, da soli e online.
+- Granate: finite le granate lo slot sparisce.
+- Soldati più fluidi quando camminano, sparano, vengono colpiti e muoiono.
+- Home rifatta in stile gioco, con Impostazioni a parte.
+- Telefono: grafica nitida (risoluzione quasi reale + FXAA).
+- File: `index.html`, `server/server.js`, `server/test.js`, `ARCHITETTURA.md`
+
 ## v0.10 — 2026-12-06
 - Modalità **1v1** nel multiplayer (si sceglie alla creazione): duello senza droni e soldati, 2 giocatori, vince chi fa più eliminazioni allo scadere del tempo. Rientro lontano dall'avversario, niente radar sull'avversario, bonus periodici nei bunker, riepilogo "Hai vinto / Hai perso / Pareggio".
 - Server: modalità e numero massimo di giocatori per stanza, il 1v1 parte solo in due.

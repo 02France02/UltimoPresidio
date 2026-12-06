@@ -15,7 +15,7 @@ const ROOM_TTL = 6 * 3600 * 1000;
 const rooms = new Map();
 
 const send = (ws, o) => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
-const info = r => ({ code: r.code, state: r.state, host: r.host, dur: r.dur, mode: r.mode, max: r.max, players: [...r.players.values()].map(p => ({ id: p.id, name: p.name })) });
+const info = r => ({ code: r.code, state: r.state, host: r.host, dur: r.dur, mode: r.mode, max: r.max, foes: r.foes, diff: r.diff, players: [...r.players.values()].map(p => ({ id: p.id, name: p.name })) });
 const cast = (r, o, except) => { for (const p of r.players.values()) if (p.id !== except) send(p.ws, o); };
 const cleanName = n => String(n == null ? '' : n).replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 16) || 'Giocatore';
 function newCode() {
@@ -48,7 +48,9 @@ function handle(ws, m) {
       if (ws.room) return send(ws, { t: 'error', msg: 'Sei già in una stanza' });
       const dur = Math.min(60, Math.max(0, Math.floor(+m.dur) || 0)); // minuti, 0 = senza limite
       const mode = m.mode === 'duel' ? 'duel' : 'coop'; // 1v1: due giocatori, niente nemici
-      const r = { code: newCode(), state: 'lobby', dur, mode, max: mode === 'duel' ? 2 : MAX_PLAYERS, host: 1, nextId: 2, players: new Map(), created: Date.now() };
+      const foes = ['drones', 'soldiers'].includes(m.foes) ? m.foes : 'both';    // quali nemici: droni, soldati o entrambi
+      const diff = ['easy', 'hard'].includes(m.diff) ? m.diff : 'normal';        // difficoltà
+      const r = { code: newCode(), state: 'lobby', dur, mode, foes, diff, max: mode === 'duel' ? 2 : MAX_PLAYERS, host: 1, nextId: 2, players: new Map(), created: Date.now() };
       ws.room = r; ws.pid = 1;
       r.players.set(1, { id: 1, name: cleanName(m.name), ws });
       rooms.set(r.code, r);

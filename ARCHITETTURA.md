@@ -1,6 +1,6 @@
 # Architettura — Ultimo Presidio
 
-> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v0.10** (modalità 1v1; VR per Meta Quest 3 dalla v0.9).
+> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v0.11** (menu nel visore, VR rivista, modalità nemici e difficoltà, home da gioco, NPC più fluidi).
 > Stato delle parti: ✅ fatto · 🔧 fatto, in verifica · 📋 pianificato (non esiste ancora nel codice).
 
 ## 1. Panoramica
@@ -63,6 +63,9 @@ Ondata completata ⇒ `restoreBunkers`, `restoreBreakables`, rifornimenti in 2 b
   - Il danno lo applica chi lo subisce (scudo/armatura/scudo balistico come sempre): chi spara manda `pv` al leader, che lo inoltra a chi è colpito (`pd`); `lastAtk` ricorda chi ti ha colpito per ultimo (anche con una granata, `owner` nell'evento `b`) e alla morte la vittima manda `kl`: il leader aggiorna `game.duel` (eliminazioni per id, negli snapshot come `ds`) e avvisa tutti (`dk`, messaggio nel feed).
   - Rientro dopo 2 s nel punto di partenza **più lontano dall'avversario** (`spawnAt`, 6 punti liberi); l'avversario non compare sul radar, ha l'avatar rosso e **nessun nome** (né sopra la testa né nel feed delle eliminazioni). Ogni ~18 s il leader fa comparire un bonus in un bunker (`duelTick`); le casse arma restano sulla mappa.
   - HUD: *Tu* / *Avversario* / *Cadute* al posto di Ondata / Ostili / Punti; riepilogo finale "Hai vinto / Hai perso / Pareggio".
+- **Nemici e difficoltà** (da soli: *Impostazioni*; online: alla creazione, nella stanza `foes`/`diff`): nemici = droni e soldati / solo droni / solo soldati (`startWave` compone la coda di conseguenza); difficoltà facile/normale/difficile (`DIFF`: vita, danno, intervallo di fuoco, numero e precisione dei nemici, applicati con `dm()`).
+- **Granate finite**: quando lanci l'ultima, lo slot sparisce (`dropGrenades`) e sale un'altra arma; riprendendo granate lo slot torna.
+- **Soldati più fluidi**: passo in funzione del movimento relativo (avanti, indietro, passi laterali, `animSoldier`), rinculo del busto a ogni colpo, sussulto quando vengono colpiti, e `soldierDeath`: le ginocchia cedono, cadono nella direzione del colpo con un piccolo rimbalzo e poi affondano.
 - **Durata partita** (`game.duration`, minuti scelti alla creazione: 5/10/15/20/30 o illimitata; predefinito 10): il tempo scorre sul leader/da soli (in pausa da soli si ferma), è nel HUD (`Tempo`) e negli snapshot (`tm`). Allo scadere `timeUp` mostra il riepilogo (ondata, nemici, punteggio, cadute, record) a tutti; il leader avvisa il server (`end`) che chiude gli ingressi.
 - **Salute e protezioni** (`hurt`): armatura (3 livelli: −15/−30/−45%) → scudo energetico (+25 per livello, max 50–125) → PS.
 - **Scudo balistico** (arma 4): integrità `rsHp` 200, rigenera 40/s dopo 3 s senza colpi, rotto a 0 (torna attivo al 25%).
@@ -102,13 +105,14 @@ Sotto *Inizia missione* e *Multiplayer* ci sono due sezioni ben visibili, e l'el
 
 ### VR – Meta Quest 3 (WebXR) 🔧
 Si gioca dal browser del Quest all'indirizzo https del gioco (WebXR richiede https; Render lo fornisce). Il pulsante **Entra in VR** compare in menu e in pausa solo se `navigator.xr` supporta `immersive-vr`.
-- **Menu e lobby restano sulla pagina piatta** (nel visore non ci sono pannelli HTML): si imposta tutto lì, si preme *Entra in VR* e la partita (da soli o già avviata online) continua nel visore. Se il gioco è al menu, parte una partita da soli.
-- **Rig**: `camera` è figlia di `rig`; in VR la posa della testa è relativa al rig, che segue `player.pos` (a pavimento: `local-floor`). `player.yaw/pitch` derivano dalla direzione della testa (muoversi, scudo e avatar online guardano dove guardi).
-- **Arma e mira**: `vm` passa sul controller destro; `aimRay` prende origine e direzione dal controller (anche per coltello e granate); niente ADS, niente bossoli, niente camera-shake (comfort).
-- **Comandi**: stick sinistro = movimento (al massimo = corsa); stick destro = rotazione a scatti di 30° (sx/dx) e cambio slot (su/giù); grilletto destro = fuoco/lancio/coltellata; grip destro = scudo; A salto; B ricarica; X abbassati (riduce la sagoma e abbassa la testa di 55 cm); grilletto sinistro = prendi/scambia arma; **Y = esci dalla VR** (torna alla pagina piatta e mette in pausa: da lì si abbandona, si apre la legenda, ecc.).
-- **HUD**: pannello al polso sinistro (`vrHud`, canvas ~10 Hz: ondata, nemici, tempo, punti, vita, scudi, arma e munizioni, slot, radar, messaggi e suggerimenti) + lampo rosso sulla testa quando si è colpiti. Lo scudo balistico è una piccola placca nella mano sinistra.
-- **Prestazioni**: in VR qualità *bassa*, scala del framebuffer 0.8, foveation massima, niente post-processing (`renderer.render` diretto, il tone mapping resta quello del renderer). Non provata su un visore reale.
-- Limiti: le collisioni usano il centro del rig (camminare fisicamente non sposta il giocatore), la pausa/menu in VR passano dall'uscita (Y), i testi di fine partita sono sul polso.
+- **Il menu è nel visore** (`vrUI`, `uiOpen/uiDraw/vrUiUpdate`): un pannello 2×1.25 m di fronte a te (canvas 1280×800), il controller destro è il puntatore (raggio azzurro), il grilletto destro clicca. Schermate: *Menu* (Inizia missione, Multiplayer, Impostazioni, Comandi, Esci dalla VR), *Impostazioni* (nemici, difficoltà, durata: gli stessi valori del menu piatto), *Multiplayer* (crea coop/1v1, tastiera di lettere per il codice, lobby con elenco giocatori e *Avvia*), *Pausa* (Y in partita: Riprendi, Comandi, Abbandona, Esci), *Conferma* e *Fine partita*. Entrando in VR dal menu non parte nulla: si sceglie.
+- **Rig**: `camera` è figlia di `rig`; il rig segue `player.pos` (`local-floor`). `player.yaw/pitch` derivano dalla testa (movimento, scudo e avatar online guardano dove guardi). Ci si abbassa **davvero**: `crouchT` deriva dall'altezza della testa (nessun tasto, nessuna scivolata); si corre spingendo lo stick a fondo.
+- **Comandi** (tutti i comandi del PC sui controller, tranne accovacciarsi e correre): stick sinistro movimento; stick destro ←/→ rotazione a scatti di 30°, ↑/↓ cambia slot; grilletto destro fuoco/lancio/coltello; **grip (una mano qualsiasi) = mira, o alza lo scudo**; A salta; B ricarica; X arma successiva; grilletto sinistro prendi/scambia; Y menu di pausa.
+- **Arma**: `vm` sul controller destro, scala per arma (`W[i].vrs`: pistola 1.15, fucile 0.72, coltello 1.5...); `aimRay` prende origine e direzione dal controller. **Due mani** su fucile/pompa (`W[i].two`, mani a 15–60 cm): la canna punta dalla destra alla sinistra e la dispersione si riduce (×0.55). Con la mira (grip) compare un **mirino laser** (`vrLaserUpdate`).
+- **Scudo**: placca grande (×1.15) tenuta a 42 cm davanti agli occhi, con il piccolo vetro a livello degli occhi, e il **braccio che si allunga in avanti** (`vrArm`) quando lo alzi.
+- **Realismo** analizzato e aggiunto: vibrazione dei controller (sparo per arma, danno, esplosioni per distanza, scudo colpito), audio spazializzato HRTF (`aOut`), vignettatura di comfort mentre ci si muove o si ruota, mirino laser, due mani sul fucile, altezza reale della testa per la sagoma, pannello al polso (`vrHud`) con vita/scudi/arma/slot/radar/messaggi e lampo rosso quando si è colpiti. Ancora da fare: ricarica fisica, mani tracciate (hand tracking), audio 3D completo (davanti/dietro) e collisioni con il movimento reale nella stanza.
+- **Grafica**: livello `vr` (1× risoluzione, MSAA sul layer XR perché il renderer è creato con `antialias` fuori dai telefoni, ombre 2048, foveation .25, niente post-processing; il tone mapping resta quello del renderer).
+- Non provata su un visore reale.
 
 ## 7. Persistenza e parametri
 - `localStorage`: `up_best` (record), `up_keys` (tasti), `up_name` (nome in lobby), `up_tl` (layout dei pulsanti touch).
