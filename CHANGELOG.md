@@ -1,5 +1,10 @@
 # Changelog — Ultimo Presidio
 
+## v0.15 — 2026-12-06
+- VR: il raggio del puntatore nel menu era nascosto dalla cupola scura (era opaco, la cupola trasparente viene disegnata dopo): ora è trasparente, più spesso e bianco-azzurro, sempre visibile.
+- VR: la mano sinistra è un guanto con avambraccio agganciato al controller sinistro (prima era un blocco), così segue la mano vera e non l'arma.
+- File: `index.html`, `ARCHITETTURA.md`
+
 ## v0.14 — 2026-12-06
 - VR: entrando nel visore si vede solo la schermata principale su sfondo scuro (cupola `vrBack`), non più l'arena. "Inizia missione" apre una schermata *Prima della missione* (nemici, difficoltà, durata) con "Avvia missione".
 - VR: "Abbandona partita" e "Torna al menu" ora riportano davvero al menu (il pannello viene riposizionato davanti al rig dopo l'uscita dalla partita).
