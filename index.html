@@ -776,9 +776,9 @@ function buildRifle(){
   part(g,new THREE.PlaneGeometry(.038,.04),M.lens,0,.095,-.135);
   part(g,new THREE.CircleGeometry(.0013,10),M.dot,0,.095,-.134);
   fist(g,0,-.088,.014,.3,false,new V3(.34,-.5,1));
-  fist(g,0,-.078,-.47,0,true,new V3(.55,-1.0,.6),.5);
+  const lh=fist(g,0,-.078,-.47,0,true,new V3(.55,-1.0,.6),.5); // support hand: hidden in VR
   const muzzle=new THREE.Object3D();muzzle.position.set(0,.012,-.95);g.add(muzzle);
-  return {g,magM:mag,hideAds,muzzle,flash:flashGroup(g,-.97,.012,1),hip:new V3(.135,-.165,-.3),ads:new V3(0,-.095,-.3),hipRot:.03};
+  return {g,lh,magM:mag,hideAds,muzzle,flash:flashGroup(g,-.97,.012,1),hip:new V3(.135,-.165,-.3),ads:new V3(0,-.095,-.3),hipRot:.03};
 }
 function buildShotgun(){
   const g=new THREE.Group();
@@ -788,7 +788,7 @@ function buildShotgun(){
   const pump=new THREE.Group();g.add(pump);
   part(pump,CYZ(.028,.18,12),M.poly,0,-.012,-.47);for(let i=0;i<6;i++)part(pump,CYZ(.0295,.008,12),M.dark,0,-.012,-.40-i*.028);
   part(pump,CYY(.017,.085,10),M.poly,0,-.075,-.47);
-  fist(pump,0,-.082,-.47,0,true,new V3(.55,-1.0,.6),.5);
+  const lh=fist(pump,0,-.082,-.47,0,true,new V3(.55,-1.0,.6),.5);
   const hideAds=[part(g,B(.04,.085,.25),M.gwood,0,-.06,.15,.16),part(g,B(.042,.1,.022),M.dark,0,-.08,.275,.16)];
   part(g,B(.036,.1,.046),M.gwood,0,-.082,.012,.3);
   part(g,B(.01,.008,.07),M.gun,0,-.052,-.05);
@@ -797,7 +797,7 @@ function buildShotgun(){
   part(g,B(.004,.016,.004),M.gun,0,.042,-.83);part(g,SPH(.0045,8),M.brass,0,.051,-.83);
   fist(g,0,-.08,.012,.3,false,new V3(.34,-.5,1));
   const muzzle=new THREE.Object3D();muzzle.position.set(0,.02,-.85);g.add(muzzle);
-  return {g,pump,hideAds,muzzle,flash:flashGroup(g,-.88,.02,1.5),hip:new V3(.135,-.16,-.3),ads:new V3(0,-.051,-.34),hipRot:.03};
+  return {g,lh,pump,hideAds,muzzle,flash:flashGroup(g,-.88,.02,1.5),hip:new V3(.135,-.16,-.3),ads:new V3(0,-.051,-.34),hipRot:.03};
 }
 function buildPistol(){
   const g=new THREE.Group();
@@ -1069,6 +1069,7 @@ function updateWeapon(dt){
   g.position.y+=-Math.abs(Math.sin(P.bobT))*.009*bob-switchT*.28-sprintT*.03-rl*.07+swayY*.2-P.dip*.15+Math.sin(time*1.6)*.0015*k;
   g.position.z+=kickZ+P.crouchT*.01*k;
   g.rotation.set(kickR*.6-switchT*.9-sprintT*.22+rl*.42+swayY*.6, w.hipRot*k+sprintT*.55+swayX*.8+rl*.15, rl*.5+swayX*-.6);
+  for(const x of W)if(x.lh)x.lh.visible=!VR.on; // in VR the weapon is held with one hand: no second arm under it
   if(VR.on){vm.scale.setScalar(w.vrs||.8);g.position.set(0,-.03,.05+kickZ*.5);g.rotation.set(kickR*.6+rl*.4,0,0);}
   if(w.melee){w.slashT=damp(w.slashT||0,0,9,dt);g.position.z-=w.slashT*.12;g.position.x-=w.slashT*.1;g.rotation.x-=w.slashT*.9;g.rotation.z+=w.slashT;}
   if(w.hideAds)for(const m of w.hideAds)m.visible=adsT<.55;
@@ -1645,6 +1646,7 @@ function drawRadar(){
   if(!duel())for(const r of MP.remotes.values())plot(r.pos.x,r.pos.z,r.alive?'#5ac8ff':'#456',3.8); // no radar for the opponent in a duel
   c.beginPath();c.moveTo(0,-6);c.lineTo(4.5,5);c.lineTo(-4.5,5);c.closePath();c.fillStyle='#fff';c.fill();c.restore();
 }
+const hintKey=a=>VR.on?{reload:'B',take:'il grilletto sinistro'}[a]:TOUCH?{reload:'RIC.',take:'PRENDI'}[a]:keyName(KB[a][0]||KB[a][1]); // button names of the device in use (headset / phone / keyboard)
 function updateHud(dt){
   const w=W[curW];
   setTxt('wave',game.wave||1);setTxt('left',isGuest()?(game.left||0):drones.filter(d=>d.alive).length+npcs.filter(n=>n.alive).length+game.queue.length);setTxt('score',game.score);setTxt('tleft',game.duration?fmtT(game.timeLeft):'∞');
@@ -1656,8 +1658,8 @@ function updateHud(dt){
   $('adrow').classList.toggle('hidden',!(player.adrenT>0));$('adfill').style.width=player.adrenT/ADR_T*100+'%';
   const rp=player.rsHp/RS_MAX*100;setTxt('rsnum',Math.round(rp)+'%');$('rsfill').style.width=rp+'%';$('rsfill').style.background=player.rsBroken?'#ff4a3a':(player.rsT<3?'#ffb040':'#b8c4d0');$('rsrow').classList.toggle('hidden',!hasShield());
   const mel=!!w.melee;setTxt('ain',mel?'—':w.ammo);setTxt('ares',mel?'':'/ '+(w.reserve===Infinity?'∞':w.reserve));$('ain').style.color=(!mel&&w.ammo<=w.mag*.25)?'#ff6a5a':'#fff';
-  const swm=game.swapId?(TOUCH?'Tocca PRENDI':'Premi '+keyName(KB.take[0]||KB.take[1]))+' per prendere '+game.swapName+' al posto di '+w.short:'';
-  setTxt('hint',swm||(mel?'':w.reloading?'Ricarica in corso…':(w.ammo===0&&w.reserve<=0)?'Munizioni esaurite — cambia arma':(w.ammo<=w.mag*.2?'Premi R per ricaricare':'')));
+  const press=VR.on||!TOUCH?'Premi ':'Tocca ',swm=game.swapId?press+hintKey('take')+' per prendere '+game.swapName+' al posto di '+w.short:'';
+  setTxt('hint',swm||(mel?'':w.reloading?'Ricarica in corso…':(w.ammo===0&&w.reserve<=0)?'Munizioni esaurite — cambia arma':(w.ammo<=w.mag*.2?press+hintKey('reload')+' per ricaricare':'')));
   $('tb_take').classList.toggle('hidden',!(game.swapId||TEDIT));
   const cr=$('cross');cr.style.setProperty('--g',(5+curSpread*520)+'px');cr.style.opacity=clamp(1-adsT*(w.shield?0:2.2),0,1)*(1-sprintT*.6);
   game.hitT=Math.max(0,game.hitT-dt*4);$('hit').style.opacity=game.hitT;$('hitp').setAttribute('stroke',game.hitKill?'#ff4030':'#fff');
@@ -1749,7 +1751,7 @@ function renderHelp(){
   row('Equipaggiamento','Fino a 4 armi: fucile, pistola e coltello + una trovata (pompa, scudo o granate nei bunker o lasciate dai nemici)');
   row('Bunker','Ti ripari dentro · le esplosioni interne staccano i muri e alla 3ª crolla');
   row('Scudo balistico',(TOUCH?'Pulsante Mira/Scudo':'Clic destro')+': copre quasi tutto il corpo davanti (piedi scoperti) · altrimenti sta sulla schiena · barra grigia = integrità, si rigenera dopo 3 s senza colpi');
-  row('VR (Meta Quest)','Apri il gioco nel browser del Quest e premi Entra in VR · stick sinistro: muovi (al massimo = corsa) · stick destro: gira a scatti, su/giù cambia slot · grilletto destro: fuoco · grip destro: scudo · A salta · B ricarica · X abbassati · grilletto sinistro: prendi/scambia · Y esci dalla VR (pausa e menu)');
+  row('VR (Meta Quest)','Apri il gioco nel browser del Quest e premi Entra in VR: il menu è nel visore · stick sinistro: muovi (a fondo = corsa) · stick destro: gira a scatti, su/giù cambia slot · grilletto destro: fuoco · grip: mira o scudo · A salta · B ricarica · X arma successiva · grilletto sinistro: prendi/scambia · Y pausa · ti abbassi davvero con il corpo');
   updateSlotLabels();
 }
 $('openkeys').onclick=$('openkeys2').onclick=()=>{capture=null;renderKeys();show('legm',false);show('keysm',true);};

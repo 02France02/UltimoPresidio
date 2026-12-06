@@ -1,5 +1,9 @@
 # Changelog — Ultimo Presidio
 
+## v0.13 — 2026-12-06
+- VR: l'arma si impugna con un solo braccio (il braccio sinistro non passa più sotto l'arma); i suggerimenti dicono "Premi B per ricaricare" e "Premi il grilletto sinistro per prendere" invece dei tasti del PC (e "Tocca RIC./PRENDI" sul telefono).
+- File: `index.html`, `ARCHITETTURA.md`
+
 ## v0.12 — 2026-12-06
 - Impostazioni anche dalla pausa (PC e telefono): sensibilità, sensibilità in mira, campo visivo, volume, inverti asse verticale, mirino, FPS e qualità grafica; si applicano subito e restano salvate.
 - File: `index.html`, `ARCHITETTURA.md`
