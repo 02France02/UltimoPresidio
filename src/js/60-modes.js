@@ -23,8 +23,8 @@ const foe=(k,o={})=>{ // spawns an enemy or a drone by id; if that kind does not
   if(ET[k])return spawnSoldier(k,o);
   const f=FALL[k]||['fante',1],q=Object.assign({},o,{hpK:(o.hpK||1)*f[1]});return DT[f[0]]?foe(f[0],q):spawnSoldier('fante',q);};
 const FALL={assalto:['fante',1],cecchino:['fante',1],granatiere:['fante',1.2],scudato:['fante',1.6],corazzato:['fante',4],segugio:['seeker',1],torretta:['fante',2],titano:['fante',16],bomber:['scout',1.5],falcone:['heavy',7]};
-const awardAll=(type,xp,label)=>{feed('+'+xp+'  '+label);award(type,xp,label);mpEv(['aw',type,xp,label]);}; // something the whole squad achieved
-NETA.aw=(type,xp,label)=>{feed('+'+(+xp||0)+'  '+label);award(type,+xp||0,label);};
+const awardAll=(type,xp,label)=>{award(type,xp,label);mpEv(['aw',type,xp,label]);}; // something the whole squad achieved
+NETA.aw=(type,xp,label)=>award(String(type),+xp||0,String(label));
 // end of the match for everybody. r = {win:true|false|null, h3, h1, html, stars}
 function endMatch(r){
   if(game.over)return;game.over=r;game.timeLeft=Math.max(0,game.timeLeft||0);

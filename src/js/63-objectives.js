@@ -1,11 +1,12 @@
 /* ================================================================== OBJECTIVES: campaign engine, radio, intel */
 // ---- radio messages: queued, one at a time on every client. game.radio={who,txt,t} while one is on the air (t = seconds left), otherwise null
 const RQ=[];
-function radioPush(who,txt){RQ.push({who,txt,t:clamp(2.4+txt.length*.05,3,8)});if(RQ.length>6)RQ.splice(0,RQ.length-6);}
+function radioPush(who,txt){RQ.push({who,txt,t:clamp(2.4+txt.length*.05,3,8),at:time});if(RQ.length>6)RQ.splice(0,RQ.length-6);}
 function radio(who,txt){radioPush(who,txt);mpEv(['rad',who,txt]);} // leader / single player: everybody hears it
 NETA.rad=(who,txt)=>radioPush(String(who).slice(0,16),String(txt).slice(0,240));
 function radioTick(dt){
   const r=game.radio;if(r){r.t-=dt;if(r.t<=0)game.radio=null;}
+  while(RQ.length>1&&(time-RQ[0].at>9||time<RQ[0].at))RQ.shift(); // old news is dropped
   if(!game.radio&&RQ.length){game.radio=RQ.shift();SND.click(.12,2200);SND.click(.08,1500,.07);}
 }
 // ---- intel discs: three per map, hidden in corners; each one is a note and some XP
