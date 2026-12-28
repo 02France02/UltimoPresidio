@@ -34,7 +34,7 @@ infantry('scudato',{label:'Scudato',score:200,hp:150,speed:2.5,range:[5,11],dmg:
   gun(n,dt,dist){const K=n.K;n.opT=Math.max(0,(n.opT||0)-dt);n.shd=n.opT>0||n.rlT>0||n.blindT>0;if(n.opT>0){n.burst=0;return;}
     if(n.rlT>0){n.rlT-=dt;if(n.rlT<=0)n.mag=K.mag;return;}if(n.mag<=0){n.rlT=K.rl;n.burst=0;return;}n.fireT-=dt;
     if(n.burst>0){n.burstT-=dt;if(n.burstT<=0){n.burstT=K.burstDt;n.burst--;n.mag--;const o=muzzleOf(n);o.x-=Math.cos(n.yaw)*.22;o.z+=Math.sin(n.yaw)*.22;foeBolt(n,o,aimDir(n,o,null,K.bspd,1.6),K.bspd,K.dmg);shotFx(n,o,K.snd);if(!n.burst)n.fireT=rand(K.cd[0],K.cd[1])*dm().cd;}}
-    else if(n.fireT<=0&&n.los&&dist<26&&!n.blindT){n.burst=K.burst[0]+((Math.random()*3)|0);n.burstT=0;}},
+    else if(n.fireT<=0&&n.los&&dist<26&&!(n.blindT>0)){n.burst=K.burst[0]+((Math.random()*3)|0);n.burstT=0;}},
   armor(n,dmg,dir,head,by){if(!dir){if(dmg>18){n.opT=2.2;n.shd=true;n.fl|=32;}return dmg*.75;} // a blast knocks the shield aside
     if(n.shd||facing(n,dir)<=.35||(by&&hitY(n,by,dir)<.42))return dmg;return 0;}});
 // ---- juggernaut: minigun that needs a second to spin up and then overheats, plates that fly off, glowing cell on the back -> get behind it, or run between covers while it fires
@@ -43,7 +43,7 @@ infantry('corazzato',{label:'Corazzato',score:500,hp:620,speed:1.75,range:[9,20]
   gun(n,dt,dist){const K=n.K;n.fireT-=dt;
     if(n.gT===undefined)n.gT=0; // gT>0 spinning/firing, <0 cooling
     if(n.gT<0){n.gT=Math.min(0,n.gT+dt);n.sp=0;if(Math.random()<dt*12){const p=n.obj.position;smoke.add(p.x+Math.sin(n.yaw)*1,p.y+1.2,p.z+Math.cos(n.yaw)*1,0,1.2,0,.8,.12,.6,.7,.7,.7,.4,-.3,1);}return;}
-    if(n.gT===0){n.sp=0;if(n.los&&n.fireT<=0&&dist<40&&!n.blindT){n.gT=.001;foeSnd('spinUp',n.obj.position);}return;}
+    if(n.gT===0){n.sp=0;if(n.los&&n.fireT<=0&&dist<40&&!(n.blindT>0)){n.gT=.001;foeSnd('spinUp',n.obj.position);}return;}
     n.gT+=dt;n.sp=1;if(n.blindT>0||(!n.los&&n.seeT>1.6)||n.gT>1.05+3.1){n.gT=n.gT>2.2?-2.4:0;n.fireT=rand(K.cd[0],K.cd[1])*dm().cd;return;}
     if(n.gT>1.05){n.burstT-=dt;if(n.burstT<=0){n.burstT=.085;const o=muzzleOf(n);o.y-=.18;o.x-=Math.cos(n.yaw)*.15;o.z+=Math.sin(n.yaw)*.15;foeBolt(n,o,aimDir(n,o,n.los?null:n.lk,K.bspd,2.6),K.bspd,K.dmg);shotFx(n,o,'foeSmg');}}},
   armor(n,dmg,dir,head){const f=facing(n,dir);let k=1;if(dir){if(f<-.35)k=2.4;else if(!head)k=n.pl===7?.85:n.pl?.6:.38;else k=.7;} // behind: the power cell
