@@ -91,7 +91,7 @@ const composer={render(){
   u.uRay.value.set(0,0,0);
   if(Q.rays&&ENV.rays){camera.getWorldDirection(_pr);const f=_pr.dot(sunDir);if(f>.1){camera.getWorldPosition(_pr).addScaledVector(sunDir,1000).project(camera);
     if(Math.abs(_pr.x)<1.7&&Math.abs(_pr.y)<1.9){rayMat.uniforms.uSun.value.set(_pr.x*.5+.5,_pr.y*.5+.5);rayMat.uniforms.uAsp.value=camera.aspect;fsDraw(rayMat,rayRT);
-      const k=ENV.rays*1.0*smooth(.1,.5,f)*smooth(1.7,1.1,Math.abs(_pr.x));u.uRay.value.set(sun.color.r*k,sun.color.g*k,sun.color.b*k);}}}
+      const k=ENV.rays*Math.min(1,sun.intensity/7)*smooth(.1,.5,f)*smooth(1.7,1.1,Math.abs(_pr.x));u.uRay.value.set(sun.color.r*k,sun.color.g*k,sun.color.b*k);}}}
   px(fx,S);u.uAsp.value=camera.aspect;u.uSharp.value=Q.aa?.3:.55+(1-resK)*1.2;u.uAds.value=game.state==='playing'&&Q.ms?adsT:0;
   for(let i=0;i<2;i++){const s=shocks[i],v=u.uShk.value[i];v.w=0;if(s.t>.45||!Q.ms)continue;_pr.copy(s.p).project(camera);if(_pr.z>1)continue;const d=s.p.distanceTo(eyeW)+1,q=s.t/.45;v.set(_pr.x*.5+.5,_pr.y*.5+.5,s.k*q*1.5/d,Math.min(.03,.10*s.k/d)*(1-q));}
   if(Q.aa){fsDraw(fx,ldrRT);const f=fxaaMat.uniforms;f.tDiffuse.value=ldrRT.texture;f.resolution.value.set(1/ldrRT.width,1/ldrRT.height);fsDraw(fxaaMat);}else fsDraw(fx);

@@ -8,7 +8,7 @@ const ENV0={ // defaults = the sunset of the depot; a map overrides only what it
   clouds:true,cLit:[1.05,.78,.60],cSun:[2.4,1.5,.85],cShade:[.36,.33,.40],cCov:0,
   night:null,                                                  // {top:[r,g,b],bot:[r,g,b],glow:[r,g,b],stars:0-1}: gradient dome instead of the day sky
   weather:null,                                                // null | 'rain' | 'snow' | 'dust' (see WEATHER in 28-weather.js)
-  grade:{lift:0,gamma:1,gain:1,sat:1,temp:0,con:1},            // final look, merged with the map's: lift/gamma/gain are numbers or [r,g,b]; temp -1 cold .. 1 warm; con contrast
+  grade:{lift:0,gamma:1,gain:1,sat:1.05,temp:0,con:1.06},           // final look, merged with the map's: lift/gamma/gain are numbers or [r,g,b]; temp -1 cold .. 1 warm; con contrast
   skyI:1,skySat:1,                                             // brightness and saturation of the day sky (seen and reflected)
   fogSun:null,fogSunK:.75,fogH:.012,                           // fog towards the sun: colour (null = from sunC), amount; how fast it thins with height (1/m)
   rays:.5,                                                     // sun shafts (high and ultra on PC)
