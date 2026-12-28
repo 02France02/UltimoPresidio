@@ -16,9 +16,10 @@ const durS=o=>o.value==='0'?'∞':o.value+'′';
 const EMB={assalto:'M12 3l9 8-2.4 2.6L12 7.6l-6.6 6L3 11zM12 11l9 8-2.4 2.6-6.6-6-6.600 6L3 19z',supporto:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',ricognitore:'M12 5c5 0 8.500 4 10 7-1.500 3-5 7-10 7S3.500 15 2 12c1.500-3 5-7 10-7zm0 3a4 4 0 100 8 4 4 0 000-8zm0 2.500a1.500 1.500 0 110 3 1.500 1.500 0 010-3z',
   pesante:'M12 2l9 3v7c0 5-4 8.500-9 10-5-1.500-9-5-9-10V5zm0 3L6 7v5c0 3.500 2.600 5.900 6 7.100z',geniere:'M14.500 2.500a6 6 0 00-5.700 7.900L2.500 16.700l4.800 4.800 6.300-6.300a6 6 0 007.900-7.500l-3.600 3.600-3.700-1-1-3.700 3.600-3.600a6 6 0 00-2.300-.5z',cecchino:'M11 1h2v4.100A7 7 0 0118.900 11H23v2h-4.100A7 7 0 0113 18.900V23h-2v-4.100A7 7 0 015.100 13H1v-2h4.100A7 7 0 0111 5.100zm1 6a5 5 0 100 10 5 5 0 000-10zm0 3.500a1.500 1.500 0 110 3 1.500 1.500 0 010-3z'};
 const emb=c=>'<svg class="emb" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="'+EMB[c]+'"/></svg>';
+const icoUrl=new WeakMap();
 function wIcon(i){ // portrait made by 40-weapons (data URL, markup or canvas), or nothing
-  if(typeof weaponIcon!=='function')return '';let v=weaponIcon(i); // eslint-disable-line no-undef
-  if(v&&v.toDataURL)v=v.toDataURL();return !v?'':typeof v==='string'&&v[0]==='<'?v:'<img src="'+esc(v)+'" alt="">';
+  if(typeof weaponIcon!=='function')return '';let v=weaponIcon(i,{w:256,h:128}); // eslint-disable-line no-undef
+  if(v&&v.toDataURL){let u=icoUrl.get(v);if(!u)icoUrl.set(v,u=v.toDataURL());v=u;}return !v?'':typeof v==='string'&&v[0]==='<'?v:'<img src="'+esc(v)+'" alt="">';
 }
 const STATS=[['danno','Danno'],['cadenza','Cadenza'],['precisione','Precisione'],['controllo','Controllo'],['mobilita','Mobilità']];
 function barsOf(w){ // 0..1 from the numbers actually in use (upgrades and attachments included)
@@ -54,7 +55,7 @@ const SCREENS={
     const w=W[armSel],own=PROF.own.includes(w.id),lv=wLvl(w),open=PROF.lvl>=lv,c=wCost(w),u=PROF.upg[w.id]||{},st=barsOf(w);
     const list=SLOT_N.map((n,s)=>'<h4>'+n+'</h4><div class="wl">'+W.map((x,i)=>wSlot(x)!==s?'':btn('wsel:'+i,'<i class="wi">'+wIcon(i)+'</i><span><b>'+esc(x.short||x.name)+'</b><small>'+(PROF.own.includes(x.id)?'Tua':PROF.lvl<wLvl(x)?'Livello '+wLvl(x):fmtN(wCost(x))+' crediti')+'</small></span>',(i===armSel?'on ':'')+(PROF.own.includes(x.id)?'own':''))).join('')+'</div>').join('');
     const who=wSlot(w)?'Tutte le classi':Object.keys(CLASSES).filter(k=>canUse(k,w)).map(k=>CLASSES[k].name).join(', ');
-    let d='<small class="kick">'+esc(who)+'</small><h3>'+esc(w.name)+'</h3>'+(w.desc?'<p>'+esc(w.desc)+'</p>':'');
+    let d='<small class="kick">'+esc(who)+'</small><h3>'+esc(w.name).replace(/\S+-\S+/g,'<span class="nw">$&</span>')+'</h3>'+(w.desc?'<p>'+esc(w.desc)+'</p>':'');
     if(st)d+='<div class="bars">'+STATS.filter(([k])=>st[k]!==undefined).map(([k,n])=>'<div><span>'+n+'</span><i><i style="width:'+Math.round(st[k]*100)+'%"></i></i></div>').join('')+'</div>';
     const mg=isFinite(w.mag)&&!w.grenade?fmtN(w.mag)+' colpi, riserva '+(isFinite(w.res0)?fmtN(w.res0):'illimitata'):w.grenade||w.res0<=5?'Ne porti '+fmtN(w.mag+w.res0):'';
     if(mg||PROF.wk[w.id])d+='<p class="mut">'+[mg,PROF.wk[w.id]?fmtN(PROF.wk[w.id])+' eliminazioni':''].filter(Boolean).join('. ')+'</p>';
