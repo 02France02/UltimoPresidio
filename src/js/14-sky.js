@@ -33,7 +33,7 @@ const nightMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,un
      #include <colorspace_fragment>
      }`});
 const nightDome=new THREE.Mesh(new THREE.SphereGeometry(20000,32,20),nightMat);nightDome.frustumCulled=false;nightDome.visible=false;scene.add(nightDome);
-const FOG=new THREE.Color();scene.fog=new THREE.FogExp2(FOG,.0026);
+const FOG=new THREE.Color();scene.fog=new THREE.FogExp2(FOG,.0026);scene.fog.color=FOG; // the constructor copies the colour: share it, so applyEnv changes both
 // Two shadow maps: `sun` covers the surroundings of the player every frame, `sunFar` the whole arena and is redrawn now and then (it gives no light of its own: see 12-renderer)
 const SUN_R=TOUCH?20:27,sun=new THREE.DirectionalLight(0xffffff,6.5),sunFar=new THREE.DirectionalLight(0xffffff,1e-6);
 for(const l of [sun,sunFar]){l.castShadow=true;l.shadow.camera.near=10;l.shadow.camera.far=340;scene.add(l,l.target);}
@@ -89,7 +89,7 @@ function applyEnv(e){ // sky, reflections, sun, fog and weather of a map
   hemi.color.setHex(E.hemi[0]);hemi.groundColor.setHex(E.hemi[1]);hemi.intensity=E.hemi[2];
   const es=new THREE.Scene(),dome=E.night?nightDome:sky; // reflections: photograph the sky
   es.add(dome);const gd=new THREE.Mesh(new THREE.CircleGeometry(4000,32),new THREE.MeshBasicMaterial({color:new THREE.Color(...E.gnd)}));gd.rotation.x=-Math.PI/2;gd.position.y=-4;es.add(gd);
-  if(envRT)envRT.dispose();envRT=pmrem.fromScene(es,0,.1,30000);scene.environment=envRT.texture;scene.add(dome);
+  if(envRT)envRT.dispose();envRT=pmrem.fromScene(es,0,.1,30000);scene.environment=envRT.texture;scene.add(dome);gd.geometry.dispose();gd.material.dispose();
   groundWet.value=E.wet;clearFires();
   setWeather(E.weather);setAmbience(E.amb);
 }
