@@ -44,7 +44,7 @@ function hitscan(w,o,dir){
       const d2=ox*ox+oy*oy+oz*oz-tca*tca,rr=s[1]*s[1];if(d2>rr)continue;const tt=tca-Math.sqrt(rr-d2);if(tt<dist){dist=tt;dr=null;so=null;pr=r;pm=s[2];}}}
   const end=_e.copy(o).addScaledVector(dir,dist);
   if(pr){bloodSpray(end,dir,9);game.hitT=1;game.hitKill=false;SND.hit();dealPlayer(pr,wDmg(w)*pm,end);}
-  else if(so){bloodSpray(end,dir,9);if(Math.random()<.5)addBlood(so.obj.position.x+rand(-.5,.5),so.obj.position.z+rand(-.5,.5),rand(.4,.9));
+  else if(so){hitFx(so,end,dir);
     game.hitT=1;game.hitKill=false;SND.hit();dealSoldier(so,wDmg(w)*sm,dir,sm>=2);}
   else if(dr){sparks(end,7,3.5);fire.add(end.x,end.y,end.z,0,0,0,.08,.5,.2,6,4,2,1);game.hitT=1;game.hitKill=false;SND.hit();dealDrone(dr,wDmg(w),dir);}
   else if(hit){

@@ -1,50 +1,46 @@
 /* ================================================================== DRONES */
-function dpart(g,geo,mat,x=0,y=0,z=0,rx=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.x=rx;m.castShadow=true;g.add(m);return m;}
-function protoScout(){
-  const g=new THREE.Group();
-  dpart(g,CAPZ(.1,.24),M.dBody);dpart(g,B(.2,.03,.3),M.dDark,0,.09,0);dpart(g,B(.16,.06,.16),M.dDark,0,-.1,-.04);
-  for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2,x=Math.cos(a)*.42,z=Math.sin(a)*.42;
-    const arm=dpart(g,CYZ(.018,.44,8),M.dDark,x/2,.03,z/2);arm.rotation.y=Math.atan2(x,z);
-    dpart(g,CYY(.04,.07,10),M.dMetal,x,.06,z);
-    dpart(g,new THREE.CircleGeometry(.21,20),M.rotor,x,.108,z,-Math.PI/2).castShadow=false;
-    const bl=dpart(g,B(.42,.004,.028),M.dDark,x,.102,z);bl.name='rotor';bl.castShadow=false;
-    dpart(g,SPH(.014,6),z>0?M.navG:M.navR,x,.015,z).castShadow=false;}
-  dpart(g,SPH(.072),M.dMetal,0,-.09,.17);dpart(g,SPH(.036),M.eyeRed,0,-.09,.225).castShadow=false;
-  dpart(g,CYZ(.013,.22,8),M.dMetal,0,-.155,.17);
-  for(const s of[-1,1]){dpart(g,CYZ(.008,.36,6),M.dDark,s*.13,-.21,0);dpart(g,CYY(.007,.12,6),M.dDark,s*.12,-.15,.1);dpart(g,CYY(.007,.12,6),M.dDark,s*.12,-.15,-.1);}
-  return g;
-}
-function protoHeavy(){
-  const g=new THREE.Group();
-  dpart(g,new THREE.CylinderGeometry(.46,.58,.3,8),M.dBody);
-  const dome=dpart(g,SPH(.42,16),M.dBody,0,.14,0);dome.scale.set(1,.42,1);
-  dpart(g,B(.5,.2,.74),M.dDark,0,-.22,0);dpart(g,B(.74,.2,.06),M.dBody,0,.02,.54,.3);dpart(g,B(.3,.05,.3),M.dMetal,0,.32,-.05);
-  for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3,x=Math.cos(a)*.98,z=Math.sin(a)*.98;
-    const arm=dpart(g,B(.07,.05,.6),M.dDark,x*.68,.02,z*.68);arm.rotation.y=Math.atan2(x,z);
-    dpart(g,CYY(.06,.1,10),M.dMetal,x,.04,z);
-    const du=dpart(g,new THREE.TorusGeometry(.34,.03,6,22),M.dBody,x,.09,z,Math.PI/2);
-    dpart(g,new THREE.CircleGeometry(.32,20),M.rotor,x,.1,z,-Math.PI/2).castShadow=false;
-    const bl=dpart(g,B(.62,.005,.04),M.dDark,x,.095,z);bl.name='rotor';bl.castShadow=false;
-    dpart(g,SPH(.02,6),z>0?M.navG:M.navR,x,-.02,z).castShadow=false;}
-  dpart(g,SPH(.12),M.dMetal,0,-.22,.4);dpart(g,SPH(.065),M.eyeOrange,0,-.22,.49).castShadow=false;
-  for(const s of[-1,1]){dpart(g,CYZ(.036,.62,10),M.dMetal,s*.3,-.32,.42);dpart(g,B(.12,.12,.3),M.dDark,s*.3,-.32,.2);}
-  return g;
-}
-function protoSeeker(){
-  const g=new THREE.Group();
-  dpart(g,SPH(.21,16),M.dBody);dpart(g,new THREE.TorusGeometry(.29,.022,6,24),M.dDark,0,0,0,Math.PI/2);
-  dpart(g,SPH(.085),M.eyeSeek,0,0,.165).castShadow=false;
-  for(const s of[-1,1]){dpart(g,CYY(.03,.05,8),M.dMetal,s*.3,.03,0);dpart(g,new THREE.CircleGeometry(.13,16),M.rotor,s*.3,.065,0,-Math.PI/2).castShadow=false;
-    const bl=dpart(g,B(.26,.004,.022),M.dDark,s*.3,.06,0);bl.name='rotor';bl.castShadow=false;}
-  for(let i=0;i<3;i++){const a=i*2.094;dpart(g,CYY(.006,.16,5),M.dMetal,Math.cos(a)*.12,-.24,Math.sin(a)*.12);}
-  return g;
-}
-const protos={scout:protoScout(),heavy:protoHeavy(),seeker:protoSeeker()};
+// Look: one skinned mesh per drone (48-unit-rig.js) plus one transparent mesh for the blur of the rotors. Bones called rot* spin.
+const DP={body:0x3b4148,dark:0x17191d,mid:0x565d66,red:0xa81810,glow:0xff2a12,oran:0xff7a18};
+const lz=(rings,n,e)=>{const g=loft(rings,n,e);g.rotateX(Math.PI/2);return g;}; // loft along z: ring [z, half width, half height, height offset (down +), x offset]
+function blades(a,b,r,w,n=2,y=0){for(let i=0;i<n;i++)a(b,cb(r*2,.006,w,.002),0x0c0d0f,SF.hard,0,y,0,0,i*3.1416/n);}
+const DRAWS={
+  scout:{bones:[['body',-1,0,0,0],['cam',0,0,-.1,.19],...[0,1,2,3].map(i=>['rot'+i,0,Math.sin(Math.PI/4+i*Math.PI/2)*.46,.1,Math.cos(Math.PI/4+i*Math.PI/2)*.46])],disc:[.23,.012],rad:.9,fill(a){
+    a('body',lz([[-.3,.05,.03],[-.22,.1,.065],[0,.135,.085],[.2,.11,.07,.01],[.31,.04,.03,.02]],10,2.8),DP.body,SF.plate);a('body',cb(.15,.035,.34,.012,.7,.8),DP.dark,SF.hard,0,.085,-.02);a('body',cb(.05,.03,.18,.01),DP.red,SF.plate,0,.108,-.03);
+    for(const s of[-1,1]){a('body',cb(.012,.02,.2,.004),DP.glow,SF.glow,s*.128,.0,.02);a('body',cylZ(.02,.026,.12,8),DP.dark,SF.hard,s*.06,.01,-.3);}
+    for(let i=0;i<4;i++){const t=Math.PI/4+i*Math.PI/2,x=Math.sin(t),z=Math.cos(t),s=x>0?1:-1;a('body',cb(.05,.035,.42,.012,.7),DP.dark,SF.hard,x*.26,.03,z*.26,0,t);a('body',cyl(.045,.035,.09,10),DP.mid,SF.armor,x*.46,.05,z*.46);a('body',cb(.03,.1,.05,.01),DP.body,SF.plate,x*.47,-.02,z*.47,0,t);
+      a('body',SPH(.014,6),z>0?0x30ff60:DP.glow,SF.glow,x*.5,.0,z*.5);blades(a,'rot'+i,.21,.03);a('body',cyl(.006,.006,.17,5),DP.dark,SF.hard,x*.22,-.13,z*.22,.35*z,0,-.35*x);}
+    a('cam',SPH(.07,10),DP.dark,SF.glass);a('cam',cylZ(.034,.03,.03,10),DP.glow,SF.glow,0,0,.062);a('cam',cylZ(.014,.014,.26,8),DP.dark,SF.gun,0,-.065,.1);a('cam',cb(.05,.05,.12,.012),DP.mid,SF.armor,0,-.06,-.03);}},
+  heavy:{bones:[['body',-1,0,0,0],['cam',0,0,-.34,.2],...[0,1,2,3].map(i=>['rot'+i,0,(i%2?1:-1)*.92,.12,i<2?.55:-.6])],disc:[.42,.015],rad:1.7,fill(a){
+    a('body',lz([[-.85,.12,.1,-.04],[-.6,.3,.22],[-.1,.42,.3],[.35,.36,.26,.03],[.68,.2,.14,.08],[.8,.08,.06,.1]],12,3.4),DP.body,SF.plate);a('body',cb(.5,.1,.8,.04,.6,.7),DP.dark,SF.armor,0,.3,-.12);a('body',cb(.16,.05,.5,.015),DP.red,SF.plate,0,.36,-.12);
+    for(const s of[-1,1]){a('body',cb(.14,.24,.7,.04,.7,.8),DP.mid,SF.armor,s*.42,-.05,-.05,0,0,s*-.15);a('body',cb(.02,.03,.34,.006),DP.glow,SF.glow,s*.4,.1,.18);a('body',cylZ(.09,.07,.2,10),DP.dark,SF.gun,s*.18,.0,-.86);a('body',cylZ(.055,.05,.02,10),DP.oran,SF.glow,s*.18,.0,-.955);
+      a('body',cylZ(.1,.1,.42,8),DP.dark,SF.armor,s*.36,-.34,.02);for(let i=0;i<4;i++)a('body',cylZ(.028,.028,.02,6),DP.red,SF.plate,s*.36+Math.cos(i*1.57+.78)*.05,-.34+Math.sin(i*1.57+.78)*.05,.235);}
+    for(let i=0;i<4;i++){const s=i%2?1:-1,z=i<2?.55:-.6;a('body',cb(.52,.07,.14,.02),DP.dark,SF.hard,s*.6,.04,z*.86,0,s*(i<2?-.28:.28));const t=new THREE.TorusGeometry(.44,.05,6,20);t.rotateX(Math.PI/2);a('body',t,DP.body,SF.plate,s*.92,.1,z,0,0,0,1,1.5,1);a('body',cyl(.07,.05,.16,10),DP.mid,SF.armor,s*.92,.06,z);a('body',cb(.8,.02,.04,.006),DP.dark,SF.hard,s*.92,.03,z,0,.8);blades(a,'rot'+i,.4,.05,3);a('body',cb(.06,.05,.03,.01),i<2?DP.glow:DP.oran,SF.glow,s*1.38,.1,z);}
+    a('cam',cb(.2,.16,.26,.04),DP.dark,SF.armor);for(const s of[-1,1])a('cam',cylZ(.034,.03,.55,8),0x0f1012,SF.gun,s*.05,-.02,.36);a('cam',cylZ(.05,.05,.06,8),DP.mid,SF.gun,0,-.02,.56);a('body',cb(.26,.05,.05,.014),DP.glow,SF.glow,0,-.03,.735);}},
+  seeker:{bones:[['body',-1,0,0,0],['hot',0,0,0,0],['rot0',0,0,.27,0]],disc:[.3,.01],rad:.7,fill(a){
+    a('body',lz([[-.24,.06,.06],[-.16,.16,.16],[0,.2,.2],[.14,.16,.16],[.25,.05,.05]],8,2),DP.dark,SF.armor);a('body',cylZ(.205,.205,.05,8),DP.red,SF.plate,0,0,-.02);a('hot',cylZ(.09,.1,.03,12),DP.glow,SF.glow,0,0,.215);
+    for(let i=0;i<4;i++){const t=i*1.571+.785,x=Math.cos(t),y=Math.sin(t);a('body',cb(.03,.2,.22,.01,1,.4,-.06),DP.body,SF.plate,x*.25,y*.25,-.1,0,0,t-1.571);a('body',cylZ(.018,.002,.16,6),DP.mid,SF.steel,x*.13,y*.13,.27);}
+    a('body',cyl(.03,.03,.1,8),DP.mid,SF.armor,0,.22,0);blades(a,'rot0',.28,.035);for(let i=0;i<3;i++)a('body',cylZ(.03,.03,.3,6),0x7a5a18,SF.hard,Math.cos(i*2.09+.5)*.12,-.12+Math.sin(i*2.09+.5)*.05,-.02);}},
+  bomber:{bones:[['body',-1,0,0,0],['bay',0,0,-.2,0],['rot0',0,-.62,.02,-.12],['rot1',0,.62,.02,-.12]],disc:[.27,.012],rad:2,fill(a){
+    a('body',lz([[-.7,.1,.05,-.02],[-.45,.24,.13],[.1,.27,.17],[.55,.17,.12,.02],[.78,.04,.03,.05]],12,2.8),DP.body,SF.plate);
+    for(const s of[-1,1]){const w=(x0,x1,z0,z1,c0,c1,y)=>{const g=new THREE.BufferGeometry(),A=[s*x0,y,z0],B2=[s*x0,y,z0-c0],C=[s*x1,y+.03,z1],D=[s*x1,y+.03,z1-c1],u=.035,P=[];const q=(...v)=>{for(const p of v)P.push(...p);},U=p=>[p[0],p[1]+u,p[2]],L=p=>[p[0],p[1]-u,p[2]];
+        q(U(A),U(C),U(B2),U(B2),U(C),U(D),L(A),L(B2),L(C),L(B2),L(D),L(C),U(A),L(A),U(C),U(C),L(A),L(C),U(B2),U(D),L(B2),L(B2),U(D),L(D),U(C),L(C),U(D),U(D),L(C),L(D));if(s<0)for(let i=0;i<P.length;i+=9)for(let k=0;k<3;k++){const t=P[i+3+k];P[i+3+k]=P[i+6+k];P[i+6+k]=t;}
+        g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();return g;};
+      a('body',w(.2,.36,.42,.3,.95,.8,.0),DP.body,SF.plate);a('body',w(.88,1.55,.18,-.35,.62,.3,.02),DP.body,SF.plate);a('body',w(.34,.92,.33,.2,.16,.14,.0),DP.body,SF.plate);a('body',w(.34,.92,-.36,-.38,.14,.14,.0),DP.body,SF.plate);const t=new THREE.TorusGeometry(.29,.035,6,18);t.rotateX(Math.PI/2);a('body',t,DP.dark,SF.armor,s*.62,.02,-.12);
+      a('body',cb(.03,.26,.22,.01,1,.6,-.05),DP.dark,SF.plate,s*1.52,.12,-.5);a('body',cb(.2,.012,.05,.004),DP.red,SF.plate,s*1.15,.066,-.1,0,s*.6);a('body',cb(.05,.03,.03,.008),s<0?DP.glow:0x30ff60,SF.glow,s*1.55,.05,-.35);blades(a,'rot'+(s<0?0:1),.26,.045,3);a('body',cylZ(.04,.035,.03,8),DP.oran,SF.glow,s*.08,-.02,-.7);}
+    a('body',cb(.2,.05,.16,.02),DP.dark,SF.glass,0,.12,.4);a('body',cb(.14,.03,.02,.008),DP.glow,SF.glow,0,-.03,.77);
+    a('bay',cb(.36,.05,.8,.015),DP.dark,SF.armor);for(let i=0;i<5;i++){a('bay',loft([[-.13,.03,.03],[-.05,.062,.062],[.07,.062,.062],[.13,.04,.04]],8,2),0x2c3024,SF.hard,(i%2?.09:-.09),-.13,.3-i*.15);a('bay',cb(.13,.03,.13,.004),DP.red,SF.plate,(i%2?.09:-.09),-.06,.3-i*.15);}}},
+};
+const protos={}; // type -> {clone()}: a new object ready for the scene
+for(const k in DRAWS){const D=DRAWS[k];protos[k]={clone(){
+  const s=mkRig(rigGeo('drone:'+k,D.bones,D.fill,D.rad,0));for(const n in s.b)if(n.startsWith('rot'))s.b[n].name='rotor';
+  if(!D.dg)D.dg=mergeGeometries(D.bones.filter(b=>b[0].startsWith('rot')).map(b=>{const g=new THREE.CircleGeometry(D.disc[0],24);g.rotateX(-Math.PI/2);g.translate(b[2],b[3]+D.disc[1],b[4]);return g;}));
+  const m=new THREE.Mesh(D.dg,M.rotor);s.g.add(m);s.g.userData.rig=s;return s.g;}};}
 const DT={
   scout:{hp:70,r:.52,speed:9,agil:1.6,orbit:.28,dist:[11,20],alt:[3,6.5],dmg:3.5,burstN:3,burstDt:.13,cd:[1.7,3.3],range:46,spread:.036,score:100,bolt:44,label:'Ricognitore'},
   heavy:{hp:340,r:1.1,speed:5,agil:1.0,orbit:.14,dist:[15,24],alt:[5,8],dmg:5.5,burstN:6,burstDt:.1,cd:[2.5,4],range:58,spread:.046,score:400,bolt:40,label:'Cannoniera'},
-  seeker:{hp:35,r:.4,speed:10.2,agil:2.2,score:75,label:'Kamikaze'},
-};
+  seeker:{hp:35,r:.4,speed:10.2,agil:2.2,score:75,label:'Kamikaze',anim(d){d.obj.userData.rig.b.hot.scale.setScalar(.8+.45*Math.abs(Math.sin(time*9)));d.obj.rotation.z=time*3;}},
+  bomber:{hp:170,r:.85,speed:11,score:220,label:'Bombardiere',upd:bomberUpd,anim(d){d.obj.userData.rig.b.bay.visible=true;}},
+}; // optional: upd(d,dt) own behaviour, anim(d,dt) also on the guests' copies (d.fl travels), die(d,selfDet), fall(d,dt) the way it comes down, armor(d,dmg,dir,by)
 const DIFF={easy:{hp:.7,dmg:.6,cd:1.35,n:.75,acc:1.5},normal:{hp:1,dmg:1,cd:1,n:1,acc:1},hard:{hp:1.4,dmg:1.4,cd:.75,n:1.3,acc:.7}}; // enemy health / damage / fire interval / count / spread
 const dm=()=>DIFF[game.diff]||DIFF.normal;
 const FOES_L={both:'droni e soldati',drones:'solo droni',soldiers:'solo soldati'},DIFF_L={easy:'facile',normal:'normale',hard:'difficile'};
@@ -57,17 +53,17 @@ function spawnDrone(type,o={}){ // o: {x,y,z,hpK}
   d.obj=protos[type].clone();d.obj.rotation.order='YXZ';d.obj.traverse(o=>{if(o.name==='rotor')d.rotors.push(o);});
   d.maxHp=d.hp;d.obj.position.set(o.x??Math.cos(a)*rr,o.y??rand(11,17),o.z??Math.sin(a)*rr);scene.add(d.obj);drones.push(d);return d;
 }
-function removeDrone(d){scene.remove(d.obj);const i=drones.indexOf(d);if(i>=0)drones.splice(i,1);}
+function removeDrone(d){scene.remove(d.obj);freeRig(d.obj.userData.rig);const i=drones.indexOf(d);if(i>=0)drones.splice(i,1);}
 function segBlocked(a,b){
   const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
-  for(const c of colliders){let t0=0,t1=1,ok=true;
+  for(const c of colliders){if(c.ply)continue;let t0=0,t1=1,ok=true;
     for(let k=0;k<3&&ok;k++){const o=k===0?a.x:k===1?a.y:a.z,dd=k===0?dx:k===1?dy:dz,mn=k===0?c.min.x:k===1?c.min.y:c.min.z,mx=k===0?c.max.x:k===1?c.max.y:c.max.z;
       if(Math.abs(dd)<1e-6){if(o<mn||o>mx)ok=false;}else{let u=(mn-o)/dd,v=(mx-o)/dd;if(u>v){const q=u;u=v;v=q;}t0=Math.max(t0,u);t1=Math.min(t1,v);if(t0>t1)ok=false;}}
     if(ok)return true;}
   return false;
 }
-function insideCollider(p){for(const c of colliders){if(p.x>c.min.x&&p.x<c.max.x&&p.y>c.min.y&&p.y<c.max.y&&p.z>c.min.z&&p.z<c.max.z)return true;}return false;}
-function damageDrone(d,dmg,dir,by=0){if(!d.alive)return;d.hp-=dmg;if(dir)d.vel.addScaledVector(dir,dmg*.03/d.r);if(d.hp<=0)killDrone(d,false,by);}
+function insideCollider(p){for(const c of colliders){if(!c.ply&&p.x>c.min.x&&p.x<c.max.x&&p.y>c.min.y&&p.y<c.max.y&&p.z>c.min.z&&p.z<c.max.z)return true;}return false;}
+function damageDrone(d,dmg,dir,by=0){if(!d.alive||blastTeam===d.team)return;if(d.D.armor)dmg=d.D.armor(d,dmg,dir,by);d.hp-=dmg;if(dir&&d.r<1.5)d.vel.addScaledVector(dir,dmg*.03/d.r);if(d.hp<=0)killDrone(d,false,by);}
 function killDrone(d,selfDet,by=0){
   if(!d.alive)return;d.alive=false;const p=d.obj.position;
   if(!selfDet){creditKill(by,d,d.type,false);
@@ -82,16 +78,18 @@ function updateDrone(d,dt){
   const o=d.obj,p=o.position,D=d.D;
   for(const r of d.rotors)r.rotation.y+=dt*(d.alive?48:14);
   if(d.dying>0){
+    if(D.fall){D.fall(d,dt);return;}
     d.dying+=dt;d.vel.y-=13*dt;p.addScaledVector(d.vel,dt);o.rotation.x+=d.spin.x*dt;o.rotation.z+=d.spin.z*dt;
     d.smokeA+=dt*34;while(d.smokeA>1){d.smokeA--;const v=rsphere(.5);smoke.add(p.x,p.y,p.z,v.x,v.y+1,v.z,rand(.7,1.4),.3*d.r+.2,1.6*d.r+.5,.06,.06,.06,.6,-.5,.8);
       if(Math.random()<.5)fire.add(p.x,p.y,p.z,v.x,v.y,v.z,.25,.4*d.r+.1,.1,7,2.6,.6,.9);}
     if(p.y<.4||d.dying>3.5||insideCollider(p)){removeDrone(d);explode(p.clone(),d.type==='heavy'?5.5:3.2,d.type==='heavy'?24:10,d);}
     return;
   }
-  if(D.upd){D.upd(d,dt);return;} // special drones bring their own behaviour
+  if(d.blindT>0)d.blindT-=dt;
+  if(D.upd){D.upd(d,dt);if(D.anim)D.anim(d,dt);return;} // special drones bring their own behaviour
   pickTarget(p.x,p.z);
   const toP=_t1.copy(TGT.chest).sub(p),distP=toP.length();
-  d.losT-=dt;if(d.losT<=0){d.losT=.2+Math.random()*.12;d.los=!segBlocked(p,TGT.chest);}
+  d.losT-=dt;if(d.losT<=0){d.losT=.2+Math.random()*.12;d.los=!(d.blindT>0)&&sees(p,TGT.chest);}
   if(d.los)d.blocked=Math.max(0,d.blocked-dt*2.5);else d.blocked+=dt;
   const T=_t2;
   if(d.type==='seeker'){
@@ -114,7 +112,7 @@ function updateDrone(d,dt){
   p.addScaledVector(d.vel,dt);
   const m=d.r;
   for(const c of colliders){
-    if(p.x>c.min.x-m&&p.x<c.max.x+m&&p.y>c.min.y-m&&p.y<c.max.y+m&&p.z>c.min.z-m&&p.z<c.max.z+m){
+    if(!c.ply&&p.x>c.min.x-m&&p.x<c.max.x+m&&p.y>c.min.y-m&&p.y<c.max.y+m&&p.z>c.min.z-m&&p.z<c.max.z+m){
       const a=p.x-(c.min.x-m),b=(c.max.x+m)-p.x,u=((c.max.y+m)-p.y)*.6,e=p.z-(c.min.z-m),f=(c.max.z+m)-p.z,mn=Math.min(a,b,u,e,f);
       if(mn===u){p.y=c.max.y+m;if(d.vel.y<0)d.vel.y=0;}
       else if(mn===a){p.x=c.min.x-m;d.vel.x=Math.min(0,d.vel.x);d.vel.y+=6*dt;}
@@ -128,22 +126,25 @@ function updateDrone(d,dt){
     if(l<mn&&l>.001){const k=(mn-l)/l*.5;p.x+=dx*k;p.y+=dy*k;p.z+=dz*k;}}
   d.yaw+=angDiff(Math.atan2(toP.x,toP.z),d.yaw)*Math.min(1,dt*5);
   const cs=Math.cos(d.yaw),sn=Math.sin(d.yaw),vf=d.vel.x*sn+d.vel.z*cs,vr=d.vel.x*cs-d.vel.z*sn;
-  o.rotation.set(clamp(vf*.05,-.4,.4),d.yaw,clamp(-vr*.05,-.4,.4));
+  if(d.blindT>0)d.yaw+=dt*7;
+  o.rotation.set(clamp(vf*.05,-.4,.4),d.yaw,clamp(-vr*.05,-.4,.4));if(D.anim)D.anim(d,dt);if(o.userData.rig.b.cam)o.userData.rig.b.cam.rotation.x=clamp(Math.atan2(p.y-TGT.chest.y,Math.hypot(toP.x,toP.z)),-.3,1.2);
   if(D.dmg){
-    if(d.los&&distP<D.range&&d.burst===0){d.fireT-=dt;if(d.fireT<=0){d.burst=D.burstN;d.burstT=0;d.fireT=rand(D.cd[0],D.cd[1])/(1+game.wave*.04)*dm().cd;}}
+    if(d.los&&!(d.blindT>0)&&distP<D.range&&d.burst===0){d.fireT-=dt;if(d.fireT<=0){d.burst=D.burstN;d.burstT=0;d.fireT=rand(D.cd[0],D.cd[1])/(1+game.wave*.04)*dm().cd;}}
     if(d.burst>0){d.burstT-=dt;if(d.burstT<=0){d.burstT=D.burstDt;d.burst--;shootBolt(d,distP);}}
   }
 }
 // enemy bolts
 const boltGeo=CYZ(.035,1.3,6),boltMat=new THREE.MeshBasicMaterial({color:new THREE.Color(9,1.7,.5)});
-const bolts=[];for(let i=0;i<70;i++){const m=new THREE.Mesh(boltGeo,boltMat);m.visible=false;m.frustumCulled=false;scene.add(m);bolts.push({m,v:new V3(),on:false,t:0,dmg:0,team:'e',by:0,src:new V3()});} // team: who fired ('e' enemies, 'a' allied bots); by: player id to credit (turrets), 0 = nobody
+const boltMats=[boltMat,new THREE.MeshBasicMaterial({color:new THREE.Color(1.6,4.6,7)}),new THREE.MeshBasicMaterial({color:new THREE.Color(9,3.2,.6)})]; // enemies red, allies cyan, heavy rounds orange and thicker
+function boltLook(b,st){if(b.st===st)return;b.st=st;b.m.material=boltMats[st]||boltMat;b.m.scale.set(st===2?2.4:1,st===2?2.4:1,st===2?1.5:1);}
+const bolts=[];for(let i=0;i<110;i++){const m=new THREE.Mesh(boltGeo,boltMat);m.visible=false;m.frustumCulled=false;scene.add(m);bolts.push({m,v:new V3(),on:false,t:0,dmg:0,team:'e',by:0,st:0,src:new V3()});} // team: who fired ('e' enemies, 'a' allied bots); by: player id to credit (turrets), 0 = nobody
 function shootBolt(d,distP){
   const b=bolts.find(x=>!x.on);if(!b)return;const p=d.obj.position,D=d.D;
   const sn=Math.sin(d.yaw),cs=Math.cos(d.yaw);
   b.m.position.set(p.x+sn*d.r*.6,p.y-.16*d.r/.5,p.z+cs*d.r*.6);
   const tt=distP/D.bolt*.55;_t3.copy(aimAt(p.x,p.z)).addScaledVector(TGT.vel,tt).sub(b.m.position).normalize();
   const sp=D.spread*dm().acc;_t3.x+=(Math.random()-.5)*2*sp;_t3.y+=(Math.random()-.5)*2*sp;_t3.z+=(Math.random()-.5)*2*sp;_t3.normalize();
-  b.v.copy(_t3).multiplyScalar(D.bolt);b.m.lookAt(_n.copy(b.m.position).add(_t3));b.on=true;b.t=0;b.team='e';b.by=0;b.dmg=D.dmg*dm().dmg;b.src.copy(p);b.m.visible=true;
+  b.v.copy(_t3).multiplyScalar(D.bolt);b.m.lookAt(_n.copy(b.m.position).add(_t3));b.on=true;b.t=0;b.team='e';b.by=0;b.dmg=D.dmg*dm().dmg;boltLook(b,0);b.src.copy(p);b.m.visible=true;
   fire.add(b.m.position.x,b.m.position.y,b.m.position.z,0,0,0,.07,.7,.2,8,2,.6,1);
   const tx=p.x-player.pos.x,tz=p.z-player.pos.z;SND.bolt(distP,clamp((tx*Math.cos(player.yaw)-tz*Math.sin(player.yaw))/Math.max(4,distP),-1,1));mpEv(['sh',0,r2(p.x),r2(p.y),r2(p.z)]);
 }
@@ -152,10 +153,11 @@ function bulletHitLocal(dmg,vx,vz,y,src,p){
   else hurt(dmg,src);
 }
 function updateBolts(dt){
+  updateFoeFx(dt);
   if(isGuest()){for(const b of bolts)if(b.on)b.m.position.addScaledVector(b.v,dt);return;} // the host sends the bolts: here they only glide between snapshots
   const H=lerp(1.8,1.2,player.crouchT);
   const hitU=(b,p)=>{ // bolt against the units of the other side
-    for(const n of npcs){if(!n.alive||n.team===b.team)continue;const q=n.obj.position,dx=p.x-q.x,dz=p.z-q.z,r=n.K.r||.42;if(dx*dx+dz*dz<r*r&&p.y>q.y&&p.y<q.y+(n.K.h||1.8)){damageSoldier(n,b.dmg,_n.copy(b.v).normalize(),false,b.by);bloodSpray(p,_n,3);return true;}}
+    for(const n of npcs){if(!n.alive||n.team===b.team)continue;const q=n.obj.position,dx=p.x-q.x,dz=p.z-q.z,r=n.K.r||.42;if(dx*dx+dz*dz<r*r&&p.y>q.y&&p.y<q.y+(n.K.h||1.8)){damageSoldier(n,b.dmg,_n.copy(b.v).normalize(),false,b.by);if(n.K.metal)sparks(p,4,3);else bloodSpray(p,_n,3);return true;}}
     if(b.team==='a')for(const d of drones)if(d.alive&&d.obj.position.distanceToSquared(p)<d.r*d.r*1.3){damageDrone(d,b.dmg,_n.copy(b.v).normalize(),b.by);sparks(p,4,3);return true;}
     return false;};
   for(const b of bolts){if(!b.on)continue;b.t+=dt;const p=b.m.position;let done=b.t>3.5;
