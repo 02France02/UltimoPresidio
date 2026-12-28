@@ -41,7 +41,9 @@ for(const l of [sun,sunFar]){l.castShadow=true;l.shadow.camera.near=10;l.shadow.
 sun.shadow.bias=-.00004;sun.shadow.normalBias=.03;sunFar.shadow.bias=-.0001;sunFar.shadow.normalBias=.12;sunFar.shadow.autoUpdate=false;
 const _sr=new V3(),_su=new V3(),_sc=new V3();let sunFarN=0;
 // far map: only what stands still, redrawn when it changes (sunFarN=0) or every now and then. By the time it is drawn the list of the visible objects is ready: enemies can be hidden from it
-const farOff=[],farM=sunFar.shadow.updateMatrices;sunFar.shadow.updateMatrices=function(l){for(const k of [npcs,drones])for(const u of k)if(u.obj.visible){u.obj.visible=false;farOff.push(u.obj);}farM.call(this,l);};
+// The near map leaves out those too far to be noticed (each one is dozens of pieces).
+const farOff=[],shM=sun.shadow.updateMatrices;
+[[sun,TOUCH?22:32],[sunFar,0]].forEach(([s,r])=>{s.shadow.updateMatrices=function(l){for(const k of [npcs,drones])for(const u of k)if(u.obj.visible&&u.obj.position.distanceToSquared(eyeW)>=r*r){u.obj.visible=false;farOff.push(u.obj);}shM.call(this,l);};});
 scene.onAfterRender=()=>{for(const o of farOff)o.visible=true;farOff.length=0;};
 function sunFollow(){ // the near map moves in whole texels, so the edges of the shadows do not crawl
   camera.getWorldPosition(_sc);camera.getWorldDirection(_sr);_sc.addScaledVector(_sr,SUN_R*.6);_sc.y=Math.max(0,_sc.y*.5);
