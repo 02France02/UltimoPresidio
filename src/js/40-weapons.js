@@ -11,8 +11,10 @@ function wDone(o){
   o.hip=new V3(...o.hipP);if(o.adsP)o.ads=new V3(...o.adsP);
   return o;
 }
-function rHand(g,x,y,f,o={}){const h=wGroup(g);kHand(new WKit(),o.type||'grip',x,y,f,{dir:RHD,rx:.3,...o}).mesh(h);return h;}
-function lHand(g,type,x,y,f,o={}){const h=wGroup(g);kHand(new WKit(),type,x,y,f,{dir:LHD,len:.5,watch:true,...o}).mesh(h);return h;}
+const handGeo={}; // the same hand is shared by every weapon that holds it the same way
+function wHand(g,type,x,y,f,o){const h=wGroup(g),key=type+JSON.stringify(o);if(!handGeo[key])handGeo[key]=kHand(new WKit(),type,0,0,0,o).mesh();const m=handGeo[key].clone();m.position.set(x,y,-f);h.add(m);return h;} // h stays in the origin: the animations move it
+const rHand=(g,x,y,f,o={})=>wHand(g,'grip',x,y,f,{dir:RHD,rx:.3,...o});
+const lHand=(g,type,x,y,f,o={})=>wHand(g,type,x,y,f,{dir:LHD,len:.5,watch:true,...o});
 function trigger(k,f,y,fin='blk'){k.t(fin,[[0,y+.012,f+.085],[0,y-.020,f+.078],[0,y-.027,f+.045],[0,y-.022,f+.012],[0,y-.004,f+.002]],.0038,6);k.p('stl',.007,[[f+.046,y+.012],[f+.056,y+.012],[f+.049,y-.004],[f+.054,y-.017],[f+.048,y-.018],[f+.041,y-.004]],.0015);}
 
 function buildRifle(){ // VK-7: modern piston rifle, sand furniture
@@ -53,7 +55,7 @@ function buildRifle(){ // VK-7: modern piston rifle, sand furniture
   mirX(s=>{for(let i=0;i<3;i++)mk.b('pol',.003,.006,.058,s*.0135,-.052-i*.030,.158+i*.006,.001,.16+i*.05);});
   mk.p('org',.030,[[.147,-.196],[.218,-.178],[.222,-.190],[.150,-.209]],.003);mk.b('brs',.012,.010,.05,0,.022,.150,.003);
   k.mesh(g);const stock=st.mesh(g),mag=wGroup(g,0,-.062,0);mk.mesh(mag);
-  const rh=rHand(g,0,-.090,-.012),lh=lHand(g,'fore',0,.010,.415,{hw:.031,hb:.034});
+  const rh=rHand(g,0,-.090,-.012),lh=lHand(g,'fore',0,.010,.415);
   return wDone({g,rh,lh,magM:mag,hideAds:[stock],mz:.92,bore:.012,railY:.0585,railF:.105,sight0:'dot',grF:.43,grY:-.032,magP:[.006,-.105,-.255],chP:[.0,.055,-.175],silR:.021,
     hipP:[.146,-.120,-.250]});
 }
@@ -110,7 +112,7 @@ function buildCarbine(){ // CR-3: urban grey, straight magazine, long skeleton h
   const mk=new WKit();mk.p('pol',.026,[[.112,.02],[.180,.02],[.184,-.150],[.186,-.175],[.120,-.182],[.114,-.150]],.004);mk.p('gry',.0275,[[.128,-.02],[.166,-.02],[.168,-.130],[.130,-.130]],.002);
   mk.b('gry',.030,.012,.076,0,-.182,.152,.003,-.09);mk.b('brs',.012,.010,.05,0,.022,.146,.003);
   k.mesh(g);const stock=st.mesh(g),mag=wGroup(g,0,-.062,0);mk.mesh(mag);
-  const rh=rHand(g,0,-.090,-.010),lh=lHand(g,'fore',0,.008,.470,{hw:.028,hb:.036});
+  const rh=rHand(g,0,-.090,-.010),lh=lHand(g,'fore',0,.008,.470);
   return wDone({g,rh,lh,magM:mag,hideAds:[stock],mz:.912,bore:.012,railY:.0585,railF:.105,sight0:'holo',grF:.43,grY:-.032,magP:[.006,-.055,-.325],chP:[.010,.070,-.480],silR:.021,
     hipP:[.146,-.120,-.250]});
 }
@@ -142,7 +144,7 @@ function buildSniper(){ // LR-50: chassis bolt action, big scope
   const bk=new WKit();bk.l('stl',[[-.03,0],[-.03,.0125],[-.026,.0140],[.10,.0140],[.10,0]],0,0,14);bk.c('blk',.0165,.026,0,0,-.040,14);bk.t('stl',[[.012,0,.0],[.034,-.010,-.003],[.056,-.026,-.008]],.0060,8);bk.e('blk',.063,-.031,-.010,.0135,.0135,.017,12);
   k.mesh(g);const stock=st.mesh(g),mag=wGroup(g,0,-.050,0);mk.mesh(mag);const bolt=wGroup(g,0,.020,.030);bk.mesh(bolt);
   const lz=new THREE.Mesh(new THREE.CircleGeometry(.0205,26),LENS[3]);lz.position.set(0,SY,.052);lz.renderOrder=3;g.add(lz);const lo=new THREE.Mesh(new THREE.CircleGeometry(.0295,26),LENS[3]);lo.position.set(0,SY,-.385);lo.rotation.y=Math.PI;lo.renderOrder=3;g.add(lo);
-  const rh=rHand(g,0,-.090,-.012),lh=lHand(g,'fore',0,.000,.50,{hw:.029,hb:.036});
+  const rh=rHand(g,0,-.090,-.012),lh=lHand(g,'fore',0,.000,.50);
   return wDone({g,rh,lh,magM:mag,bolt,hideAds:[stock],mz:1.075,bore:.020,magP:[.006,-.030,-.345],silR:.025,hipP:[.150,-.142,-.260],adsP:[0,-SY,-.26],bolP:[.050,.085,-.030]});
 }
 function buildLmg(){ // MG-58: belt fed, box under the receiver
@@ -172,7 +174,7 @@ function buildLmg(){ // MG-58: belt fed, box under the receiver
   mk.b('olv',.090,.010,.140,-.016,-.054,.158,.003);mk.b('olv',.004,.080,.090,-.0605,-.116,.158,.004);mk.b('wht',.0012,.012,.050,-.0632,-.100,.158,0);mk.b('org',.0012,.006,.050,-.0632,-.118,.158,0);mk.b('blk',.050,.008,.020,-.016,-.030,.158,.002);
   const bt=new WKit();for(let i=0;i<9;i++){const a=i/8,x=-.028-.052*Math.sin(a*1.9),y=.036-.080*a+.018*Math.sin(a*3.1);bt.l('brs',[[-.034,0],[-.034,.0062],[.012,.0062],[.018,.0042],[.022,.0042],[.022,0]],x,y,10);bt.l('cop',[[.022,.0040],[.040,.0005]],x,y,10);bt.b('drk',.011,.0135,.010,x,y,-.010,.001);}
   k.mesh(g);const stock=st.mesh(g),mag=wGroup(g);mk.mesh(mag);const belt=wGroup(mag,0,0,.180);bt.mesh(belt);const cover=wGroup(g,0,.042,-.010);cv.mesh(cover);
-  const rh=rHand(g,0,-.094,-.012),lh=lHand(g,'fore',0,-.018,.455,{hw:.027,hb:.034});
+  const rh=rHand(g,0,-.094,-.012),lh=lHand(g,'fore',0,-.018,.455);
   return wDone({g,rh,lh,magM:mag,belt,cover,hideAds:[stock],mz:.958,bore:.012,railY:.0755,railF:.140,sight0:'holo',grF:.45,grY:-.050,magP:[-.030,-.140,-.295],chP:[.010,.105,-.280],silR:.024,
     hipP:[.150,-.135,-.240]});
 }
@@ -195,7 +197,7 @@ function buildShotgun(){ // M12: walnut and steel
   const pk=new WKit();pk.l('wod',[[.395,.018],[.398,.0275],[.410,.030],[.560,.030],[.572,.0275],[.575,.018]],0,-.012,20);for(let i=0;i<7;i++)pk.l('drk',[[.425+i*.020,.0285],[.427+i*.020,.0309],[.432+i*.020,.0309],[.434+i*.020,.0285]],0,-.012,20);
   mirX(s=>pk.b('stl',.0035,.010,.15,s*.0175,-.006,.330,.001));
   k.mesh(g);const stock=st.mesh(g),pump=wGroup(g);pk.mesh(pump);
-  const rh=rHand(g,0,-.086,-.018),lh=lHand(g,'fore',0,-.012,.490,{hw:.029,hb:.030});
+  const rh=rHand(g,0,-.086,-.018),lh=lHand(g,'fore',0,-.012,.490);
   const sk=new WKit();sk.l('red',[[-.024,0],[-.024,.0098],[.022,.0098],[.022,0]],0,0,12);sk.l('brs',[[-.036,0],[-.036,.0108],[-.032,.0104],[-.022,.0100]],0,0,12);const shell=wGroup(lh,.004,-.012,.500);sk.mesh(shell);shell.visible=false;
   return wDone({g,rh,lh,pump,shell,hideAds:[stock],mz:.895,bore:.020,magP:[.0,-.045,-.370],silR:.024,hipP:[.146,-.118,-.250],adsP:[0,-.0608,-.255],railY:.052,railF:.100});
 }
@@ -236,9 +238,9 @@ function buildMagnum(){ // "Giudice" .44: stainless revolver
   const hk=new WKit();hk.p('stl',.009,[[-.006,-.010],[.008,-.008],[.006,.020],[-.004,.032],[-.024,.040],[-.026,.033],[-.012,.022]],.002);for(let i=0;i<3;i++)hk.b('drk',.0095,.0012,.003,0,.0385,-.0215+i*.004,0);
   const ck=new WKit();ck.l('stl',[[0,0],[0,.0255],[.003,.0280],[.078,.0280],[.086,.0245],[.086,0]],0,0,30);
   for(let i=0;i<6;i++){const a=i*1.0472;ck.e('drk',Math.sin(a+.5236)*.0292,Math.cos(a+.5236)*.0292,.055,.0058,.0058,.032,8);ck.c('brs',.0082,.004,Math.sin(a)*.0165,Math.cos(a)*.0165,-.001,12);ck.c('drk',.0022,.0046,Math.sin(a)*.0165,Math.cos(a)*.0165,-.0014,8);ck.c('cop',.0066,.006,Math.sin(a)*.0165,Math.cos(a)*.0165,.085,10);}
-  k.mesh(g);const hammer=wGroup(g,0,.006,-.040);hk.mesh(hammer);
+  k.mesh(g);const hammer=wGroup(g,0,-.003,-.040);hk.mesh(hammer);
   const crane=wGroup(g,-.004,-.034,.014),cyl=wGroup(crane,.004,.026,0);ck.mesh(cyl);const ak=new WKit();ak.b('stl',.008,.026,.010,.002,.014,.092,.002);ak.mesh(crane);
-  const rh=rHand(g,0,-.082,-.016,{rx:.2,dir:new V3(.24,-.62,1)}),lh=lHand(g,'pist',0,-.082,-.016,{rx:.2,dir:new V3(-.42,-.62,1),len:.42});
+  const rh=rHand(g,0,-.082,-.016,{rx:.18,dir:new V3(.24,-.62,1)}),lh=lHand(g,'pist',0,-.082,-.016,{rx:.18,dir:new V3(-.42,-.62,1),len:.42});
   const lk=new WKit();lk.c('blk',.021,.014,0,0,-.030,18);for(let i=0;i<6;i++){const a=i*1.0472;lk.l('brs',[[-.022,0],[-.022,.0075],[.010,.0075],[.014,.0060],[.022,.002]],Math.sin(a)*.0165,Math.cos(a)*.0165,10);}const loader=wGroup(lh,-.034,-.030,.050);lk.mesh(loader);loader.visible=false;
   return wDone({g,rh,lh,crane,cyl,hammer,loader,mz:.350,bore:.010,magP:[-.02,.030,-.02],hipP:[.112,-.115,-.32],adsP:[0,-.0505,-.37]});
 }
@@ -284,7 +286,7 @@ function thrownKit(kind,k=new WKit()){
   k.push('stl',new THREE.TorusGeometry(.012,.0017,6,16),-.020,y+.006,.006,0,.6,0);return k;
 }
 function buildThrown(kind){
-  const g=new THREE.Group(),b=wGroup(g,-.004,.012,.012);thrownKit(kind).mesh(b);const h=wGroup(g);kHand(new WKit(),'fist',0,0,0,{dir:RHD}).mesh(h);
+  const g=new THREE.Group(),b=wGroup(g,-.004,.012,.012);thrownKit(kind).mesh(b);const h=wHand(g,'fist',0,0,0,{dir:RHD});
   return wDone({g,rh:h,body:b,mz:.05,hipP:[.125,-.105,-.34],adsP:[.110,-.090,-.36],hipRot:.12});
 }
 // ---------------------------------------------------------------- table
@@ -293,7 +295,7 @@ function buildThrown(kind){
 const W=[
   {...buildRifle(),id:'rifle',short:'Fucile',name:"Fucile d'assalto VK-7",cls:'assalto',cost:0,key:'rifle',auto:true,rpm:680,dmg:26,mag:30,res0:150,resMax:240,reload:2.1,spread:.0045,adsSpread:.001,bloom:.0022,kick:.013,rec:[0,.2,-.3,.4,.6,.3,-.4,-.8,-.5,.2],pellets:1,adsFov:46,range:400,fall:[45,110,.75],pen:1,rl:'mag',fl:1,sc:1,adsK:1,spd:1,vrs:.72},
   {...buildPistol(),id:'pistol',short:'Pistola',name:'Pistola P9',cls:'pistola',cost:0,key:'pistol',auto:false,rpm:420,dmg:40,mag:12,res0:Infinity,resMax:Infinity,reload:1.4,spread:.006,adsSpread:.0015,bloom:.004,kick:.03,rec:[.2,-.3,.4,-.2],pellets:1,adsFov:58,range:250,fall:[20,50,.6],rl:'mag',fl:.7,sc:.8,adsK:1.3,spd:1.05,vrs:1.15},
-  {...buildKnife(),id:'knife',short:'Coltello',name:'Coltello da combattimento',cls:'corpo',cost:0,key:'knife',melee:true,auto:false,rpm:130,dmg:55,mag:Infinity,res0:Infinity,resMax:Infinity,reload:1,spread:0,adsSpread:0,bloom:0,kick:0,pellets:1,adsFov:75,range:2.4,adsK:1,spd:1.08,vrs:1.3},
+  {...buildKnife(),id:'knife',short:'Coltello',name:'Coltello da combattimento',cls:'corpo',cost:0,key:'knife',melee:true,auto:false,rpm:130,dmg:55,mag:Infinity,res0:Infinity,resMax:Infinity,reload:1,spread:0,adsSpread:0,bloom:0,kick:0,pellets:1,adsFov:75,range:2.4,adsK:1,spd:1.08,vrs:.85},
   {...buildShotgun(),id:'shotgun',short:'Pompa',name:'Fucile a pompa M12',cls:'pesante',cost:1800,key:'shotgun',auto:false,rpm:68,dmg:13,mag:7,res0:28,resMax:56,reload:.55,spread:.042,adsSpread:.03,bloom:0,kick:.07,rec:[.3,-.3],pellets:10,adsFov:60,range:90,fall:[9,32,.35],rl:'shell',fl:1.5,sc:1.6,adsK:.95,spd:.97,vrs:.72},
   {...buildPistol(true),id:'shield',short:'Scudo',name:'Pistola + scudo balistico',cls:'pistola',cost:2500,key:'pistol',shield:true,auto:false,rpm:420,dmg:36,mag:12,res0:48,resMax:96,reload:1.5,spread:.006,adsSpread:.002,bloom:.004,kick:.025,rec:[.2,-.3,.4,-.2],pellets:1,adsFov:60,range:250,fall:[20,50,.6],rl:'mag',fl:.7,sc:.8,adsK:1,spd:.95,vrs:1.15},
   {...buildThrown('gren'),id:'gren',short:'Granate',name:'Granate a frammentazione',cls:'lancio',cost:0,key:'grenade',grenade:true,gk:0,auto:false,rpm:60,dmg:0,mag:1,res0:2,resMax:5,reload:.9,spread:0,adsSpread:0,bloom:0,kick:0,pellets:1,adsFov:75,range:1,adsK:1,spd:1.03,vrs:1.2},
@@ -321,7 +323,7 @@ const wStats=w=>{ // bars of the armoury, 0..1
   if(w.grenade)return {danno:w.gk===0?.8:.04,cadenza:.2,precisione:.5,controllo:.6,mobilita:.9};
   if(w.melee)return {danno:.55,cadenza:.35,precisione:.3,controllo:1,mobilita:1};
   const shot=w.dmg*w.pellets*(w.id==='launcher'?2.2:1);
-  return {danno:c(Math.sqrt(shot/210)),cadenza:c(w.rpm/1000*(w.burst?.8:1)),precisione:c(1-w.adsSpread*40-w.spread*(w.scope?0:22)),controllo:c(1-w.kick*(w.auto?26:7.5)-(w.auto?0:.05)),mobilita:c((w.spd-.78)/.3*.6+(w.adsK-.5)*.45)};
+  return {danno:c(Math.sqrt(shot/210)),cadenza:c(w.rpm/1000*(w.burst?.8:1)),precisione:w.pellets>1?.25:c(1-w.adsSpread*40-w.spread*(w.scope?0:22)),controllo:c(1-w.kick*(w.auto?26:7.5)-(w.auto?0:.05)),mobilita:c((w.spd-.78)/.3*.6+(w.adsK-.5)*.45)};
 };
 function setSight(w,id){ // swaps the optic on the rail and moves the eye behind it
   const P=w.cover||w.g;if(w.sightG){P.remove(w.sightG);w.sightG=null;}

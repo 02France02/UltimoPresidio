@@ -54,13 +54,14 @@ class WKit{
   constructor(){this.g=[];this.m=null;} // m: transform applied to everything added (hands)
   push(fin,geo,x=0,y=0,f=0,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1){
     _km.compose(_kp.set(x,y,-f),_kq.setFromEuler(_ke.set(rx,ry,rz)),_ks.set(sx,sy,sz));if(this.m)_km.premultiply(this.m);
-    const fs=geo.userData.fins,g=geo.index?geo.toNonIndexed():geo,ed=geo.userData.edge;g.applyMatrix4(_km);
-    const p=g.attributes.position,n=g.attributes.normal,N=p.count,col=new Float32Array(N*3),fi=new Float32Array(N*3),uv=new Float32Array(N*2),flip=_km.determinant()<0;
+    const fs=geo.userData.fins,g=geo,ed=geo.userData.edge;g.applyMatrix4(_km);
+    const p=g.attributes.position,n=g.attributes.normal,N=p.count,col=new Float32Array(N*3),fi=new Float32Array(N*3),uv=new Float32Array(N*2),ix=g.index?g.index.array:null,I=new Uint32Array(ix?ix.length:N),flip=_km.determinant()<0,s=15;
+    for(let i=0;i<I.length;i++)I[i]=ix?ix[i]:i;if(flip)for(let i=0;i<I.length;i+=3){const t=I[i+1];I[i+1]=I[i+2];I[i+2]=t;}
     for(let i=0;i<N;i++){const e=ed?ed[i]:0,F=FIN[fs?fs[i]:fin];for(let k=0;k<3;k++){col[i*3+k]=lerp(F.c[k],F.e[k],e);fi[i*3+k]=k?F.f[k]:F.f[0]*(1-e*.35);}
-      const a=Math.floor(i/3)*3,ax=Math.abs(n.getX(a)),ay=Math.abs(n.getY(a)),az=Math.abs(n.getZ(a)),s=15; // box projection of the detail texture
+      const a=ix?i:i-i%3,ax=Math.abs(n.getX(a)),ay=Math.abs(n.getY(a)),az=Math.abs(n.getZ(a)); // box projection of the detail texture
       if(ax>ay&&ax>az){uv[i*2]=p.getZ(i)*s;uv[i*2+1]=p.getY(i)*s;}else if(ay>az){uv[i*2]=p.getX(i)*s;uv[i*2+1]=p.getZ(i)*s;}else{uv[i*2]=p.getX(i)*s;uv[i*2+1]=p.getY(i)*s;}}
     const o=new THREE.BufferGeometry();for(const [k,v,q] of [['position',p.array,3],['normal',n.array,3],['color',col,3],['fin',fi,3],['uv',uv,2]])o.setAttribute(k,new THREE.BufferAttribute(v,q));
-    if(flip)for(const k in o.attributes){const a=o.attributes[k],q=a.itemSize,r=a.array;for(let i=0;i<N;i+=3)for(let j=0;j<q;j++){const t=r[(i+1)*q+j];r[(i+1)*q+j]=r[(i+2)*q+j];r[(i+2)*q+j]=t;}}
+    o.setIndex(new THREE.BufferAttribute(I,1));
     this.g.push(o);return this;
   }
   _ext(shape,w,b,axis,cr){ // extrusion with a bevel; the bevelled faces are marked as worn edges
@@ -111,7 +112,7 @@ function wBlob(L,H=.0044,K=300){
     for(const [d,u,v] of [[1,nx,nxy],[nx,nxy,1],[nxy,1,nx]]){if((S[o+d]>0)===s0)continue;const p=V.get(o),q=V.get(o-u),r=V.get(o-u-v),t=V.get(o-v);if(q===undefined||r===undefined||t===undefined)continue;if(s0)idx.push(p,q,r,p,r,t);else idx.push(p,r,q,p,t,r);}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));g.setIndex(idx);
   const fin=[];for(let i=0;i<P.length;i+=3){let bd=9,bf=L[0].fin;for(const c of L){const d=dist(c,P[i],P[i+1],P[i+2]);if(d<bd){bd=d;bf=c.fin;}}fin.push(bf);}
-  g.userData.fins=idx.map(i=>fin[i]);return g;
+  g.userData.fins=fin;return g;
 }
 const BLOB_E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]],handCache={};
 function handParts(k,type,o={}){

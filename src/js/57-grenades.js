@@ -62,7 +62,7 @@ function rocketStep(g,dt){ // true when it blows up
 }
 function updateGrenades(dt){
   player.blindT=Math.max(0,(player.blindT||0)-dt);{const o=clamp(player.blindT*.75,0,VR.on?.8:1);flashPl.visible=o>.01;flashPl.material.opacity=o;}
-  if(scopeOn&&game.state!=='playing')updateScope(W[IDX.pistol],0); // fallen or paused while aiming: the scope goes away
+  if(scopeOn&&game.state!=='playing')updateScope(W[curW],0); // fallen or paused while aiming: the scope goes away
   const guest=isGuest();
   if(!guest){for(const n of npcs)if(n.blindT>0)n.blindT-=dt;for(const n of drones)if(n.blindT>0)n.blindT-=dt;}
   for(let i=grenades.length-1;i>=0;i--){

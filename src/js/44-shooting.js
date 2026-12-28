@@ -183,8 +183,9 @@ scopeEl.innerHTML='<div style="position:absolute;inset:0;background:radial-gradi
   '<div style="position:absolute;left:50%;bottom:7vmin;transform:translateX(-50%);text-align:center;font-size:11px;font-weight:700;color:#ffd9a8"><span></span><div style="width:120px;height:3px;margin:5px auto 0;background:rgba(255,255,255,.18)"><div style="height:100%;background:#ffb866"></div></div></div>';
 $('hud').prepend(scopeEl);
 const scopeTxt=scopeEl.querySelector('span'),scopeBar=scopeEl.lastChild.lastChild.lastChild;let scopeOn=false,breath=3,winded=false;
+const zoomK=()=>W[curW].adsFov<40?lerp(1,W[curW].adsFov/46,adsT):1; // the more an optic magnifies, the slower the view turns
 function updateScope(w,dt){
-  const on=!!w.scope&&!VR.on&&adsT>.8&&switchTo<0;
+  const on=!!w.scope&&!VR.on&&adsT>.8&&switchTo<0&&game.state==='playing';
   if(on!==scopeOn){scopeOn=on;scopeEl.style.display=on?'':'none';if(on){SND.gun('scope');scopeTxt.textContent=TOUCH?'':keyName(KB.sprint[0]||KB.sprint[1])+' · trattieni il respiro';scopeBar.parentNode.style.display=TOUCH?'none':'';}}
   if(!VR.on)w.g.visible=!on;
   if(!on){breath=Math.min(3,breath+dt*.8);return;}
