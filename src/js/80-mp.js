@@ -40,7 +40,7 @@ function updateRemotes(dt){
     r.chest.set(r.pos.x,r.pos.y+lerp(1.31,.7,r.crouch),r.pos.z);
     const o=r.obj;o.position.copy(r.pos);o.rotation.y=r.yaw+Math.PI;o.scale.y=lerp(1,.72,r.crouch);o.rotation.x=r.alive?0:-1.5;
     r.plate.position.z=r.shieldUp?.35:-.2;r.plate.visible=r.hasShield;
-    const spd=Math.hypot(r.vel.x,r.vel.z);r.walk+=spd*dt*3.2;animSoldier(r.s,r.walk,Math.min(.7,spd*.3),dt);
+    const spd=Math.hypot(r.vel.x,r.vel.z);r.walk+=spd*dt*1.9;animSoldier(r.s,r.walk,Math.min(.7,spd*.3),dt);
   }
 }
 
@@ -51,9 +51,9 @@ function mkDroneProxy(e){
 }
 function updateDroneProxy(d,dt){
   const o=d.obj,p=o.position;for(const r of d.rotors)r.rotation.y+=dt*(d.alive?48:14);
-  if(d.dying>0){d.dying+=dt;d.vel.y-=13*dt;p.addScaledVector(d.vel,dt);o.rotation.x+=d.spin.x*dt;o.rotation.z+=d.spin.z*dt;
+  if(d.dying>0){if(d.D.fall){d.D.fall(d,dt);return;}d.dying+=dt;d.vel.y-=13*dt;p.addScaledVector(d.vel,dt);o.rotation.x+=d.spin.x*dt;o.rotation.z+=d.spin.z*dt;
     d.smokeA+=dt*34;while(d.smokeA>1){d.smokeA--;const v=rsphere(.5);smoke.add(p.x,p.y,p.z,v.x,v.y+1,v.z,rand(.7,1.4),.3*d.r+.2,1.6*d.r+.5,.06,.06,.06,.6,-.5,.8);}return;}
-  const k=1-Math.exp(-14*dt);p.x+=(d.tx-p.x)*k;p.y+=(d.ty-p.y)*k;p.z+=(d.tz-p.z)*k;d.yaw+=angDiff(d.tyaw,d.yaw)*Math.min(1,dt*10);o.rotation.set(0,d.yaw,0);
+  const k=1-Math.exp(-14*dt),ox=p.x,oz=p.z;p.x+=(d.tx-p.x)*k;p.y+=(d.ty-p.y)*k;p.z+=(d.tz-p.z)*k;d.vel.x=damp(d.vel.x,(p.x-ox)/dt,6,dt);d.vel.z=damp(d.vel.z,(p.z-oz)/dt,6,dt);d.yaw+=angDiff(d.tyaw,d.yaw)*Math.min(1,dt*10);{const c=Math.cos(d.yaw),s=Math.sin(d.yaw);o.rotation.set(clamp((d.vel.x*s+d.vel.z*c)*.05,-.4,.4),d.yaw,clamp((d.vel.z*s-d.vel.x*c)*.05,-.4,.4));}if(d.D.anim)d.D.anim(d,dt);
 }
 function mkSoldierProxy(e){
   const n=mkUnit(ETYPES[e[7]],e[9]?'a':'e');Object.assign(n,{id:e[0],yaw:e[3],tx:e[1],tz:e[2],tyaw:e[3],vx:0,vz:0,fl:0,hp:1,maxHp:1});
@@ -62,7 +62,7 @@ function mkSoldierProxy(e){
 function updateSoldierProxy(n,dt){
   const o=n.obj,p=o.position;
   if(n.dying>0){(n.K.die||soldierDeath)(n,dt);return;}
-  const k=1-Math.exp(-14*dt);p.x+=(n.tx-p.x)*k;p.z+=(n.tz-p.z)*k;n.yaw+=angDiff(n.tyaw,n.yaw)*Math.min(1,dt*10);o.rotation.y=n.yaw;
+  const k=1-Math.exp(-14*dt);p.x+=(n.tx-p.x)*k;p.z+=(n.tz-p.z)*k;if(n.ty!==undefined)p.y+=(n.ty-p.y)*k;n.yaw+=angDiff(n.tyaw,n.yaw)*Math.min(1,dt*10);o.rotation.y=n.yaw;
   if(n.K.anim){n.vel.set(n.vx,0,n.vz);n.K.anim(n,dt);return;}
   const spd=Math.hypot(n.vx,n.vz),fx=Math.sin(n.yaw),fz=Math.cos(n.yaw),vf=n.vx*fx+n.vz*fz,vl=n.vx*fz-n.vz*fx;
   n.walk+=spd*dt*3.2*(vf<-.4?-1:1);animSoldier(n.s,n.walk,Math.min(.7,spd*.3),dt,clamp(vl/2.5,-1,1),clamp(vf/3,-1,1));
@@ -72,9 +72,9 @@ function updateSoldierProxy(n,dt){
 function mpSnapshot(){
   const rb=a=>Math.round(a*10)/10;
   return {k:'s',w:game.wave,l:foesAlive()+game.queue.length,ob:game.ob,sc:game.score,kl:game.kills,tm:Math.ceil(game.timeLeft||0),ds:game.duel||{},
-    d:drones.map(d=>{const p=d.obj.position;return [d.id,DTYPES.indexOf(d.type),r2(p.x),r2(p.y),r2(p.z),r2(d.yaw),d.dying>0?1:0];}),
+    d:drones.map(d=>{const p=d.obj.position;return [d.id,DTYPES.indexOf(d.type),r2(p.x),r2(p.y),r2(p.z),r2(d.yaw),d.dying>0?1:0,d.fl||0];}),
     n:npcs.map(n=>{const p=n.obj.position;return [n.id,r2(p.x),r2(p.z),r2(n.yaw),r2(n.vel.x),r2(n.vel.z),n.alive?0:1,ETYPES.indexOf(n.kind),r2(p.y),n.team==='a'?1:0,n.fl||0];} /* fl: free flags of the kind (laser on, shield up...) */),
-    b:bolts.filter(b=>b.on).map(b=>{const p=b.m.position;return [rb(p.x),rb(p.y),rb(p.z),rb(b.v.x),rb(b.v.y),rb(b.v.z)];}),
+    b:bolts.filter(b=>b.on).map(b=>{const p=b.m.position;return [rb(p.x),rb(p.y),rb(p.z),rb(b.v.x),rb(b.v.y),rb(b.v.z),b.st||0];}),
     pk:pickups.map(p=>[p.id,KINDS.indexOf(p.kind),r2(p.g.position.x),r2(p.g.position.y),r2(p.g.position.z),p.keep?1:0]),
     pl:[[1].concat(mpState())].concat([...MP.remotes.values()].map(r=>[r.id,r2(r.tpos.x),r2(r.tpos.y),r2(r.tpos.z),r2(r.tyaw),r2(r.pitch),r.wi,(r.shieldUp?1:0)|(r.rsBroken?2:0)|(r.alive?4:0)|(r.hasShield?8:0),r2(r.crouch),r.hp])),
     gr:grenades.map(grSnap),
@@ -84,15 +84,15 @@ function mpSnapshot(){
 function mpApplySnap(s){
   game.wave=s.w;game.left=s.l;game.score=s.sc;game.kills=s.kl;if(game.duration)game.timeLeft=s.tm;if(s.ds)game.duel=s.ds;if(s.ob)game.ob=s.ob;
   const dseen=new Set();
-  for(const e of s.d){dseen.add(e[0]);const d=drones.find(x=>x.id===e[0])||mkDroneProxy(e);d.tx=e[2];d.ty=e[3];d.tz=e[4];d.tyaw=e[5];
+  for(const e of s.d){dseen.add(e[0]);const d=drones.find(x=>x.id===e[0])||mkDroneProxy(e);d.tx=e[2];d.ty=e[3];d.tz=e[4];d.tyaw=e[5];d.fl=e[7]||0;
     if(e[6]&&!d.dying){d.dying=.001;d.alive=false;d.spin.set(rand(-5,5),0,rand(-5,5));d.vel.y=1.5;}}
   for(const d of drones.slice())if(!dseen.has(d.id))removeDrone(d);
   const nseen=new Set();
-  for(const e of s.n){nseen.add(e[0]);const n=npcs.find(x=>x.id===e[0])||mkSoldierProxy(e);n.tx=e[1];n.tz=e[2];n.tyaw=e[3];n.vx=e[4];n.vz=e[5];n.fl=e[10];
+  for(const e of s.n){nseen.add(e[0]);const n=npcs.find(x=>x.id===e[0])||mkSoldierProxy(e);n.tx=e[1];n.tz=e[2];n.tyaw=e[3];n.vx=e[4];n.vz=e[5];n.ty=e[8];n.fl=e[10];
     if(e[6]&&!n.dying){n.dying=.001;n.alive=false;if(!n.K.metal)bloodSplat(n.obj.position);}}
   for(const n of npcs.slice())if(!nseen.has(n.id))removeSoldier(n);
   for(let i=0;i<bolts.length;i++){const b=bolts[i],e=s.b[i];
-    if(e){b.on=true;b.m.visible=true;b.m.position.set(e[0],e[1],e[2]);b.v.set(e[3],e[4],e[5]);b.m.lookAt(e[0]+e[3],e[1]+e[4],e[2]+e[5]);}
+    if(e){b.on=true;b.m.visible=true;boltLook(b,e[6]||0);b.m.position.set(e[0],e[1],e[2]);b.v.set(e[3],e[4],e[5]);b.m.lookAt(e[0]+e[3],e[1]+e[4],e[2]+e[5]);}
     else if(b.on){b.on=false;b.m.visible=false;}}
   const pseen=new Set();
   for(const e of s.pk){pseen.add(e[0]);if(!pickups.some(p=>p.id===e[0])){const rec=spawnPickup(KINDS[e[1]],e[2],e[4],!!e[5],true);if(rec){rec.id=e[0];rec.g.position.y=e[3];}}}

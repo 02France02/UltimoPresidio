@@ -49,7 +49,7 @@ function hitscan(w,o,dir,k=1,pen=w.pen||0,gone=0){ // k: damage left, pen: what 
   const end=_e.copy(o).addScaledVector(dir,dist),dmg=wDmg(w,dist+gone)*k;
   const through=(skip,left)=>hitscan(w,end.clone().addScaledVector(dir,skip),dir.clone(),k*left,pen-1,gone+dist+skip);
   if(pr){bloodSpray(end,dir,9);markHit(pm>=2);dealPlayer(pr,dmg*pm,end);}
-  else if(so){if(so.K.metal){sparks(end,7,3.5);fire.add(end.x,end.y,end.z,0,0,0,.07,.4,.15,6,4,2,1);}else{bloodSpray(end,dir,9);if(Math.random()<.5)addBlood(so.obj.position.x+rand(-.5,.5),so.obj.position.z+rand(-.5,.5),rand(.4,.9));}
+  else if(so){hitFx(so,end,dir);
     markHit(sm>=2);dealSoldier(so,dmg*sm,dir,sm>=2);if(pen>1&&!so.K.metal)return through(.8,.7);}
   else if(dr){sparks(end,7,3.5);fire.add(end.x,end.y,end.z,0,0,0,.08,.5,.2,6,4,2,1);markHit(false);dealDrone(dr,dmg,dir);}
   else if(hit){
