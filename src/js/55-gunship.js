@@ -31,7 +31,7 @@ protos.falcone={clone(){const s=mkRig(rigGeo('gunship',FBON,fillGunship(),7,0)),
 function flares(x,y,z){for(let i=0;i<14;i++){const s=i%2?1:-1,a=rand(6.28);fire.add(x,y,z,Math.cos(a)*rand(3,8)*s,rand(0,3),Math.sin(a)*rand(3,8),rand(1,1.9),.55,.25,10,8,5,1,7,.6);if(i%2)smoke.add(x,y,z,Math.cos(a)*4,0,Math.sin(a)*4,rand(1,2),.3,1.4,.8,.8,.8,.35,1,1);}}
 NETA.fla=flares;
 const inArena=(v)=>clamp(v,-MAP.lim,MAP.lim);
-DT.falcone={hp:4200,r:2.1,speed:15,score:2500,label:'Falcone',dmg:5,boss:true,
+DT.falcone={hp:4200,r:2.1,speed:15,score:2500,label:'Falcone',dmg:7,boss:true,
   armor(d,dmg,dir,by){if(!dir)return d.flT>0?dmg*.25:dmg*.8;return facing(d,dir)<-.35?dmg*1.5:dmg*.75;},
   anim(d,dt){const b=d.obj.userData.rig.b,p=d.obj.position;b.rot0.rotation.y+=dt*24;b.tail.rotation.x+=dt*40;if(d.dying>0)return;const f=d.fl||0;b.gun.rotation.y=((f&63)/31.5-1)*1.6;b.brl.rotation.x=((f>>6)&31)/31*1.3;
     const q=p.distanceTo(player.pos);d.chT=(d.chT||0)-dt;if(q<24&&d.chT<=0){d.chT=2.6;SND.chop(q,panOf(p.x,p.z));} // only while it is right over you
@@ -42,7 +42,7 @@ DT.falcone={hp:4200,r:2.1,speed:15,score:2500,label:'Falcone',dmg:5,boss:true,
     d.hpk=d.hp/d.maxHp;d.st=d.st||'orbit';if(d.sT===undefined){d.sT=6;d.nf=.78;d.flT=0;}d.sT-=dt;d.flT-=dt;let tx,ty=13.5,tz,sp=D.speed*.6,face=null;const go=(s,t)=>{d.st=s;d.sT=t;d.k=0;d.n=0;};
     if(d.hpk<d.nf){d.nf-=.26;d.flT=2.6;flares(p.x,p.y,p.z);mpEv(['fla',r2(p.x),r2(p.y),r2(p.z)]);if(d.st==='orbit')d.sT=Math.min(d.sT,1);}
     if(d.st==='orbit'){d.ang+=d.dir*.3*dt;tx=TGT.pos.x+Math.sin(d.ang)*25;tz=TGT.pos.z+Math.cos(d.ang)*25;ty=12.5+Math.sin(time*.4)*2;
-      if(d.los&&dh<46){d.fireT-=dt;if(d.fireT<=0){d.fireT=.09;d.n=(d.n||0)+1;if(d.n%12===0)d.fireT=rand(.9,1.6)*dm().cd;falGun(d,null,1.9);}}
+      if(d.los&&dh<46){d.fireT-=dt;if(d.fireT<=0){d.fireT=.09;d.n=(d.n||0)+1;if(d.n%12===0)d.fireT=rand(.9,1.6)*dm().cd;falGun(d,null,1.5);}}
       if(d.sT<=0){const foot=npcs.reduce((a,n)=>a+(n.alive&&n.team==='e'?1:0),0),r=Math.random();if(r<.36){const l=dh||1;d.rx=dx/l;d.rz=dz/l;go('back',4.5);}else if(r<.72||foot>5||game.foes==='drones')go('rock',3.6);else{const s=openSpot(TGT.pos.x+(p.x-TGT.pos.x)*.6,TGT.pos.z+(p.z-TGT.pos.z)*.6,6);d.lx=s[0];d.lz=s[1];go('drop',9);}}}
     else if(d.st==='back'){tx=TGT.pos.x-d.rx*36;tz=TGT.pos.z-d.rz*36;ty=10;sp=D.speed;if(Math.hypot(tx-p.x,tz-p.z)<5||d.sT<=0){const l=dh;d.rx=dx/l;d.rz=dz/l;go('run',4.6);d.k=dh-12;for(let i=0;i<7;i++){const q=dh-14+i*4.6,x=p.x+d.rx*q,z=p.z+d.rz*q;if(Math.abs(x)<MAP.b&&Math.abs(z)<MAP.b){warnRing(x,0,z,1.5,1.3+i*.22);mpEv(['wr',r2(x),0,r2(z),1.5,r2(1.3+i*.22)]);}}foeSnd('charge',p);d.sx=p.x;d.sz=p.z;}}
     else if(d.st==='run'){d.wt=(d.wt||0)+dt;const go2=4.6-d.sT;tx=d.sx+d.rx*90;tz=d.sz+d.rz*90;ty=8.5;sp=go2<.7?3:D.speed*1.25;face=Math.atan2(d.rx,d.rz);
@@ -55,10 +55,10 @@ DT.falcone={hp:4200,r:2.1,speed:15,score:2500,label:'Falcone',dmg:5,boss:true,
     const w=face===null?Math.atan2(dx,dz):face,m=(d.st==='run'?3:1.7)*dt,df=angDiff(w,d.yaw);d.yaw+=clamp(df,-m,m);const cs=Math.cos(d.yaw),sn=Math.sin(d.yaw),vf=d.vel.x*sn+d.vel.z*cs,vr=d.vel.x*cs-d.vel.z*sn;d.pi=damp(d.pi||0,clamp(vf*.026,-.3,.36),3,dt);d.ro=damp(d.ro||0,clamp(-vr*.03,-.45,.45),3,dt);o.rotation.set(d.pi,d.yaw,d.ro+(d.blindT>0?Math.sin(time*5)*.12:0));
     d.fl=(Math.round((clamp(df/1.6,-1,1)+1)*31.5)&63)|((Math.round(clamp((p.y-1-TGT.pos.y)/dh/1.3,0,1)*31)&31)<<6)|(d.hpk<.45?2048:0);},
   die(d){d.dying=.001;d.vel.y=1;const p=d.obj.position;explode(new V3(p.x,p.y+.6,p.z),2.5,0,null,0);},
-  fall(d,dt){const o=d.obj,p=o.position,t=d.dying+=dt;if(!d.sg)d.sg=Math.random()<.5?1:-1;d.vel.x=damp(d.vel.x,Math.sin(d.yaw)*5-p.x*.05,.8,dt);d.vel.z=damp(d.vel.z,Math.cos(d.yaw)*5-p.z*.05,.8,dt);d.vel.y-=(t<1?1.2:6.5)*dt;p.addScaledVector(d.vel,dt);
+  fall(d,dt){const o=d.obj,p=o.position,t=d.dying+=dt;if(!d.sg)d.sg=Math.random()<.5?1:-1;d.vel.x=damp(d.vel.x,Math.sin(d.yaw)*5-p.x*.05,.8,dt);d.vel.z=damp(d.vel.z,Math.cos(d.yaw)*5-p.z*.05,.8,dt);d.vel.y-=(t<1?1.2:6.5)*dt;if(isGuest()){const k=1-Math.exp(-14*dt);p.x+=(d.tx-p.x)*k;p.y+=(d.ty-p.y)*k;p.z+=(d.tz-p.z)*k;}else p.addScaledVector(d.vel,dt);
     d.yaw+=d.sg*dt*Math.min(6.5,1+t*3);o.rotation.set(.25+Math.sin(t*3)*.15,d.yaw,d.sg*(.25+.2*Math.sin(t*4)));d.D.anim(d,dt);
     d.smokeA+=dt*46;while(d.smokeA>1){d.smokeA--;const v=rsphere(1);smoke.add(p.x+v.x,p.y+.8,p.z+v.z,v.x,1.4,v.z,rand(1.5,3),.9,3.4,.05,.05,.05,.65,-.5,.7);if(Math.random()<.5)fire.add(p.x+v.x*.6,p.y+.8,p.z+v.z*.6,v.x,1,v.z,.4,1.1,.2,8,3,.7,.9);}
     if(!isGuest()&&(p.y<groundAt(p.x,p.z)+1.1||t>7)){const q=p.clone();for(let i=0;i<4;i++)spawnPickup(['med','ammo','shield','ammo'][i],inArena(q.x+rand(-3,3)),inArena(q.z+rand(-3,3)),true);removeDrone(d);blastTeam=d.team;explode(q,8.5,34,null,0);explode(q.setY(q.y+2.5),4,0,null,0);blastTeam=null;spawnDebris(q,3,2,3,26,M.dDark);}},
 };
-const _fg={team:'e',owner:0,obj:null};
+const _fg={lead:.95,team:'e',owner:0,obj:null};
 function falGun(d,at,acc){const p=d.obj.position,sn=Math.sin(d.yaw),cs=Math.cos(d.yaw),o=_bo.set(p.x+sn*3,p.y-1.2,p.z+cs*3);_fg.obj=d.obj;foeBolt(_fg,o,aimDir(_fg,o,at,72,acc),72,d.D.dmg,0);fire.add(o.x,o.y,o.z,0,0,0,.06,1,.3,9,4,1.2,1);foeSnd('foeSmg',o);}

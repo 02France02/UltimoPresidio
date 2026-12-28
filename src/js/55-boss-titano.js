@@ -11,7 +11,7 @@ function fillTitan(P){return a=>{const D=0x26292e,G=0x3d424a,K=0x101215,A=0x4a50
   a('torso',cb(1.5,.5,1.2,.12,1.15,1.05),D,AR,0,.22,0);a('torso',cb(1.7,.72,1.4,.18,.72,.8,-.1),A,PL,0,.78,0);a('torso',cb(1.1,.2,.9,.06,.7,.8),D,AR,0,1.2,-.1);
   a('torso',cb(.9,.56,.2,.06,1,.8),K,AR,0,.55,.7);a('torso',cb(.86,.6,.24,.06),K,AR,0,.6,-.72); // recesses of the cores
   a('torso',cylZ(.24,.24,.08,14),0x5a1c08,SF.soft,0,.55,.8);a('torso',cylZ(.28,.28,.08,14),0x5a1c08,SF.soft,0,.6,-.85);
-  a('hot',cylZ(.25,.27,.1,16),0xff5a10,SF.glow,0,0,.81);a('hot',cylZ(.31,.29,.1,16),0xff5a10,SF.glow,0,.05,-.86);for(const s of[-1,1])for(let i=0;i<3;i++)a('hot',cb(.03,.07,.3,.01),0xff5a10,SF.glow,s*.77,-.02+i*.13,.1);
+  a('hot',cylZ(.3,.32,.1,16),0xff6a14,SF.hot,0,0,.82);a('hot',cylZ(.34,.32,.1,16),0xff6a14,SF.hot,0,.05,-.86);for(const s of[-1,1])for(let i=0;i<3;i++)a('hot',cb(.03,.07,.3,.01),0xff5a10,SF.glow,s*.77,-.02+i*.13,.1);
   for(const [v,s] of[['vL',1],['vR',-1]]){a(v,cb(.38,.56,.09,.03,.95),A,PL,0,-.06,.0);for(let i=0;i<3;i++)a(v,cb(.28,.03,.03,.008),K,AR,0,-.18+i*.13,.05);a(v,cb(.05,.5,.02,.006),R,PL,s*.14,-.06,.05);}
   for(const s of[-1,1]){a('torso',cb(.34,.5,.9,.08,.8,.9),D,AR,s*.92,.72,-.02,0,0,s*-.1);a('torso',cylZ(.2,.2,.3,14),G,ST,s*1.08,.72,.02,0,1.571);for(let i=0;i<4;i++)a('torso',cb(.05,.02,.3,.005),K,GN,s*.4,1.31,-.3+i*.12,0,.0);
     a('torso',cyl(.075,.065,.5,10),K,GN,s*.42,1.42,-.62,-.25);a('torso',cyl(.05,.05,.02,10),0xff5a10,SF.soft,s*.42,1.67,-.68,-.25);
@@ -61,7 +61,7 @@ function titanAnim(n,dt){ // the feet stay planted and step when the body moves 
   if((f&3)>0&&!dead&&Math.random()<dt*9){smoke.add(p.x+rand(-.6,.6),p.y+rand(3,4.4),p.z+rand(-.6,.6),0,1.4,0,rand(1,2),.3,1.4,.08,.08,.08,.5,-.4,.8);if(Math.random()<.15)sparks(_n.set(p.x+rand(-.8,.8),p.y+rand(2.5,4),p.z+rand(-.8,.8)),6,3);}
 }
 const _m4i=new THREE.Matrix4();
-ET.titano={label:'Titano',score:3000,hp:5200,speed:1.9,range:[9,19],dmg:9,bspd:58,sight:90,metal:true,noDrop:true,noTag:true,boss:true,r:1.5,h:4.6,hit:[[3.75,1,1],[2.85,.95,1],[1.75,.75,.8],[.75,.75,.8]],
+ET.titano={label:'Titano',score:3000,hp:5200,speed:1.9,range:[9,19],dmg:13,bspd:58,sight:90,metal:true,noDrop:true,noTag:true,boss:true,r:1.5,h:4.6,hit:[[3.75,1,1],[2.85,.95,1],[1.75,.75,.8],[.75,.75,.8]],
   build:team=>mkRig(rigGeo('titan'+team+(MAP?MAP.id:''),TIBON,fillTitan(palOf(team)),3.6,2.6)),anim:titanAnim,
   init(n){Object.assign(n,{ph:0,act:'walk',aT:2.5,heat:0,soft:new Set(),sfT:0,crush:c=>n.soft.has(c)});},
   armor(n,dmg,dir,head,by){if(!dir)return dmg*.55;const p=n.obj.position,sn=Math.sin(n.yaw),cs=Math.cos(n.yaw),hot=n.act==='vent'||n.ph===2,k=.95,f=facing(n,dir);
@@ -82,9 +82,9 @@ ET.titano={label:'Titano',score:3000,hp:5200,speed:1.9,range:[9,19],dmg:9,bspd:5
         else if(n.aT<=0&&!blind){if(n.los&&(n.last!=='can'||Math.random()<.35)){n.last='can';to('cannon',9);foeSnd('charge',p);}else{n.last='mis';to('missile',9);foeSnd('turret',p);}}}}
     else if(n.act==='stomp'){if(n.aT<=0){blastTeam=n.team;explode(new V3(p.x+sn*.6,.25,p.z+cs*.6),5.8,32*dm().dmg,null,0);blastTeam=null;foeSnd('mechStep',p);hot(.2);}}
     else if(n.act==='cannon'){n.k+=dt;const N=[8,11,14][n.ph];if(n.k>.95){n.sT-=dt;if(n.sT<=0){n.sT=.15;n.nS=(n.nS||0)+1;const s=n.nS%2?1:-1,o=_bo.set(p.x+cs*1.38*s+sn*1.7,p.y+3.25+Math.sin(n.pit)*1.2,p.z-sn*1.38*s+cs*1.7);
-        foeBolt(n,o,aimDir(n,o,n.los?null:n.lk,K.bspd,2.1),K.bspd,K.dmg,2);if(s>0)n.s.rL=1;else n.s.rR=1;fire.add(o.x,o.y,o.z,0,0,0,.09,1.7,.4,9,4,1.2,1);foeSnd('heavyShot',o);if(n.nS%N===0){hot([.42,.42,.36][n.ph]);}}}}
+        foeBolt(n,o,aimDir(n,o,n.los?null:n.lk,K.bspd,1.5),K.bspd,K.dmg,2);if(s>0)n.s.rL=1;else n.s.rR=1;fire.add(o.x,o.y,o.z,0,0,0,.09,1.7,.4,9,4,1.2,1);foeSnd('heavyShot',o);if(n.nS%N===0){hot([.42,.42,.36][n.ph]);}}}}
     else if(n.act==='missile'){n.k+=dt;const N=[4,6,8][n.ph];if(n.k>.55){n.sT-=dt;if(n.sT<=0){n.sT=.2;n.nM=(n.nM||0)+1;const s=n.nM%2?1:-1,i=n.nM%N,o=_bo.set(p.x+cs*.72*s,p.y+4.3,p.z-sn*.72*s),T=rand(1.9,2.3),a=rand(6.28),q=i===1?0:rand(2,6.5);
-        lob('mis',o,clamp(TGT.pos.x+TGT.vel.x*T*(i%3===1?.6:.2)+Math.cos(a)*q,-MAP.lim,MAP.lim),clamp(TGT.pos.z+TGT.vel.z*T*(i%3===1?.6:.2)+Math.sin(a)*q,-MAP.lim,MAP.lim),{t:T,arc:9,ck:.25,r:3.5,dmg:33*dm().dmg,team:n.team});foeSnd('missile',o);if(n.nM%N===0)hot(.4);}}}
+        lob('mis',o,clamp(TGT.pos.x+TGT.vel.x*T*(i%3===1?.6:.2)+Math.cos(a)*q,-MAP.lim,MAP.lim),clamp(TGT.pos.z+TGT.vel.z*T*(i%3===1?.6:.2)+Math.sin(a)*q,-MAP.lim,MAP.lim),{t:T,arc:9,ck:.25,r:3.5,dmg:38*dm().dmg,team:n.team});foeSnd('missile',o);if(n.nM%N===0)hot(.4);}}}
     else if(n.act==='vent'){if(n.aT<=0)to('walk',1);}
     else if(n.act==='stag'&&n.aT<=0)to('walk',.6);
     const sp=K.speed*(1+n.ph*.18)*(blind?.3:1);walkStep(n,dt,wx*sp,wz*sp,3);

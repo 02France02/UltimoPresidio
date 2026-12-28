@@ -7,7 +7,7 @@ infantry('assalto',{label:'Assaltatore',score:150,hp:125,speed:4.5,range:[3.5,9]
     const o=muzzleOf(n);for(let i=0;i<6;i++)foeBolt(n,o,aimDir(n,o,null,K.bspd,i?4.2:1.4),K.bspd,K.dmg);shotFx(n,o,'foeShotgun');}});
 // ---- sniper: far away, a red laser follows you for ~1.2 s, stops, fires -> break the line of sight or move when the beam freezes; any hit makes it lose the aim
 const beamGeo=(()=>{const g=new THREE.CylinderGeometry(.012,.012,1,5,1,true);g.rotateX(Math.PI/2);g.translate(0,0,.5);return g;})(),beamMat=new THREE.MeshBasicMaterial({color:new THREE.Color(6,.25,.15),transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false}),_bq=new V3();
-infantry('cecchino',{label:'Cecchino',score:220,hp:85,speed:3,range:[30,46],dmg:34,bspd:150,cd:[2.2,3.6],sight:95,mag:5,rl:3,cov:true,
+infantry('cecchino',{label:'Cecchino',score:220,hp:85,speed:3,range:[30,46],dmg:29,bspd:150,cd:[2.2,3.6],sight:95,mag:5,rl:3,cov:true,
   gun(n,dt,dist,seen){const K=n.K;if(n.rlT>0){n.rlT-=dt;if(n.rlT<=0)n.mag=K.mag;n.aimP=null;n.sp=0;return;}if(n.mag<=0){n.rlT=K.rl;n.up=false;n.chT=0;return;}
     if(n.chT>0){ // aiming: the point follows the target, then freezes
       if(!n.los&&n.chT>.35||n.sup>1.1||n.blindT>0){n.chT=0;n.sp=0;n.aimP=null;n.fireT=rand(1.2,2);n.up=false;return;}
@@ -38,7 +38,7 @@ infantry('scudato',{label:'Scudato',score:200,hp:150,speed:2.5,range:[5,11],dmg:
   armor(n,dmg,dir,head,by){if(!dir){if(dmg>18){n.opT=2.2;n.shd=true;n.fl|=32;}return dmg*.75;} // a blast knocks the shield aside
     if(n.shd||facing(n,dir)<=.35||(by&&hitY(n,by,dir)<.42))return dmg;return 0;}});
 // ---- juggernaut: minigun that needs a second to spin up and then overheats, plates that fly off, glowing cell on the back -> get behind it, or run between covers while it fires
-infantry('corazzato',{label:'Corazzato',score:500,hp:620,speed:1.75,range:[9,20],dmg:4.2,bspd:62,cd:[1.6,2.6],sight:60,mag:999,rl:2,rush:70,h:2.05,r:.5,hit:[[1.93,.19,2],[1.45,.36,1],[1.05,.32,1],[.5,.28,.7]],
+infantry('corazzato',{label:'Corazzato',score:500,hp:620,speed:1.75,range:[9,20],dmg:3.6,bspd:62,cd:[1.6,2.6],sight:60,mag:999,rl:2,rush:70,h:2.05,r:.5,hit:[[1.93,.19,2],[1.45,.36,1],[1.05,.32,1],[.5,.28,.7]],
   init(n){n.obj.scale.setScalar(1.14);n.pl=0;},
   gun(n,dt,dist){const K=n.K;n.fireT-=dt;
     if(n.gT===undefined)n.gT=0; // gT>0 spinning/firing, <0 cooling
@@ -67,15 +67,16 @@ function houndAnim(n,dt){const s=n.s,b=s.b,v=Math.hypot(n.vel.x,n.vel.z),f=n.fl|
   const h=.27*Math.cos(b.a0.rotation.x)+.29*Math.cos(b.a0.rotation.x+b.b0.rotation.x),h2=.27*Math.cos(b.a2.rotation.x)+.29*Math.cos(b.a2.rotation.x+b.b2.rotation.x);
   b.body.position.y=damp(b.body.position.y,air>.5?.6:Math.max(h,h2,.24)*(1-lie*.3),18,dt);b.body.rotation.set(air*-.25+cr*.12+Math.sin(n.walk*1)*A*.12,0,s.hk*.2*(s.hd||1)+lie*.25);
   b.head.rotation.set(-cr*.2+air*.2+lie*.4,Math.sin(time*2+n.id)*.08,0);b.jaw.rotation.x=(hot||air>.4)?.5:.05;}
-ET.segugio={label:'Segugio',score:130,hp:70,speed:7.6,range:[1,2],dmg:21,sight:60,metal:true,noDrop:true,noTag:true,r:.4,h:.85,hit:[[.6,.3,1],[.35,.28,.8]],
+ET.segugio={label:'Segugio',score:130,hp:70,speed:7.6,range:[1,2],dmg:18,sight:60,metal:true,noDrop:true,noTag:true,r:.4,h:.85,hit:[[.6,.3,1],[.35,.28,.8]],
   build:team=>Object.assign(mkRig(rigGeo('hound'+team+(MAP?MAP.id:''),HBON,fillHound(palOf(team)),1.1,.5)),{hk:0,hd:1}),anim:houndAnim,
   upd(n,dt){const p=n.obj.position,K=n.K;n.tgT-=dt;if(n.tgT<=0||!n.tg||!n.tg.alive){n.tgT=.8;acquire(n);}const seen=aimTGT(n.tg),dx=TGT.pos.x-p.x,dz=TGT.pos.z-p.z,d=Math.hypot(dx,dz)||1;let f=0,wx=0,wz=0,k=5;n.stT=(n.stT||0)-dt;n.st=n.st||0;
     if(n.blindT>0){n.st=3;n.stT=.4;}
-    if(n.st===1){f=1|4;n.vel.multiplyScalar(Math.exp(-9*dt));if(n.stT<=0){const l=Math.min(9,d+1.2),T=.42;n.st=2;n.stT=T;n.jx=dx/d*l/T;n.jz=dz/d*l/T;n.bit=false;foeSnd('hound',p);}}
-    else if(n.st===2){f=2|4;wx=n.jx;wz=n.jz;k=60;p.y=Math.max(0,1.05*Math.sin(Math.PI*clamp(1-n.stT/.42,0,1)));if(!n.bit&&seen&&d<1.05&&Math.abs(TGT.pos.y-p.y)<1.5){n.bit=true;strike(n.tg,K.dmg*(n.team==='e'?dm().dmg:1.6),dx,dz,p);foeSnd('bite',p);}
+    if(n.st===1){f=1|4;n.vel.multiplyScalar(Math.exp(-9*dt));if(n.stT<=0){const l=Math.min(9,d+1.2),T=.5;n.st=2;n.stT=T;n.jx=dx/d*l/T;n.jz=dz/d*l/T;n.bit=false;foeSnd('hound',p);}}
+    else if(n.st===2){f=2|4;wx=n.jx;wz=n.jz;k=60;p.y=Math.max(0,1.05*Math.sin(Math.PI*clamp(1-n.stT/.5,0,1)));if(!n.bit&&seen&&d<.98&&Math.abs(TGT.pos.y-p.y)<1.5){n.bit=true;strike(n.tg,K.dmg*(n.team==='e'?dm().dmg:1.6),dx,dz,p);foeSnd('bite',p);}
       if(n.stT<=0){n.st=3;n.stT=n.bit?.9:1.25;p.y=0;}}
     else if(n.st===3){f=8;if(n.stT<=0)n.st=0;}
-    else if(seen){const dy=TGT.pos.y-p.y;if(d<6.2&&d>1&&dy<1.7&&n.stT<-.2&&!segBlocked(_se.set(p.x,.6,p.z),_st.set(TGT.pos.x,TGT.pos.y+.7,TGT.pos.z))){n.st=1;n.stT=.46*(n.team==='e'?Math.min(1.2,dm().cd):1);}
+    else if(seen){const dy=TGT.pos.y-p.y;if(d<7&&d>3.3&&dy<1.7&&n.stT<-.2&&!segBlocked(_se.set(p.x,.6,p.z),_st.set(TGT.pos.x,TGT.pos.y+.7,TGT.pos.z))){n.st=1;n.stT=.46*(n.team==='e'?Math.min(1.2,dm().cd):1);}
+      else if(d<=3.4&&dy<1.7){const z=n.dir*.8;wx=(-dx/d-dz/d*z)*K.speed*.7;wz=(-dz/d+dx/d*z)*K.speed*.7;if(n.stT<-1.6){n.st=1;n.stT=.46;}} // too close: springs back to jump again
       else{const v=dy>1.7&&d<7?null:navDir(p.x,p.z,TGT.pos.x,TGT.pos.z,.42);if(v){const z=d>7?Math.sin(time*2.4+n.id*2)*.35:0;wx=(v.x-v.z*z)*K.speed;wz=(v.z+v.x*z)*K.speed;}else{wx=-dz/d*n.dir*3;wz=dx/d*n.dir*3;n.dirT-=dt;if(n.dirT<0){n.dirT=2;n.dir*=-1;}}}}
     const y=p.y;if(n.st===2)p.y=0;walkStep(n,dt,wx,wz,k);p.y=y;
     const ty=n.st===1||n.st===2||Math.hypot(n.vel.x,n.vel.z)<.6?Math.atan2(dx,dz):Math.atan2(n.vel.x,n.vel.z);n.yaw+=angDiff(ty,n.yaw)*Math.min(1,dt*10);n.obj.rotation.y=n.yaw;n.fl=f;houndAnim(n,dt);},

@@ -21,7 +21,7 @@ Object.assign(SND,{
 function foeSnd(k,p){SND[k](Math.hypot(p.x-player.pos.x,p.y-player.pos.y,p.z-player.pos.z),panOf(p.x,p.z));mpEv(['es',k,r2(p.x),r2(p.y),r2(p.z)]);}
 NETA.es=(k,x,y,z)=>{if(SND[k])SND[k](Math.hypot(x-player.pos.x,y-player.pos.y,z-player.pos.z),panOf(x,z));};
 // ---------------------------------------------------------------- circles on the ground: something is about to land here
-const warnGeo=new THREE.RingGeometry(.93,1,40),warnGeo2=new THREE.CircleGeometry(1,32),warnMat=new THREE.MeshBasicMaterial({color:new THREE.Color(5,.55,.2),transparent:true,opacity:.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6,side:THREE.DoubleSide}),warnMat2=warnMat.clone();warnMat2.opacity=.2;
+const warnGeo=new THREE.RingGeometry(.93,1,40),warnGeo2=new THREE.CircleGeometry(1,32),warnMat=new THREE.MeshBasicMaterial({color:new THREE.Color(3,.22,.05),transparent:true,opacity:.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6,side:THREE.DoubleSide}),warnMat2=warnMat.clone();warnMat2.opacity=.2;
 const warns=[];
 function warnRing(x,y,z,r,t){let w=warns.find(q=>q.t<=0);if(!w){w={a:new THREE.Mesh(warnGeo,warnMat),b:new THREE.Mesh(warnGeo2,warnMat2)};for(const m of[w.a,w.b]){m.rotation.x=-Math.PI/2;m.renderOrder=3;scene.add(m);}warns.push(w);}
   w.t=w.T=t;w.r=r;w.a.position.set(x,y+.05,z);w.b.position.set(x,y+.045,z);w.a.scale.setScalar(r);w.b.scale.setScalar(.01);w.a.visible=w.b.visible=true;}

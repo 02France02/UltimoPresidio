@@ -160,13 +160,14 @@ function soldierDeath(n,dt){
   else{o.rotation.x=-1.52*k-bn;o.rotation.y+=dt*(1-k)*4*n.side;}
   const air=n.dk===4?Math.max(0,1.1*Math.sin(Math.min(1,t/.75)*3.14)):0;
   if(air&&n.bd){const c=MAP.lim;o.position.x=clamp(o.position.x+n.bd[0]*dt*4,-c,c);o.position.z=clamp(o.position.z+n.bd[1]*dt*4,-c,c);}
+  if(isGuest()){const q=1-Math.exp(-12*dt);o.position.x+=(n.tx-o.position.x)*q;o.position.z+=(n.tz-o.position.z)*q;}
   // limbs loosen
   const L=k*.9,F=n.dk===2;b.hip.position.y=damp(b.hip.position.y,.98-(F?0:.12)*bk*(1-L),12,dt);b.hip.rotation.y=damp(b.hip.rotation.y,0,6,dt);
   b.thR.rotation.set(-.25*L+sp[0]*.35*L-(1-L)*.5*bk,0,-.18*L);b.thL.rotation.set(-.4*L*Math.abs(sp[1])-(1-L)*.6*bk,0,.22*L);
   b.shR.rotation.x=(F?.2:.55)*L*Math.abs(sp[2])+(1-L)*.9*bk;b.shL.rotation.x=(F?.3:.9)*L*Math.abs(sp[1])+(1-L)*bk;b.ftR.rotation.x=b.ftL.rotation.x=.5*L;
   b.chest.rotation.set((F?-.05:.1)*L,sp[3]*.3*L,sp[2]*.12*L);b.head.rotation.set((F?-.35:.2)*L,sp[0]*.7*L,sp[1]*.3*L);
   const fz=F?.1:-.06;G.position.set(lerp(hx,-.42,L*.12),lerp(hy,.2,L*.12),lerp(hz,fz,L*.12));G.rotation.x*=1-L*.1;G.rotation.y=lerp(G.rotation.y,1.2+sp[1]*.4,L*.1);
-  limbIK(b.uaR,b.faR,.28,.25,lerp(-.1,-.5,L),lerp(.3,.36+sp[0]*.22,L),lerp(.3,fz,L),-.5,-.6,F?.4:-.6);limbIK(b.uaL,b.faL,.28,.25,lerp(.05,.52,L),lerp(.3,.3+sp[1]*.25,L),lerp(.4,fz,L),.5,-.6,F?.4:-.6);
+  limbIK(b.uaR,b.faR,.28,.25,lerp(-.1,-.5,L),lerp(.3,.16+sp[0]*.34,L),lerp(.3,fz,L),-.5,-.6,F?.4:-.6);limbIK(b.uaL,b.faL,.28,.25,lerp(.05,.52,L),lerp(.3,.12+sp[1]*.34,L),lerp(.4,fz,L),.5,-.6,F?.4:-.6);
   o.position.y=n.y0+.13*q+air-(t>5.5?(t-5.5)*.2:0);
   if(t>.7&&!n.thud){n.thud=1;SND.thud(Math.hypot(o.position.x-player.pos.x,o.position.z-player.pos.z));if(!n.K.metal&&n.y0<.3){const f=F?-1:1;addBlood(o.position.x-Math.sin(o.rotation.y)*f,o.position.z-Math.cos(o.rotation.y)*f,rand(.9,1.5));}}
   if(t>7&&!isGuest())removeSoldier(n);

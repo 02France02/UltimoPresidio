@@ -21,7 +21,7 @@ function spawnSoldier(kind='fante',o={}){ // o: {team:'e'|'a', x, z, y (standing
   if(x===undefined)for(let i=0;i<40;i++){const a=Math.random()*6.283;x=clamp(Math.cos(a)*L*1.7,-L,L);z=clamp(Math.sin(a)*L*1.7,-L,L);if(free(x,z,big,big,.4)&&!anyIn(p=>Math.hypot(x-p.x,z-p.z)<30))break;}
   const n=mkUnit(kind,team),K=n.K;
   Object.assign(n,{id:++npcId,hp:K.hp*(1+game.wave*.04)*(team==='e'?dm().hp:1.6)*(o.hpK||1),fireT:rand(1,2.2),burst:0,burstT:0,los:false,losT:rand(.3),dir:Math.random()<.5?-1:1,dirT:rand(2,5),range:rand(K.range[0],K.range[1]),eye:new V3(),lk:new V3(),hold:!!o.hold,goal:o.goal||null,owner:o.owner||0,name:o.name||'',
-    mode:'free',cov:null,covT:0,up:false,upT:0,want:K.range[1],flank:Math.random()<.4?(Math.random()<.5?-1:1)*rand(.8,1.4):0,thk:rand(.4),tg:null,tgT:0,seeT:9,mag:K.mag||30,rlT:0,thrT:0,sup:0,path:null,pi:0,px:x,pz:z,pT:.8,stuck:0,cr:0,pit:0,r:K.r});
+    mode:'free',cov:null,covT:0,up:false,upT:0,want:K.range[1],flank:Math.random()<.4?(Math.random()<.5?-1:1)*rand(.8,1.4):0,thk:rand(.4),openT:0,tg:null,tgT:0,seeT:9,mag:K.mag||30,rlT:0,thrT:0,sup:0,path:null,pi:0,px:x,pz:z,pT:.8,stuck:0,cr:0,pit:0,r:K.r});
   n.maxHp=n.hp;n.obj.position.set(x,o.y||0,z);if(team==='a'||o.name){const nm=o.name||CODEN[n.id%CODEN.length];if(!K.noTag)nameTag(n,nm);if(o.name)mpEv(['nm',n.id,nm]);}
   npcs.push(n);if(K.init)K.init(n,o);return n;
 }
@@ -108,10 +108,14 @@ function think(n,seen,dist){
   if(n.cov&&n.mode==='cov'){
     const c=n.cov,tx=TGT.pos.x-c.x,tz=TGT.pos.z-c.z,d=Math.hypot(tx,tz)||1,good=-(c.nx*tx+c.nz*tz)>d*.3&&d>4&&colliders.includes(c.c);
     n.covT-=.5;if(good&&n.covT>0)return;
-    if(good){let mv=0,al=0;for(const q of npcs)if(q.alive&&q.team===n.team){al++;if(q.mode==='go')mv++;}if(mv>=Math.max(1,al*.4)){n.covT=1;return;} // bounds: some move while the others keep firing
-      n.want=Math.max(K.range[0],n.want-rand(3,7));}
+    if(good){let mv=0,al=0;for(const q of npcs)if(q.alive&&q.team===n.team){al++;if(q.mode==='go')mv++;}if(mv>=Math.max(1,al*.45)&&dist<K.range[1]+8){n.covT=1;return;} // bounds: some move while the others keep firing
+      if(dist<n.want+8)n.want=Math.max(K.range[0],n.want-rand(3,7));}
   }
-  const c=pickCover(n,n.want,ax,az,ar);if(c&&c!==n.cov)goTo(n,c.x,c.z,c);else if(n.mode==='cov'&&n.cov)n.covT=2;else n.mode='free';
+  if(n.mode==='free'&&(n.openT-=.5)>0&&n.sup<=0)return; // pushing in the open for a few seconds
+  const c=pickCover(n,n.want,ax,az,ar),gain=c&&n.cov?Math.hypot(n.cov.x-TGT.pos.x,n.cov.z-TGT.pos.z)-Math.hypot(c.x-TGT.pos.x,c.z-TGT.pos.z):9;
+  if(c&&c!==n.cov&&(gain>1.5||n.flank||n.seeT<6||ar))goTo(n,c.x,c.z,c);
+  else if(n.cov&&n.mode==='cov'&&(ar||dist<n.want+7&&n.seeT<8))n.covT=2; // a good place already
+  else{if(n.cov){n.cov.u=null;n.cov=null;}n.mode='free';n.openT=rand(2.5,5);} // nothing better: move up without cover
 }
 // ---------------------------------------------------------------- walking
 function walkStep(n,dt,wx,wz,k=6){ // desired velocity -> velocity, obstacles, other units
@@ -142,10 +146,10 @@ function soldierAI(n,dt){
   n.sup=Math.max(0,n.sup-dt);n.thk-=dt;if(n.thk<=0){n.thk=.5+Math.random()*.08;think(n,seen,dist);}
   n.dirT-=dt;if(n.dirT<=0){n.dirT=rand(1.5,4);if(Math.random()<.5)n.dir*=-1;}
   let wx=0,wz=0,run=false;const sp=K.speed*(n.goal||n.team==='a'?1.12:1);
-  if(n.mode==='go'){run=!(n.los&&dist<20&&!n.fallback);if(followPath(n,dt,sp*(run?1.35:.85))){n.fallback=false;n.mode=n.cov?'cov':'free';n.covT=rand(3.5,7.5);n.up=false;n.fireT=Math.min(n.fireT,rand(.3,1));}else{wx=n.wx;wz=n.wz;}}
+  if(n.mode==='go'){run=!(n.los&&dist<20&&!n.fallback);if(followPath(n,dt,sp*(run?1.35:.85))){n.fallback=false;n.mode=n.cov?'cov':'free';n.covT=dist>n.want+9?rand(.5,1.8):rand(3.5,7);n.up=false;n.fireT=Math.min(n.fireT,rand(.3,1));}else{wx=n.wx;wz=n.wz;}}
   else if(n.mode==='rush'){const v=dist>K.range[0]||!n.los?navDir(p.x,p.z,TGT.pos.x,TGT.pos.z,.42):null;if(v){const z=n.los&&dist>5?Math.sin(time*3.2+n.id)*.55:0;run=dist>K.sight*.55;wx=(v.x-v.z*z)*sp*(run?1.3:1);wz=(v.z+v.x*z)*sp*(run?1.3:1);}else if(dist<K.range[0]*.6){wx=-dx/dist*sp*.6;wz=-dz/dist*sp*.6;}else{wx=-dz/dist*n.dir*sp*.4;wz=dx/dist*n.dir*sp*.4;}}
   else if(n.mode==='free'&&seen&&!n.hold){
-    const back=dist<K.range[0]*.7,ahead=!n.los||dist>n.range+3;
+    const back=dist<K.range[0]*.7,ahead=!n.los||dist>(K.cov?n.want:n.range)+3;
     if(ahead&&!(n.goal||n.team==='a')){const v=navDir(p.x,p.z,TGT.pos.x,TGT.pos.z,.42);if(v){wx=v.x*sp;wz=v.z*sp;}}
     else if(back){wx=-dx/dist*sp*.75;wz=-dz/dist*sp*.75;}else{wx=-dz/dist*n.dir*sp*.5;wz=dx/dist*n.dir*sp*.5;}
     if(n.goal){const gx=n.goal[0]-p.x,gz=n.goal[1]-p.z,g=Math.hypot(gx,gz);if(g>3){wx=gx/g*sp*.6;wz=gz/g*sp*.6;}}}
@@ -182,7 +186,7 @@ function foeBolt(n,o,dir,speed,dmg,style=0){ // style: 0 normal, 2 heavy
   const b=bolts.find(x=>!x.on);if(!b)return;b.m.position.copy(o);b.v.copy(dir).multiplyScalar(speed);b.on=true;b.t=0;b.team=n.team;b.by=n.owner||0;b.dmg=dmg*(n.team==='e'?(1+Math.min(12,game.wave)*.03)*dm().dmg:1.4);b.src.copy(n.obj.position);boltLook(b,style||(n.team==='a'?1:0));b.m.lookAt(_n.copy(o).add(dir));b.m.visible=true;
 }
 function aimDir(n,o,at,speed,acc,out=_bd){ // direction from o to the target, with lead and error
-  const d=o.distanceTo(at||TGT.chest);if(at)out.copy(at);else out.copy(aimAt(o.x,o.z)).addScaledVector(TGT.vel,d/speed*.5);out.sub(o).normalize();
+  const d=o.distanceTo(at||TGT.chest);if(at)out.copy(at);else out.copy(aimAt(o.x,o.z)).addScaledVector(TGT.vel,d/speed*(n.lead||.5));out.sub(o).normalize();
   const sp=(.012+d*.0009)*acc*(n.team==='e'?dm().acc:1);out.x+=(Math.random()-.5)*2*sp;out.y+=(Math.random()-.5)*2*sp;out.z+=(Math.random()-.5)*2*sp;return out.normalize();
 }
 function shotFx(n,o,snd){n.s.fk=1;fire.add(o.x,o.y,o.z,0,0,0,.07,.6,.15,8,3.5,1,1);if(snd)foeSnd(snd,o);else{SND.npcShot(Math.hypot(o.x-player.pos.x,o.z-player.pos.z),panOf(o.x,o.z));mpEv(['sh',1,r2(o.x),r2(o.y),r2(o.z)]);}}
@@ -201,7 +205,7 @@ function rifleman(n,dt,dist,seen){ // bursts from behind the cover, reload, supp
   if(n.mode==='cov'){
     if(!n.up){if(mayAttack(n)){n.up=n.atk=true;}else n.fireT=.4;}
     else if(n.los&&n.upT>.3)fire();
-    else if(n.upT>.9){if(n.seeT<6&&dist<45&&!smoked(n.eye,n.lk)&&Math.random()<.6){n.blankF=true;fire();}else{n.up=n.atk=false;n.fireT=rand(.8,1.8);n.covT-=1.5;}}
+    else if(n.upT>.9){if(n.seeT<6&&dist<45&&!smoked(n.eye,n.lk)&&Math.random()<.6){n.blankF=true;fire();}else{n.up=n.atk=false;n.fireT=rand(.8,1.8);n.covT-=2;}}
   }else if(n.los){if(mayAttack(n))fire();else n.fireT=.3;}
 }
 function throwAt(n,at){ // hand grenade: lands, waits a moment, explodes

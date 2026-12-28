@@ -14,7 +14,7 @@ UM.onBeforeCompile=sh=>{
     .replace('#include <metalnessmap_fragment>','float metalnessFactor=vS.y;')
     .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vColor.rgb*vS.z*5.5;');
 };
-const SF={cloth:[.95,0,0,0],camo:[.93,0,0,1],plate:[.62,.12,0,.2],hard:[.55,.25,0,0],gun:[.42,.65,0,0],steel:[.34,.9,0,0],armor:[.5,.55,0,0],skin:[.7,0,0,0],rubber:[.88,0,0,0],glass:[.12,.5,0,0],glow:[.5,0,1,0],soft:[.5,0,.28,0]};
+const SF={cloth:[.95,0,0,0],camo:[.93,0,0,1],plate:[.62,.12,0,.2],hard:[.55,.25,0,0],gun:[.42,.65,0,0],steel:[.34,.9,0,0],armor:[.5,.55,0,0],skin:[.7,0,0,0],rubber:[.88,0,0,0],glass:[.12,.5,0,0],glow:[.5,0,1,0],hot:[.5,0,2.4,0],soft:[.5,0,.28,0]};
 // solid with rounded cross section along y. ring: [y, half width, half depth, z offset, x offset]; e: 2 = ellipse, 4+ = squarish
 function loft(rings,n=10,e=2.4){
   const pos=[],idx=[],q=2/e;
