@@ -2,13 +2,13 @@
 // Light map: a picture from above of the light of lamps and signs, read by EVERY standard material (walls, crates, soldiers...). rgb = light, a = open sky (roofs darken).
 // cityLight(lights) bakes it at the end of build(); on the maps that do not call it the map is black and changes nothing.
 const LM_BLACK=(()=>{const t=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);t.needsUpdate=true;return t;})();
-const LMU={uLM:{value:LM_BLACK},uLS:{value:110},uTime:{value:0},uRim:{value:new THREE.Color(0)}}; // uRim: faint moonlit edge on people and loose objects, so they stand out at night
+const LMU={uLM:{value:LM_BLACK},uLS:{value:110},uTime:{value:0},uRim:{value:new THREE.Color(0)}}; // uRim: extra light and a faint moonlit edge on people and loose objects, so they stand out at night
 const LM_V=`\nvec4 lmW=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\nlmW=instanceMatrix*lmW;\n#endif\nvLP=(modelMatrix*lmW).xyz;vLN=inverseTransformDirection(transformedNormal,viewMatrix);`;
 const LM_F=`{vec4 lm=texture2D(uLM,(vLP.xz+vLN.xz*0.6)/uLS+0.5);float ro=1.0-(1.0-lm.a)*smoothstep(3.9,3.4,vLP.y);
   reflectedLight.indirectDiffuse*=ro;reflectedLight.indirectSpecular*=ro;
   reflectedLight.indirectDiffuse+=diffuseColor.rgb*lm.rgb*exp(-max(vLP.y-4.0,0.0)*0.28)*(0.75+0.35*vLN.y);
   #if !defined(USE_COLOR)&&!defined(NORIM)
-  reflectedLight.indirectDiffuse+=uRim*pow(1.0-abs(dot(normal,normalize(vViewPosition))),2.5)*ro;
+  reflectedLight.indirectDiffuse+=diffuseColor.rgb*(lm.rgb*0.8+uRim*2.6)+uRim*pow(max(0.0,1.0-abs(dot(normal,normalize(vViewPosition)))),2.5)*ro;
   #endif
   }\n`;
 function lmShader(sh){
@@ -146,10 +146,10 @@ function wetMat(tx,o){ // wet ground (or water): partly transparent, below it li
       wv+=(rip(vLP.xz*1.7,uTime*0.9)+rip(vLP.xz*2.3+5.0,uTime*1.1))*0.05;float wet=1.0;normal=normalize((viewMatrix*vec4(normalize(vec3(wv.x,1.0,wv.y)),0.0)).xyz);`);
     else f=f.replace('#include <map_fragment>',`float wetN=texture2D(uWet,vLP.xz/41.0+0.13).r*0.66+texture2D(uWet,vLP.xz/11.0+0.37).r*0.34;float opn=smoothstep(0.35,0.9,texture2D(uLM,vLP.xz/uLS+0.5).a);
       float wet=smoothstep(uPud,uPud+0.045,wetN)*opn;\n#include <map_fragment>\ndiffuseColor.rgb*=mix(1.0,0.5,wet);`)
-      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(0.9,roughnessFactor*0.62,opn),0.05,wet);')
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(0.9,roughnessFactor*0.75,opn),0.05,wet);')
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       vec2 wv=vec2(0.0);{float ds=length(vViewPosition);if(ds<22.0)wv=(rip(vLP.xz*2.6,uTime*1.5)+rip(vLP.xz*3.7+4.0,uTime*1.8)+rip(vLP.xz*5.1+8.0,uTime*1.3))*0.16*opn*(1.0-ds/22.0);}
-      normal=normalize(mix(normal,normalize(vNormal),wet*0.96)+(viewMatrix*vec4(wv.x,0.0,wv.y,0.0)).xyz*(0.35+wet));`);
+      normal=normalize(mix(normal,normalize(vNormal),max(wet*0.96,0.65*smoothstep(6.0,40.0,length(vViewPosition))))+(viewMatrix*vec4(wv.x,0.0,wv.y,0.0)).xyz*(0.35+wet));`);
     f=f.replace('#include <opaque_fragment>',`vec3 Vd=normalize(cameraPosition-vLP);float F=pow(1.0-clamp(Vd.y+(wv.x+wv.y)*0.35,0.0,1.0),3.0);
       float stone=${o.water?'1.0':'(1.0-smoothstep(0.35,0.75,roughnessFactor))'};float mir=${o.water?'0.12+0.66*F':'mix(0.075*F*stone*opn,0.16+0.78*F,wet)'};
       float dst=length(cameraPosition-vLP);mir*=exp(-dst*0.006);
