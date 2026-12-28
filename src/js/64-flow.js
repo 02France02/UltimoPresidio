@@ -1,26 +1,27 @@
 /* ================================================================== GAME FLOW + HUD */
 const game={state:'boot',wave:0,score:0,kills:0,queue:[],spawnT:0,between:0,dmgFx:0,dmgDirT:0,dmgAng:0,hitT:0,hitKill:false,best:0,bannerT:0,mode:'coop',map:'deposito',mission:null,ob:obNew(),over:null,myKills:0};
-game.sel={mode:'coop',map:'deposito',mission:null}; // single player choice, set by the menus
+game.sel={mode:'coop',map:'deposito',mission:null}; // single player choice, set by the menus and remembered
+try{const s=JSON.parse(localStorage.getItem('up_sel')||'null');if(s)for(const k of ['mode','map','mission'])if(typeof s[k]==='string')game.sel[k]=s[k];}catch(e){}
 try{game.best=+(localStorage.getItem('up_best')||0);}catch(e){}
 function resetGame(){applyClass();player.maxHp=MOD.hp;game.over=null;game.ob=obNew();game.myKills=0;
   drones.slice().forEach(removeDrone);npcs.slice().forEach(removeSoldier);grenades.forEach(g=>scene.remove(g.m));grenades.length=0;bloods.forEach(m=>{m.visible=false;});bolts.forEach(b=>{b.on=false;b.m.visible=false;});pickups.forEach(p=>scene.remove(p.g));pickups.length=0;timers.length=0;
   barrelSpecs.forEach(sp=>{if(!sp.alive)spawnBarrel(sp);});restoreBreakables(true);restoreBunkers(true);
-  Object.assign(player,{hp:player.maxHp,cloak:0,shield:0,armor:0,adrenT:0,adrK:0,shieldUp:false,rsHp:RS_MAX,rsT:3,rsBroken:false,slideT:0,slideCd:0,cPrev:false,lastHurt:9,invT:0,respawnT:0,yaw:0,pitch:0,alive:true,recP:0,recY:0,shake:0,dip:0,deadT:0,crouchT:0});{const sp=spawnAt(true);player.pos.set(sp[0],0,sp[1]);}player.vel.set(0,0,0);
+  Object.assign(player,{hp:player.maxHp,cloak:0,shield:0,armor:0,adrenT:0,adrK:0,shieldUp:false,rsHp:RS_MAX,rsT:3,rsBroken:false,slideT:0,slideCd:0,cPrev:false,vault:null,roll:0,lastHurt:9,invT:0,respawnT:0,yaw:0,pitch:0,alive:true,recP:0,recY:0,shake:0,dip:0,deadT:0,crouchT:0});{const sp=spawnAt(true);player.pos.set(sp[0],0,sp[1]);}player.vel.set(0,0,0);
   W.forEach(w=>{w.ammo=w.mag;w.reserve=w.res0===Infinity?Infinity:Math.min(w.resMax,Math.round(w.res0*MOD.ammo));w.reloading=false;w.cool=0;w.g.visible=false;});
   {const l=loadout();for(let i=0;i<4;i++)inv[i]=l[i]&&IDX[l[i]]!==undefined?IDX[l[i]]:-1;}curW=inv.find(i=>i>=0);switchTo=-1;switchT=0;W[curW].g.visible=true;hudWeapon();
-  Object.assign(game,{duel:{},supT:10,deaths:0,wave:0,score:0,kills:0,queue:[],between:2.2,dmgFx:0,dmgDirT:0,hitT:0});
+  Object.assign(game,{duel:{},supT:10,deaths:0,wave:0,score:0,kills:0,queue:[],between:2.2,dmgFx:0,dmgDirT:0,hitT:0,medals:[],xpM:0,crM:0,ups:[],end:null,t0:time,lv0:PROF.lvl});
 }
 function show(id,on){$(id).classList.toggle('hidden',!on);}
 function startGame(){if(VR.on)uiClose();
   initAudio();sens=+$('sens').value;applyQuality(VR.on?'vr':$('quality').value);
   // what to play: the room decides online, the menu (game.sel) when alone
-  const o=MP.on?{mode:MP.room.mode,map:MP.room.map,mission:MP.room.mission}:game.sel;
+  const o=MP.on?{mode:MP.room.mode,map:MP.room.map,mission:MP.room.mission}:game.sel;menuLeave();
   game.mode=MODES[o.mode]?o.mode:'coop';game.mission=o.mission||null;{const m=MODES[game.mode];if(m.mapFor)o.map=m.mapFor(game.mission);} // a mission brings its own map
   if(MAP.id!==o.map){restoreBunkers(true);loadMap(o.map);}
   resetGame();if(!isGuest()&&!MODES[game.mode].noCrates)placeMapWeapons();
   game.duration=((MP.on?(MP.room&&MP.room.dur)||0:+$('dur').value)||0)*60;game.timeLeft=game.duration;
   game.foes=MP.on?(MP.room&&MP.room.foes)||'both':$('foes').value;game.diff=MP.on?(MP.room&&MP.room.diff)||'normal':$('diff').value;
-  try{for(const id of ['dur','foes','diff','quality'])localStorage.setItem('up_'+id,$(id).value);}catch(_){}
+  try{for(const id of ['dur','foes','diff','quality'])localStorage.setItem('up_'+id,$(id).value);if(!MP.on)localStorage.setItem('up_sel',JSON.stringify(game.sel));}catch(_){}
   if(!isGuest())MODES[game.mode].start();
   show('menu',false);show('dead',false);show('pause',false);show('hud',true);vm.visible=true;game.state='playing';lock();
   if(TOUCH)try{const de=document.documentElement,r=de.requestFullscreen&&de.requestFullscreen({navigationUI:'hide'});if(r)r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});}catch(e){}
@@ -39,16 +40,16 @@ const fsLabel=()=>{for(const id of ['fsbtn','fsbtn2'])$(id).textContent=fsActive
 document.addEventListener('fullscreenchange',fsLabel);document.addEventListener('webkitfullscreenchange',fsLabel);
 $('fsbtn').onclick=$('fsbtn2').onclick=toggleFullscreen;
 function pauseGame(){if(VR.on&&!VR.pausing)return; // blur/visibility events fire when a VR session starts
-  if(game.state!=='playing'&&game.state!=='down')return;game.prev=game.state;game.state='paused';show('pause',true);show('addplayer',MP.on);mouse.l=mouse.r=false;for(const k in keys)keys[k]=false;}
+  if(game.state!=='playing'&&game.state!=='down')return;game.prev=game.state;game.state='paused';pauseInfo();show('pause',true);show('addplayer',MP.on);mouse.l=mouse.r=false;for(const k in keys)keys[k]=false;}
 function resumeGame(){if(game.state!=='paused')return;game.state=game.prev||'playing';show('pause',false);if(AC)AC.resume();}
 function die(){ // you drop, the world goes on, and you are back 2 seconds later
-  player.alive=false;game.state='down';mouse.l=mouse.r=false;vm.visible=false;player.deadT=0;player.respawnT=2;
+  profDeath();player.alive=false;player.vault=null;game.state='down';mouse.l=mouse.r=false;vm.visible=false;player.deadT=0;player.respawnT=2;
   if(game.score>game.best){game.best=game.score;try{localStorage.setItem('up_best',game.best);}catch(e){}}
   game.deaths=(game.deaths||0)+1;banner('SEI CADUTO','Rientri tra 2 secondi',2);
   if(isGuest())mpToHost(['dn']);else{const m=MODES[game.mode];if(m.onDeath)m.onDeath(me());}
   if(duel()){const k=player.lastAtk&&time-player.lastAtk.t<4?player.lastAtk.id:0;player.lastAtk=null;if(isGuest())mpToHost(['kl',k,MP.id]);else duelKill(k,MP.id);}
 }
-$('start').onclick=()=>startGame();$('retry').onclick=()=>{if(MP.on)location.reload();else startGame();};
+$('start').onclick=()=>startGame();$('retry').onclick=()=>startGame();
 $('resume').onclick=()=>{if(NOLOCK)resumeGame();else lock();};
 document.addEventListener('pointerlockchange',()=>{if(NOLOCK)return;if(document.pointerLockElement===canvas)resumeGame();else pauseGame();});
 addEventListener('blur',()=>{if(!NOLOCK)pauseGame();});
@@ -63,37 +64,24 @@ function renderKeys(){
       b.onclick=()=>{capture={a,i};renderKeys();};r.append(b);}
     box.append(r);}
 }
+// The guide is written from the registries: whatever a file adds (weapon, enemy, mode, class) shows up here
+const TIPS={fante:'Fuciliere: cerca la distanza media',assalto:'Pompa in mano, ti carica: fermalo da lontano',cecchino:'Il laser rosso avvisa: spostati prima del colpo',granatiere:'Lancia granate: non restare fermo dietro un riparo',scudato:'Scudo davanti: aggiralo o usa esplosivi',
+  corazzato:'Minigun e piastre: mira alla testa quando ricarica',segugio:'Robot veloce, attacca da vicino',torretta:'Fissa: colpiscila di lato o con esplosivi',titano:'Boss a terra: colpisci i punti che brillano',
+  scout:'Leggero e veloce',heavy:'Cannoniera corazzata, raffiche lunghe',seeker:'Si lancia su di te ed esplode: abbattilo prima',bomber:'Sgancia bombe dall’alto: esci dalla sua rotta',falcone:'Boss in volo: usa i ripari e colpiscilo quando vira'};
 function renderHelp(){
-  const n=a=>KB[a].filter(Boolean).map(keyName).join(' / ')||'—',box=$('keyhelp');box.textContent='';
-  const row=(b,s)=>{const x=document.createElement('b');x.textContent=b;const y=document.createElement('span');y.textContent=s;box.append(x,y);};
-  if(TOUCH){
-    row('Joystick','Trascina a sinistra · spingi al massimo per correre');
-    row('Schermo','Trascina a destra per guardare · puoi guardare anche tenendo premuto Fuoco o Mira e trascinando lo stesso dito');
-    row('Tasti','Fuoco · Mira o scudo · Salto · Giù · Ricarica · Prendi · slot 1-4');
-    row('Scivolata','Corri col joystick e tocca Giù');
-    row('Prendi / scambia',"Con gli slot pieni il tasto Prendi compare vicino a un'arma a terra e sostituisce quella che hai in mano");
-  }else{
-    row(['forward','left','back','right'].map(n).join('  '),'Movimento');
-    row('Mouse','Mira · clic sinistro: fuoco / lancio / coltellata · clic destro: mira di precisione / alza lo scudo');
-    row(n('sprint')+' · '+n('jump')+' · '+n('crouch'),'Corsa · salto · accovacciati');
-    row('Scivolata',n('sprint')+' poi '+n('crouch')+' mentre corri');
-    row(n('reload'),'Ricarica');
-    row(['w1','w2','w3','w4'].map(n).join('  '),'Cambio slot (anche rotellina)');
-    row('Prendi / scambia',n('take')+": con gli slot pieni sostituisce l'arma che hai in mano con quella a terra (la tua resta lì)");
-    row('Esc','Pausa');
-  }
-  row('1v1','Modalità duello (si sceglie alla creazione della partita online): niente droni né soldati, vince chi fa più eliminazioni allo scadere del tempo · rientri dopo 2 s lontano dall\'avversario che non vedi sul radar');
-  row('Impostazioni','Dal menu o dalla pausa: sensibilità (anche in mira), campo visivo, volume, inverti asse verticale, mirino, FPS e qualità grafica; si applicano subito e restano salvate');
-  row('Nemici e difficoltà','Da Impostazioni (da soli) o alla creazione della partita online: solo droni, solo soldati o entrambi; difficoltà facile, normale o difficile');
-  row('Durata','La partita ha un tempo scelto alla creazione (5-30 minuti o illimitata): allo scadere finisce per tutti e vedi il riepilogo');
-  row('Salute','Si rigenera piano piano dopo 2 secondi senza essere colpito · se cadi rientri dopo 2 secondi con 2 secondi di protezione');
-  row('Bonus a terra','Medikit · Scudo · Adrenalina · Armatura (più protezione e scudo)');
-  row('Equipaggiamento','Fino a 4 armi: fucile, pistola e coltello + una trovata (pompa, scudo o granate nei bunker o lasciate dai nemici)');
-  row('Bunker','Ti ripari dentro · le esplosioni interne staccano i muri e alla 3ª crolla');
-  row('Scudo balistico',(TOUCH?'Pulsante Mira/Scudo':'Clic destro')+': copre quasi tutto il corpo davanti (piedi scoperti) · altrimenti sta sulla schiena · barra grigia = integrità, si rigenera dopo 3 s senza colpi');
-  row('VR (Meta Quest)','Apri il gioco nel browser del Quest e premi Entra in VR: il menu è nel visore · stick sinistro: muovi (a fondo = corsa) · stick destro: gira a scatti, su/giù cambia slot · grilletto destro: fuoco · grip: mira o scudo · A salta · B ricarica · X arma successiva · grilletto sinistro: prendi/scambia · Y pausa · ti abbassi davvero con il corpo');
-  updateSlotLabels();
+  const n=a=>KB[a].filter(Boolean).map(keyName).join(' / ')||'—',box=$('keyhelp');let h='';
+  const sec=(t,rows)=>{h+='<section><h4>'+t+'</h4><dl>'+rows.map(([a,b])=>'<div><dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd></div>').join('')+'</dl></section>';};
+  sec('Comandi',TOUCH?[['Muoviti','Trascina a sinistra; spingi in alto fino in fondo per correre'],['Guarda','Trascina a destra, anche mentre tieni premuto Fuoco o Mira'],['Pulsanti','Fuoco, Mira o scudo, Salto, Giù, Ricarica, Abilità, Granata, Prendi, armi 1-4'],['Scivolata','Tocca Giù mentre corri'],['Scavalca','Tocca Salto andando contro un ostacolo basso'],['Posizione dei tasti','Comandi, poi Layout pulsanti']]
+   :[['Movimento',['forward','left','back','right'].map(n).join(' ')],['Corsa',n('sprint')],['Salto e scavalcamento',n('jump')+' (contro un ostacolo basso lo scavalchi)'],['Accovacciati e scivolata',n('crouch')+' (scivoli se stai correndo)'],['Fuoco e mira','Clic sinistro e clic destro (con lo scudo: lo alzi)'],['Ricarica',n('reload')],['Abilità della classe',n('skill')],['Granata rapida',n('gren')],['Armi',['w1','w2','w3','w4'].map(n).join(' ')+' o rotellina'],['Prendi o scambia arma',n('take')],['Pausa','Esc']]);
+  sec('Modalità',Object.values(MODES).map(m=>[m.name,m.desc]));
+  sec('Classi',Object.values(CLASSES).map(c=>[c.name+(c.lv>1?' (liv. '+c.lv+')':''),SKILLS[c.skill].name+': '+SKILLS[c.skill].desc]));
+  sec('Nemici',[...Object.entries(ET),...Object.entries(DT)].map(([k,K])=>[K.label,K.desc||TIPS[k]||'']));
+  sec('Sul campo',[['Salute','Torna da sola dopo 2 secondi senza colpi. Se cadi rientri dopo 2 secondi'],['Bonus a terra','Medikit, scudo, munizioni, adrenalina, armatura'],['Bunker','Riparo e rifornimenti; dopo tre esplosioni crolla'],['Scudo balistico','Alzato copre davanti, abbassato protegge la schiena; si rigenera'],['Barili rossi','Esplodono: usali contro i gruppi']]);
+  sec('Progressi',[['Esperienza','Eliminazioni, medaglie, obiettivi e vittorie fanno salire giocatore e classe'],['Crediti','Si guadagnano giocando e comprano armi, accessori e potenziamenti. Niente soldi veri'],['Duello 1v1','I potenziamenti non valgono: conta la mano'],['Salvataggio','I progressi restano in questo browser']]);
+  sec('Visore (Meta Quest)',[['Stick sinistro','Muoviti; in fondo corri'],['Stick destro','Giri a scatti; su e giù cambia arma'],['Grilletto destro e grip','Fuoco; mira o scudo'],['A, B, X, Y','Salta, ricarica, arma successiva, pausa'],['Grilletto sinistro','Prendi o scambia arma'],['Accovacciarti','Abbassati davvero']]);
+  box.innerHTML=h;updateSlotLabels();
 }
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 $('openkeys').onclick=$('openkeys2').onclick=()=>{capture=null;renderKeys();show('legm',false);show('keysm',true);};
 $('legbtn').onclick=$('legbtn2').onclick=()=>{show('keysm',false);show('legm',true);};$('legclose').onclick=()=>show('legm',false);
 const SET={ads:.55,fov:75,vol:.85,invy:false,xhair:true,fps:false,snap:30,vig:true,hapt:true,turn:false,tspd:90,lefty:false,seat:false,vrH:0};

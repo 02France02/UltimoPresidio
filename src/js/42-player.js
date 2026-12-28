@@ -29,15 +29,18 @@ function shieldHit(dmg){const P=player;P.rsHp=Math.max(0,P.rsHp-dmg);P.rsT=0;if(
 // the target of the enemy AI: the nearest living player (always the local one in single player)
 const TGT={pos:player.pos,chest:chest,vel:player.vel,yaw:0,shieldUp:false,rsBroken:false,hasShield:false,unit:null}; // unit: the drone / soldier aimed at, null for a player
 const NOWHERE={pos:new V3(0,-99,0),chest:new V3(0,-98,0),vel:new V3()};
-// nearest target for a unit at (x,z): enemies ('e') look for players and allied bots, allies ('a') for enemies. False if there is nobody
+const lastSeen=new V3(),lastChest=new V3();
+// nearest target for a unit at (x,z): enemies ('e') look for players and allied bots, allies ('a') for enemies. False if there is nobody in sight
 function pickTarget(x,z,team='e'){
-  let r=null,u=null,bd=1e9;
+  let r=null,u=null,bd=1e9,hid=false;
   if(team==='e'){
-    if(player.alive||!MP.on){bd=Math.hypot(player.pos.x-x,player.pos.z-z);if(player.cloak)bd+=60;}
-    if(MP.on)for(const q of MP.remotes.values())if(q.alive){const d=Math.hypot(q.pos.x-x,q.pos.z-z);if(d<bd){bd=d;r=q;}}
+    // cloaked players are seen only from very close: everybody else is preferred, and if nobody else is left the unit looks where it last saw one
+    if(player.alive||!MP.on){bd=Math.hypot(player.pos.x-x,player.pos.z-z);hid=!!player.cloak&&bd>4;if(hid)bd+=60;else lastSeen.copy(player.pos);}
+    if(MP.on)for(const q of MP.remotes.values())if(q.alive){let d=Math.hypot(q.pos.x-x,q.pos.z-z);const h=time<q.cloakU&&d>4;if(h)d+=60;else lastSeen.copy(q.pos);if(d<bd){bd=d;r=q;hid=h;}}
   }else for(const d of drones)if(d.alive){const p=d.obj.position,q=Math.hypot(p.x-x,p.z-z)+6;if(q<bd){bd=q;u=d;}}
-  for(const n of npcs)if(n.alive&&n.team!==team){const p=n.obj.position,q=Math.hypot(p.x-x,p.z-z);if(q<bd){bd=q;u=n;r=null;}}
+  for(const n of npcs)if(n.alive&&n.team!==team){const p=n.obj.position,q=Math.hypot(p.x-x,p.z-z);if(q<bd){bd=q;u=n;r=null;hid=false;}}
   TGT.unit=u;TGT.shieldUp=TGT.rsBroken=TGT.hasShield=false;
+  if(hid){TGT.pos=lastSeen;TGT.chest=lastChest.set(lastSeen.x,lastSeen.y+1.3,lastSeen.z);TGT.vel=NOWHERE.vel;return false;}
   if(u){TGT.pos=u.obj.position;TGT.vel=u.vel;TGT.yaw=u.yaw;TGT.chest=u.chest||(u.chest=new V3());const p=TGT.pos;TGT.chest.set(p.x,p.y+(u.D?0:1.2),p.z);}
   else if(r){TGT.pos=r.pos;TGT.chest=r.chest;TGT.vel=r.vel;TGT.yaw=r.yaw;TGT.shieldUp=r.shieldUp;TGT.rsBroken=r.rsBroken;TGT.hasShield=r.hasShield;}
   else if(team==='e'){TGT.pos=player.pos;TGT.chest=chest;TGT.vel=player.vel;TGT.yaw=player.yaw;TGT.shieldUp=player.shieldUp;TGT.rsBroken=player.rsBroken;TGT.hasShield=hasShield();}
@@ -62,20 +65,40 @@ function movePlayer(dt){
   for(const c of colliders){if(pos.x>c.min.x-rr&&pos.x<c.max.x+rr&&pos.z>c.min.z-rr&&pos.z<c.max.z+rr&&oldY>=c.max.y-.33&&c.max.y>ground)ground=c.max.y;}
   if(pos.y<=ground){if(P.vel.y<-6){P.dip=Math.min(.25,-P.vel.y*.02);SND.land();}pos.y=ground;P.vel.y=0;P.onGround=true;}else P.onGround=false;
 }
+// Vault: jump while moving against something low (0.45-1.35 m). Over it if there is room behind, otherwise on top of it
+function tryVault(vx,vz){
+  const P=player,p=P.pos,l=Math.hypot(vx,vz);if(l<1)return false;const dx=vx/l,dz=vz/l;let top=0;
+  for(const c of colliders){const h=c.max.y-p.y;if(h<.45||h>1.35||c.min.y>p.y+.5)continue;
+    for(const k of [.55,.85])if(p.x+dx*k>c.min.x-.1&&p.x+dx*k<c.max.x+.1&&p.z+dz*k>c.min.z-.1&&p.z+dz*k<c.max.z+.1)top=Math.max(top,c.max.y);}
+  if(!top)return false;
+  let to=null;
+  for(let d=.9;d<=2.4;d+=.15){const x=p.x+dx*d,z=p.z+dz*d;if(!roomAt(x,z,top))break; // something higher in the way
+    if(roomAt(x,z,p.y)){to=[x,p.y,z];break;}}
+  if(!to){const x=p.x+dx*1.15,z=p.z+dz*1.15;if(!roomAt(x,z,top)||groundAt(x,z,top+.1)<top-.05)return false;to=[x,top,z];}
+  if(Math.abs(to[0])>MAP.b-.5||Math.abs(to[2])>MAP.b-.5)return false;
+  P.vault={t:0,x:p.x,y:p.y,z:p.z,to,h:top+.12,dx,dz};P.slideT=0;SND.land();return true;
+}
+function vaultStep(dt){
+  const P=player,v=P.vault,k=Math.min(1,v.t+=dt/.46),e=smooth(0,1,k),up=smooth(0,.5,k),dn=smooth(.55,1,k);
+  P.pos.set(lerp(v.x,v.to[0],e),k<.5?lerp(v.y,v.h,up):lerp(v.h,v.to[1],dn),lerp(v.z,v.to[2],e));
+  P.vel.set(v.dx*4.6,0,v.dz*4.6);P.dip=Math.max(P.dip,.1*Math.sin(k*Math.PI));P.onGround=false;
+  if(k>=1){P.vault=null;P.onGround=true;SND.step();}
+}
 function updatePlayer(dt){
-  const P=player;
+  const P=player;skillTick(dt);
   if(VR.on)vrInput(dt);
   const f=clamp((down('forward')?1:0)-(down('back')?1:0)+tj.y,-1,1),s=clamp((down('right')?1:0)-(down('left')?1:0)+tj.x,-1,1);
   const cNow=down('crouch')||tj.crouch;
   P.slideCd=Math.max(0,P.slideCd-dt);
   if(cNow&&!P.cPrev&&P.sprinting&&P.onGround&&P.slideT<=0&&P.slideCd<=0){ // slide: crouch while sprinting
-    const l=Math.hypot(P.vel.x,P.vel.z)||1;P.sdx=P.vel.x/l;P.sdz=P.vel.z/l;P.slideT=.9;P.slideCd=1.4;SND.land();
+    const l=Math.hypot(P.vel.x,P.vel.z)||1;P.sdx=P.vel.x/l;P.sdz=P.vel.z/l;P.slideT=.9;P.slideCd=1.3;SND.land();
+    for(let i=0;i<5;i++)smoke.add(P.pos.x,P.pos.y+.1,P.pos.z,P.vel.x*.25+rand(-.6,.6),rand(.2,.7),P.vel.z*.25+rand(-.6,.6),rand(.5,.9),.2,.9,.5,.47,.43,.3,0,2);
     if(tj.crouch){tj.crouch=false;const b=document.getElementById('tb_crouch');if(b)b.classList.remove('on');}}
   P.cPrev=cNow;
   const sliding=P.slideT>0;if(sliding)P.slideT=Math.max(0,P.slideT-dt);
   const crouch=cNow||sliding;P.crouchT=damp(P.crouchT,crouch?1:0,12,dt);
   const isSh=!!W[curW].shield,wantAds=mouse.r&&switchTo<0&&(isSh||!W[curW].reloading); // in VR the grip aims (or raises the shield)
-  const sprinting=(down('sprint')||tj.sprint)&&f>0&&!wantAds&&!crouch&&!mouse.l&&P.onGround;
+  const sprinting=(down('sprint')||tj.sprint)&&f>0&&!wantAds&&!crouch&&!mouse.l&&(P.onGround||(P.sprinting&&!P.vault));
   P.sprinting=sprinting;P.wantAds=wantAds;P.shieldUp=isSh&&wantAds;
   P.rsT+=dt;if(P.rsT>=3&&P.rsHp<RS_MAX)P.rsHp=Math.min(RS_MAX,P.rsHp+RS_REGEN*dt); // regenerates after 3 s without being hit
   if(P.rsBroken&&P.rsHp>=RS_MAX*.25)P.rsBroken=false;
@@ -85,18 +108,19 @@ function updatePlayer(dt){
   const speed=(crouch?2.3:sprinting?7.0:wantAds?(P.shieldUp?2.3:2.8):4.5)*(1+.3*P.adrK)*MOD.speed*(W[curW].spd||1);
   const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
   let wx=-sy*f+cy*s,wz=-cy*f-sy*s;const wl=Math.hypot(wx,wz);if(wl>0){const m=speed*Math.min(1,wl)/wl;wx*=m;wz*=m;}
-  if(sliding){const q=P.slideT/.9,sp=2.5+8*q*q;wx=P.sdx*sp;wz=P.sdz*sp;}
+  if(sliding){const q=P.slideT/.9,sp=2.5+8*q*q;wx=P.sdx*sp+wx*.25;wz=P.sdz*sp+wz*.25;}
   const k=P.onGround?(sliding?4:11):2;P.vel.x=damp(P.vel.x,wx,k,dt);P.vel.z=damp(P.vel.z,wz,k,dt);if(sliding){P.vel.x=wx;P.vel.z=wz;}
-  if((down('jump')||tj.jump)&&P.onGround&&(!crouch||sliding)){P.vel.y=5.9;P.onGround=false;P.slideT=0;}
-  movePlayer(dt);
+  if((down('jump')||tj.jump)&&P.onGround&&(!crouch||sliding)&&!P.vault){const jp=!P.jPrev;if(!(jp&&tryVault(wx,wz))){P.vel.y=5.9;P.onGround=false;P.slideT=0;}}
+  P.jPrev=down('jump')||tj.jump;
+  if(P.vault)vaultStep(dt);else movePlayer(dt);
   const hs=Math.hypot(P.vel.x,P.vel.z);
   if(P.onGround&&hs>.5){P.bobT+=dt*hs*1.9;P.stepT-=dt*hs;if(P.stepT<=0){P.stepT=2.3;SND.step();}}
-  P.recP=damp(P.recP,0,7,dt);P.recY=damp(P.recY,0,7,dt);P.shake=damp(P.shake,0,5,dt);P.dip=damp(P.dip,0,9,dt);
+  P.recP=damp(P.recP,0,7,dt);P.recY=damp(P.recY,0,7,dt);P.shake=damp(P.shake,0,5,dt);P.dip=damp(P.dip,0,9,dt);P.roll=damp(P.roll||0,(P.slideT>0?.05:0)+(P.vault?-.05:0)-s*.012*(1-adsT),9,dt);
   if(VR.on){vrCamera(P,dt);return;}
   const eye=lerp(1.66,1.05,P.crouchT)-P.dip+Math.abs(Math.sin(P.bobT))*.035*Math.min(1,hs/4.5)*(P.onGround?1:0);
   camera.position.set(P.pos.x,P.pos.y+eye,P.pos.z);
   const sh=P.shake;
-  camera.rotation.set(P.pitch+P.recP+(Math.random()-.5)*sh*.05,P.yaw+P.recY+(Math.random()-.5)*sh*.05,(Math.random()-.5)*sh*.04);
+  camera.rotation.set(P.pitch+P.recP+(Math.random()-.5)*sh*.05,P.yaw+P.recY+(Math.random()-.5)*sh*.05,(Math.random()-.5)*sh*.04+P.roll);
   chest.set(P.pos.x,P.pos.y+eye-.35,P.pos.z);
   const tf=W[curW].adsFov,fov=lerp(SET.fov,tf,adsT)+sprintT*5+P.adrK*4+(P.slideT>0?5:0);if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix();}
   camera.updateMatrixWorld(true);
