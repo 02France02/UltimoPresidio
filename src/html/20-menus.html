@@ -1,0 +1,42 @@
+<div id="menu" class="ov hidden">
+  <div class="mwrap">
+    <div class="mbrand">
+      <h3>Sparatutto in prima persona</h3>
+      <h1>ULTIMO<br>PRESIDIO</h1>
+      <div class="mbar"></div>
+      <p>Droni da combattimento fuori controllo hanno invaso il deposito. Sei l'ultimo operatore rimasto: resisti, ondata dopo ondata.</p>
+      <span id="best"></span>
+    </div>
+    <div class="mnav">
+      <button class="btn prim" id="start">Inizia missione</button>
+      <div class="mgrid">
+        <button class="btn nav" id="mpbtn">Multiplayer</button>
+        <button class="btn nav" id="setbtn">Impostazioni</button>
+        <button class="btn nav" id="openkeys">Comandi</button>
+        <button class="btn nav" id="legbtn">Leggenda</button>
+        <button class="btn nav hidden" id="vrbtn">Entra in VR</button>
+        <button class="btn nav tonly" id="fsbtn">Schermo intero</button>
+      </div>
+      <p id="thint" class="hidden" style="font-size:12px;margin:0">Sinistra: joystick (al massimo = corsa) · Destra: trascina per guardare · tasti a destra</p>
+    </div>
+  </div>
+  <div class="mfoot"><span>ULTIMO PRESIDIO</span><span>v0.16</span></div>
+</div>
+
+<div id="pause" class="ov hidden"><h3>In pausa</h3><h1 style="font-size:48px">PAUSA</h1><button class="btn" id="resume">Riprendi</button><button class="btn sm tonly" id="fsbtn2" style="margin-top:12px">Schermo intero</button><button class="btn sm hidden" id="addplayer" style="margin-top:12px">Aggiungi giocatore</button>
+  <div class="secs"><button class="btn sec" id="setbtn2">Impostazioni</button><button class="btn sec" id="openkeys2">Comandi</button><button class="btn sec" id="legbtn2">Leggenda</button><button class="btn sec hidden" id="vrbtn2">Entra in VR</button></div>
+  <button class="btn dng" id="quitbtn">Abbandona partita</button></div>
+<div id="dead" class="ov hidden"><h3 id="deadh3">Fine della partita</h3><h1 id="deadh1" style="font-size:56px">PARTITA TERMINATA</h1><p id="deadtxt"></p><button class="btn" id="retry">Riprova</button></div>
+<div id="mpm" class="ov hidden" style="overflow-y:auto"><h3>Cooperativo online</h3><h1 style="font-size:44px">LOBBY</h1>
+  <div id="mp1"><input class="inp" id="mpname" maxlength="16" placeholder="Il tuo nome" autocomplete="off"><br>
+    <div style="margin-top:12px;font-size:13px"><label>Modalità <select id="mpmode"><option value="coop">Cooperativo (droni e soldati)</option><option value="duel">1v1 (duello, senza NPC e droni)</option></select></label></div>
+    <div style="margin-top:8px;font-size:13px"><label>Nemici <select id="mpfoes"><option value="both">Droni e soldati</option><option value="drones">Solo droni</option><option value="soldiers">Solo soldati</option></select></label></div>
+    <div style="margin-top:8px;font-size:13px"><label>Difficoltà <select id="mpdiff"><option value="easy">Facile</option><option value="normal" selected>Normale</option><option value="hard">Difficile</option></select></label></div>
+    <div style="margin-top:8px;font-size:13px"><label>Durata partita <select id="mpdur"><option value="5">5 min</option><option value="10" selected>10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="0">Illimitata</option></select></label></div>
+    <button class="btn sm" id="mpcreate" style="margin-top:12px">Crea partita</button>
+    <div style="margin-top:18px"><input class="inp" id="mpcode" maxlength="4" placeholder="CODICE" autocomplete="off" style="text-transform:uppercase"> <button class="btn sm" id="mpjoin">Unisciti</button></div></div>
+  <div id="mp2" class="hidden"><div id="mpcodebig"></div><div id="mpdurtxt" style="font-size:13px"></div><p style="margin:2px 0 10px">Condividi questo codice con gli altri giocatori</p><div id="mplist"></div>
+    <button class="btn sm" id="mpstart" style="margin-top:14px">Avvia partita</button><p id="mpwait" class="hidden">In attesa che il leader avvii…</p>
+    <button class="btn sm" id="mpcopy" style="margin-top:8px">Copia link invito</button></div>
+  <p id="mpmsg" style="min-height:18px;color:#ffb0a0"></p>
+  <button class="btn sm" id="mpleave" style="margin-top:6px">Indietro</button></div>

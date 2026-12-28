@@ -1,0 +1,24 @@
+  /* touch controls */
+  body.touch{touch-action:none}
+  #touch{position:fixed;inset:0;z-index:5;touch-action:none;-webkit-touch-callout:none}
+  #tzone{position:absolute;inset:0}
+  .tb{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.45);color:#fff;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;user-select:none;-webkit-user-select:none;touch-action:none;text-shadow:0 1px 3px #000}
+  .tb.on{background:rgba(255,184,102,.45);border-color:#ffb866}
+  #tb_fire{right:24px;bottom:24px;width:92px;height:92px;font-size:14px;background:rgba(255,80,60,.25);border-color:rgba(255,120,100,.7)}
+  #tb_aim{right:132px;bottom:56px;width:68px;height:68px}
+  #tb_jump{right:30px;bottom:128px;width:56px;height:56px}
+  #tb_crouch{right:132px;bottom:132px;width:52px;height:52px}
+  #tb_reload{right:208px;bottom:70px;width:52px;height:52px}
+  #tb_take{right:208px;bottom:134px;width:60px;height:60px;background:rgba(255,184,102,.25);border-color:#ffb866}
+  #tb_pause{top:14px;right:14px;width:40px;height:40px;font-size:15px}
+  #wbs{position:absolute;top:62px;right:14px;display:flex;gap:6px}
+  .wb{position:static;width:44px;height:44px;border-radius:8px;font-size:15px}
+  #jbase{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.3);display:none;pointer-events:none}
+  #jknob{position:absolute;left:32px;top:32px;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.35)}
+  body.touch #br{top:112px;bottom:auto;right:14px}
+  body.touch #ammo{font-size:32px}
+  body.touch #feed{top:10px;right:70px}
+  body.touch .donly{display:none}
+  #rot{display:none;position:fixed;inset:0;z-index:50;background:#000;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:18px;letter-spacing:.1em;text-transform:uppercase}
+  @media (orientation:portrait){body.touch #rot{display:flex}}
+  @media (max-height:560px){.ov h1{font-size:40px}.ov h3{display:none}.ov p{font-size:12px;margin:6px 0}.opts{margin-top:10px}.btn{margin-top:10px}}

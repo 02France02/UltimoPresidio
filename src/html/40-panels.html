@@ -1,0 +1,33 @@
+<div id="invm" class="ov hidden" style="background:rgba(0,0,0,.92)"><h3>Aggiungi giocatore</h3><h1 style="font-size:36px">INVITA</h1>
+  <div id="invcode"></div><p style="margin:2px 0">Chi vuole entrare apre il link, scrive il nome e preme <b>Unisciti</b>; oppure inserisce il codice da Multiplayer.</p>
+  <div id="invlink"></div><div id="invcount" style="font-size:13px;margin-bottom:6px"></div>
+  <div style="display:flex;gap:12px"><button class="btn sm" id="invcopy">Copia link</button><button class="btn sm hidden" id="invshare">Condividi</button><button class="btn sm" id="invclose">Chiudi</button></div>
+  <p id="invmsg" style="min-height:18px;color:#9fe0a0"></p></div>
+<div id="quitm" class="ov hidden" style="background:rgba(0,0,0,.92)"><h3>Conferma</h3><h1 style="font-size:36px">ABBANDONARE?</h1><p id="quittxt"></p>
+  <div style="display:flex;gap:14px"><button class="btn dng" id="quityes">Sì, abbandona</button><button class="btn sm" id="quitno" style="margin-top:14px">Continua a giocare</button></div></div>
+<div id="setm" class="ov hidden" style="background:rgba(0,0,0,.92)"><h3>Gioco</h3><h1 style="font-size:40px">IMPOSTAZIONI</h1>
+  <div class="sgrid">
+    <div id="setmatch" class="sgrid" style="margin:0;min-width:0">
+      <label>Nemici<select id="foes"><option value="both">Droni e soldati</option><option value="drones">Solo droni</option><option value="soldiers">Solo soldati</option></select></label>
+      <label>Difficoltà<select id="diff"><option value="easy">Facile</option><option value="normal" selected>Normale</option><option value="hard">Difficile</option></select></label>
+      <label>Durata partita<select id="dur"><option value="5">5 min</option><option value="10" selected>10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="0">Illimitata</option></select></label>
+      <p style="font-size:12px;margin:0;opacity:.7">Valgono per le partite da soli; online le sceglie chi crea la stanza.</p>
+    </div>
+    <label>Qualità grafica<select id="quality"><option value="alta">Alta</option><option value="media">Media</option><option value="bassa">Bassa</option></select></label>
+    <label>Sensibilità<input id="sens" type="range" min="0.4" max="2.5" step="0.05" value="1"></label>
+    <label>Sensibilità in mira<input id="adssens" type="range" min="0.3" max="1" step="0.05" value="0.55"></label>
+    <label>Campo visivo<input id="fovs" type="range" min="60" max="100" step="1" value="75"></label>
+    <label>Volume<input id="vol" type="range" min="0" max="1" step="0.05" value="0.85"></label>
+    <label>Inverti asse verticale<input id="invy" type="checkbox"></label>
+    <label>Mostra mirino<input id="xhair" type="checkbox" checked></label>
+    <label>Mostra FPS<input id="showfps" type="checkbox"></label>
+  </div>
+  <button class="btn sm" id="setclose">Chiudi</button></div>
+<div id="legm" class="ov hidden" style="background:rgba(0,0,0,.92)"><h3>Guida</h3><h1 style="font-size:40px">LEGGENDA</h1><div class="keys" id="keyhelp"></div>
+  <div style="margin-top:14px"><button class="btn sm" id="legclose">Chiudi</button></div></div>
+<div id="keysm" class="ov hidden" style="background:rgba(0,0,0,.92)"><h3>Impostazioni</h3><h1 style="font-size:40px">COMANDI</h1><div id="kbody"></div>
+  <p class="tonly" style="max-width:420px">Sul telefono i comandi sono i pulsanti a schermo: trascinali dove vuoi.</p><button class="btn sm tonly" id="tlbtn" style="margin-top:12px">Layout pulsanti</button>
+  <p class="donly" style="font-size:12px;margin:10px 0 0">Clic su un tasto, poi premi quello nuovo · Canc o Backspace = svuota · Esc = annulla<br>Mouse: sinistro fuoco, destro mira (o alza lo scudo)</p>
+  <div style="display:flex;gap:14px;margin-top:14px"><button class="btn sm" id="kreset">Predefiniti</button><button class="btn sm" id="kclose">Chiudi</button></div></div>
+<div id="loading">Caricamento…</div>
+
