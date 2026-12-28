@@ -17,7 +17,7 @@ function startGame(){if(VR.on)uiClose();
   // what to play: the room decides online, the menu (game.sel) when alone
   const o=MP.on?{mode:MP.room.mode,map:MP.room.map,mission:MP.room.mission}:game.sel;menuLeave();
   game.mode=MODES[o.mode]?o.mode:'coop';game.mission=o.mission||null;{const m=MODES[game.mode];if(m.mapFor)o.map=m.mapFor(game.mission);} // a mission brings its own map
-  if(MAP.id!==o.map){restoreBunkers(true);loadMap(o.map);}
+  if(MAP.id!==o.map){restoreBunkers(true);loadMap(o.map);warm();}
   resetGame();if(!isGuest()&&!MODES[game.mode].noCrates)placeMapWeapons();
   game.duration=((MP.on?(MP.room&&MP.room.dur)||0:+$('dur').value)||0)*60;game.timeLeft=game.duration;
   game.foes=MP.on?(MP.room&&MP.room.foes)||'both':$('foes').value;game.diff=MP.on?(MP.room&&MP.room.diff)||'normal':$('diff').value;
@@ -87,7 +87,7 @@ $('legbtn').onclick=$('legbtn2').onclick=()=>{show('keysm',false);show('legm',tr
 const SET={ads:.55,fov:75,vol:.85,invy:false,xhair:true,fps:false,snap:30,vig:true,hapt:true,turn:false,tspd:90,lefty:false,seat:false,vrH:0};
 function vrSave(){try{localStorage.setItem('up_vr',JSON.stringify({snap:SET.snap,vig:SET.vig,hapt:SET.hapt,turn:SET.turn,tspd:SET.tspd,lefty:SET.lefty,seat:SET.seat,vrH:SET.vrH}));}catch(_){}}
 try{Object.assign(SET,JSON.parse(localStorage.getItem('up_vr')||'{}'));}catch(_){} // VR: snap-turn angle, comfort vignette, vibration // in-game settings, live and remembered
-const SET_IDS=['sens','adssens','fovs','vol','invy','xhair','showfps'];
+const SET_IDS=['sens','adssens','fovs','vol','invy','xhair','showfps','autores'];
 function applySettings(){
   sens=+$('sens').value;SET.ads=+$('adssens').value;SET.fov=+$('fovs').value;SET.vol=+$('vol').value;SET.invy=$('invy').checked;SET.xhair=$('xhair').checked;SET.fps=$('showfps').checked;
   if(masterG)masterG.gain.value=SET.vol;$('cross').style.display=SET.xhair?'':'none';$('fpsb').classList.toggle('hidden',!SET.fps);

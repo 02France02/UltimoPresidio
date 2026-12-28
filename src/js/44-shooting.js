@@ -56,10 +56,7 @@ function hitscan(w,o,dir,k=1,pen=w.pen||0,gone=0){ // k: damage left, pen: what 
     const obj=hit.object;_t2.copy(hit.face.normal).transformDirection(obj.matrixWorld);
     const sf=obj.userData.surface;
     if(obj.userData.barrel){sparks(end,6,3,_t2);dealBarrel(obj.userData.barrel,dmg);}
-    else{if(!w.melee)addDecal(end,_t2,(sf==='metal'?.09:.13)*(w.kick>.05&&w.pellets===1?1.5:1));
-      if(sf==='metal'){sparks(end,w.kick>.05?9:6,3,_t2);fire.add(end.x,end.y,end.z,0,0,0,.06,.35,.1,6,4,2,1);}
-      else if(sf==='wood'){dust(end,_t2,.45,.33,.2,4);}
-      else{dust(end,_t2,.5,.47,.43,5);if(Math.random()<.4)sparks(end,2,2,_t2);}}
+    else impactFx(end,_t2,sf,!w.melee);
     SND.impact(dist,sf);
     const c=obj.userData.collider; // wooden crates: the bullet comes out weaker on the other side
     if(pen>0&&sf==='wood'&&c&&!w.melee){let t=9;for(const a of ['x','y','z'])if(Math.abs(dir[a])>1e-4)t=Math.min(t,((dir[a]>0?c.max[a]:c.min[a])-end[a])/dir[a]);if(t>0&&t<1.7)return through(t+.03,.6);}

@@ -1,8 +1,9 @@
 /* ================================================================== BOOT */
 let savedQ=null;try{for(const id of ['foes','diff','dur','quality']){const v=localStorage.getItem('up_'+id);if(v!==null)$(id).value=v;}savedQ=localStorage.getItem('up_quality');}catch(_){}
-if(TOUCH){if(savedQ===null)$('quality').value='media';show('thint',true);} // phones start on the middle setting (sharp, no bloom) unless a choice was saved
+if(TOUCH)show('thint',true);
 loadMap('deposito');
-applyQuality($('quality').value);
+if(savedQ===null)$('quality').value=autoLevel(); // no choice saved: measured (see 34-post)
+applyQuality($('quality').value);warm();
 renderHelp();
 try{const s=JSON.parse(localStorage.getItem('up_set')||'null');if(s)for(const id in s){const el=$(id);if(el){if(el.type==='checkbox')el.checked=!!s[id];else el.value=s[id];}}}catch(_){}
 applySettings();
