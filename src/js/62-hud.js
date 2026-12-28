@@ -174,9 +174,9 @@ function hudDamage(dt){
   game.dmgDirT=Math.max(0,game.dmgDirT-dt*.9);dmgPrev=game.dmgDirT;
   for(const s of dmgA)if(s.t>0){s.t=Math.max(0,s.t-dt*.85);if(!VR.on){s.e.style.opacity=Math.min(1,s.t*1.6);s.e.style.transform='rotate('+(s.w+player.yaw).toFixed(3)+'rad)';}}
 }
-const gw={d:99,a:0}; // nearest live grenade
+const gw={d:99,a:0}; // nearest live grenade (g.k: 1 flash, 2 and 4 smoke, 3 rocket)
 function hudGrenades(){
-  gw.d=99;for(const g of grenades){if(/smoke|flash|fumo/.test(g.kind||g.type||''))continue;const p=g.m.position,d=Math.hypot(p.x-player.pos.x,p.z-player.pos.z);if(d<8&&d<gw.d&&Math.abs(p.y-player.pos.y)<4){gw.d=d;const tx=p.x-player.pos.x,tz=p.z-player.pos.z,s=Math.sin(player.yaw),c=Math.cos(player.yaw);gw.a=Math.atan2(tx*c-tz*s,-tx*s-tz*c);}}
+  gw.d=99;for(const g of grenades){if(g.k===1||g.k===2||g.k===4||(g.k===3&&g.owner===me()))continue;const p=g.m.position,d=Math.hypot(p.x-player.pos.x,p.z-player.pos.z);if(d<8&&d<gw.d&&Math.abs(p.y-player.pos.y)<4){gw.d=d;const tx=p.x-player.pos.x,tz=p.z-player.pos.z,s=Math.sin(player.yaw),c=Math.cos(player.yaw);gw.a=Math.atan2(tx*c-tz*s,-tx*s-tz*c);}}
   const on=gw.d<8;setCss('gwarn','opacity',on?(Math.sin(time*18)>-.3?1:.55):0);if(on&&!VR.on){const r=Math.min(innerWidth,innerHeight)*.27;$('gwarn').style.transform='translate('+Math.round(Math.sin(gw.a)*r)+'px,'+Math.round(-Math.cos(gw.a)*r)+'px)';setTxt('gwd',Math.round(gw.d)+' m');}
 }
 // blood at the edges when health is low: one picture made at start
@@ -224,9 +224,8 @@ function updateHud(dt){
   const s=game.skill;hudOn('skw',!!s);
   if(s){const cd=Math.max(0,+s.cd||0),wait=cd>0&&!s.on;setHtml('skic',gSvg(skGlyph(s.id+' '+s.name)));setCss('skw','--p',wait?_hq(1-cd/(s.cdMax||1)):1);setTxt('skcd',wait?Math.ceil(cd):'');setCls('skw','wait',wait);setCls('skw','rdy',!wait&&!s.on);setCls('skw','act',s.on);}
   if(TOUCH)touchHud(w,s,g,gn);
-  // crosshair, hit marks, scope
+  // crosshair, hit marks
   const cr=$('cross');setCss('cross','--g',Math.round((5+curSpread*520)*2)/2+'px');setCss('cross','opacity',Math.round(clamp(1-adsT*(w.shield?0:2.2),0,1)*(1-sprintT*.6)*20)/20);setCls('cross','foe',aimT.on);
   if(game.hitT>0||_hc.hit){_hc.hit=game.hitT>0;const h=$('hit'),kl=game.hitKill?'kill':game.hitHead?'head':game.hitArm?'arm':'';if(_hc.hitk!==kl){_hc.hitk=kl;h.setAttribute('class',kl);}h.style.opacity=Math.min(1,game.hitT*1.6);h.style.transform='scale('+(game.hitKill?1.25:game.hitHead?1.12:1)*(1+Math.max(0,game.hitT-.75)*1.6)+')';}
-  const sc=!!w.scope&&adsT>.72&&P.alive;if(_hc.sc!==sc){_hc.sc=sc;document.body.classList.toggle('scoped',sc);$('hscope').classList.toggle('on',sc);}
   if(SET.fps)setTxt('fpsb',Math.round(fpsA)+' FPS');
 }
