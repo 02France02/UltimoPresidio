@@ -178,9 +178,9 @@ function creditKill(by,u,kind,head){ // host / single player: `by` = player id, 
   const K=u.D||u.K;
   if(u.team!=='a'){game.kills++;game.score+=K.score;}
   const m=MODES[game.mode];if(m&&m.onKill)m.onKill(by,u);
-  if(by===me())killReward(kind,head);else if(by>0&&MP.on)mpDirect(by,['kr',kind,head?1:0]);
+  killFeed(by,u,head);if(by===me())killReward(kind,head);else if(by>0&&MP.on)mpDirect(by,['kr',kind,head?1:0]);
 }
 function killReward(kind,head){ // the local player made a kill
   const K=DT[kind]||ET[kind];if(!K)return;game.myKills=(game.myKills||0)+1;
-  feed('+'+K.score+'  '+(head?'Colpo alla testa':K.label));game.hitKill=true;game.hitT=1;SND.kill();award(head?'head':'kill',K.score,K.label);
+  killPop(K.score,K.label,head);game.hitKill=true;game.hitT=1;SND.kill();award(head?'head':'kill',K.score,K.label);
 }

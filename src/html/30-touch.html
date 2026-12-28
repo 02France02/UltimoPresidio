@@ -1,8 +1,15 @@
 <div id="touch" class="hidden">
   <div id="tzone"></div>
-  <div id="tedit" class="hidden"><span>Trascina i pulsanti</span><label>Dimensione <input type="range" id="tsz" min="0.7" max="1.5" step="0.05" value="1"></label><button class="btn sm" id="tlreset">Ripristina</button><button class="btn sm" id="tldone">Fatto</button></div><div id="jbase"><div id="jknob"></div></div>
-  <div class="tb" id="tb_pause">II</div>
-  <div id="wbs"><div class="tb wb" data-w="0">1</div><div class="tb wb" data-w="1">2</div><div class="tb wb" data-w="2">3</div><div class="tb wb" data-w="3">4</div></div>
-  <div class="tb" id="tb_fire">Fuoco</div><div class="tb" id="tb_aim">Mira</div><div class="tb" id="tb_jump">Salto</div><div class="tb" id="tb_crouch">Giù</div><div class="tb" id="tb_reload">Ric.</div><div class="tb hidden" id="tb_take">Prendi</div>
+  <div id="tedit" class="hidden"><span>Trascina i pulsanti</span><label>Dimensione <input type="range" id="tsz" min="0.7" max="1.5" step="0.05" value="1"></label><button class="btn sm" id="tlreset">Ripristina</button><button class="btn sm" id="tldone">Fatto</button></div><div id="jbase"><i></i><div id="jknob"></div></div>
+  <div class="tb" id="tb_pause" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M6 4H10V20H6ZM14 4H18V20H14Z"/></svg></div>
+  <div id="wbs"><div class="tb wb" data-w="0"></div><div class="tb wb" data-w="1"></div><div class="tb wb" data-w="2"></div><div class="tb wb" data-w="3"></div></div>
+  <div class="tb" id="tb_fire" aria-label="Fuoco"><svg viewBox="0 0 24 24"><path d="M9.500 10Q9.500 5 12 2Q14.500 5 14.500 10ZM9.500 11.500H14.500V18.500H9.500ZM8.800 19.700H15.200V22H8.800Z"/></svg></div>
+  <div class="tb" id="tb_aim" aria-label="Mira o scudo"><svg class="i1" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M11 1H13V4.100A8 8 0 0 1 19.900 11H23V13H19.900A8 8 0 0 1 13 19.900V23H11V19.900A8 8 0 0 1 4.100 13H1V11H4.100A8 8 0 0 1 11 4.100ZM12 6A6 6 0 1 0 12.010 6ZM12 10.300A1.700 1.700 0 1 1 11.990 10.300Z"/></svg><svg class="i2" viewBox="0 0 24 24"><path d="M12 2L20 5V12Q19 18.500 12 22Q5 18.500 4 12V5Z"/></svg></div>
+  <div class="tb" id="tb_jump" aria-label="Salto"><svg viewBox="0 0 24 24"><path d="M12 2L21 11H15.500V17H8.500V11H3ZM5 19.500H19V22H5Z"/></svg></div>
+  <div class="tb" id="tb_crouch" aria-label="Accovacciati o scivola"><svg class="i1" viewBox="0 0 24 24"><path d="M12 17L3 8H8.500V2H15.500V8H21ZM5 19.500H19V22H5Z"/></svg><svg class="i2" viewBox="0 0 24 24"><path d="M6 3A2.300 2.300 0 1 1 5.990 3ZM3 9.500L8 8L12 13L21 15.500L20.300 18.200L10.500 16L6 13L4 17L1.500 16ZM2 20H22V22H2Z"/></svg></div>
+  <div class="tb" id="tb_reload" aria-label="Ricarica"><svg viewBox="0 0 24 24"><path d="M12 3A9 9 0 1 0 21 12H18A6 6 0 1 1 12 6V9.500L18.500 4.700L12 0Z"/></svg></div>
+  <div class="tb" id="tb_gren" aria-label="Granata rapida"><span></span><em id="tgn">0</em></div>
+  <div class="tb hidden" id="tb_skill" aria-label="Abilità"><i class="rg"></i><span></span><em id="tsk"></em></div>
+  <div class="tb hidden" id="tb_take" aria-label="Scambia arma"><svg viewBox="0 0 24 24"><path d="M7 3V6.500H20V10H7V13.500L1.500 8.200ZM17 10.500V14H4V17.500H17V21L22.500 15.800Z"/></svg></div>
 </div>
 <div id="rot">Ruota il telefono<br>in orizzontale per giocare</div>
