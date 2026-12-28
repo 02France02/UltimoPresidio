@@ -10,7 +10,7 @@ MAPS.citta={id:'citta',name:'Porto Vecchio',desc:'Quartiere portuale di notte, s
     clouds:true,cLit:[.085,.085,.12],cSun:[.42,.46,.6],cShade:[.03,.033,.05],cCov:.02,
     night:{top:[.010,.016,.040],bot:[.060,.066,.100],glow:[.17,.105,.065],stars:.5},weather:'rain',amb:'rain'},
   build(){
-    const C=cityMats(),lights=[],B={},PI=Math.PI;for(const k of ['fac','wall','brick','corr','wood','paint','iron','quay','glass','glow','sign'])B[k]=new CBatch();const HA=new CBatch(),CO=new CBatch();
+    const C=cityMats(),lights=[],B={},PI=Math.PI;for(const k of ['fac','wall','brick','corr','slat','wood','paint','iron','quay','glass','glow','sign'])B[k]=new CBatch();const HA=new CBatch(),CO=new CBatch();
     const pick=a=>a[(R()*a.length)|0],IRON=[.018,.02,.022],STONE=[.42,.40,.37],DARK=[.03,.03,.034];
     // ---- basic pieces
     const solid=(x0,y0,z0,x1,y1,z1,surface)=>{const m=addBox((x0+x1)/2,y0,(z0+z1)/2,x1-x0,y1-y0,z1-z0,M.concrete,{surface});m.visible=false;m.userData.keep=true;m.updateMatrix();m.matrixAutoUpdate=false;return m;};
@@ -62,7 +62,7 @@ MAPS.citta={id:'citta',name:'Porto Vecchio',desc:'Quartiere portuale di notte, s
       (o.hip?hip:flat)(x0,z0,x1,z1,H);return H;};
     // ground floor units: a = centre
     const frame=(S,a,w,h,col=STONE)=>{lb('wall',S,a-w/2-.2,a-w/2,0,h+.2,0,.14,col,2);lb('wall',S,a+w/2,a+w/2+.2,0,h+.2,0,.14,col,2);lb('wall',S,a-w/2,a+w/2,h,h+.2,0,.14,col,2);};
-    const shutter=(S,a,w=2.6,h=2.7,col=[.32,.34,.36])=>{frame(S,a,w,h);const [x,z]=P(S,a+w/2,.03);B.corr.quad(x,0,z,0,h,0,-S.rx*w,0,-S.rz*w,col,0,0,h/.9,w/.9);lb('paint',S,a-w/2,a+w/2,h-.3,h,.03,.12,mul(col,.5));};
+    const shutter=(S,a,w=2.6,h=2.7,col=pick([[.16,.17,.18],[.10,.14,.17],[.17,.13,.10],[.10,.13,.10]]))=>{frame(S,a,w,h);const [x,z]=P(S,a+w/2,.03);B.slat.quad(x,0,z,0,h,0,-S.rx*w,0,-S.rz*w,col,0,0,h/.9,w/.9);lb('paint',S,a-w/2,a+w/2,h-.3,h,.03,.12,mul(col,.5));};
     const shop=(S,a,w=2.6,h=2.6,k=1)=>{frame(S,a,w,h,[.12,.08,.05]);lb('wood',S,a-w/2,a+w/2,0,.5,.02,.1,[.25,.13,.07],1);lq('sign',S,a-w/2,a+w/2,.5,h,.05,[1.5*k,1.4*k,1.25*k],SIGN[pick(['shop1','shop2','shop3'])]);const [x,z]=P(S,a,.5);lamp(x,1.6,z,[1.9*k,1.15*k,.5*k],8,{nx:S.nx,nz:S.nz});};
     const door=(S,a,w=1.5,h=2.5,col=pick([[.075,.055,.042],[.035,.075,.055],[.045,.06,.085],[.10,.06,.04]]))=>{frame(S,a,w,h);lq('wood',S,a-w/2,a+w/2,0,h,.04,mul(col,2.2),[0,0,w,h]);for(const e of[-w/4,w/4])for(const [y0,y1] of[[.2,1.1],[1.3,h-.2]])lb('wood',S,a+e-w*.17,a+e+w*.17,y0,y1,.04,.08,mul(col,2.7),1);lb('paint',S,a-.05,a-.01,1.1,1.25,.08,.14,[.5,.35,.12]);};
     const awning=(S,a,w,y,c1,c2=[.55,.52,.45])=>{const n=Math.round(w/.4),q=w/n;for(let i=0;i<n;i++){const c=i%2?c1:c2,e=a-w/2+i*q,[x,z]=P(S,e,1.35),[u,v]=P(S,e+q,1.35),up=[-S.nx*1.35,.55,-S.nz*1.35];B.wall.quad(x,y,z,S.rx*q,0,S.rz*q,...up,c,0,0,.1,.4);B.wall.quad(u,y,v,-S.rx*q,0,-S.rz*q,...up,mul(c,.6),0,0,.1,.4);lq('wall',S,e,e+q,y-.24,y,1.35,c,[0,0,.1,.1]);const [bx,bz]=P(S,e+q,1.34);B.wall.quad(bx,y-.24,bz,-S.rx*q,0,-S.rz*q,0,.24,0,mul(c,.6),0,0,.1,.1);}
@@ -77,7 +77,7 @@ MAPS.citta={id:'citta',name:'Porto Vecchio',desc:'Quartiere portuale di notte, s
       CG.vwin=wg([win([.55,1.35],[.55,1.95],[1.1,1.95],[1.5,1.35])],2.0);
       CG.van=ex([[-2.45,.38],[-2.48,2.05],[-2.35,2.2],[1.15,2.2],[1.75,1.32],[2.38,1.12],[2.46,.8],[2.44,.38],...arch(1.55,.43,.36),...arch(-1.5,.43,.36)],1.95,.09);
       CG.hull=(()=>{const s=new THREE.Shape();s.moveTo(-2.6,-.62);s.quadraticCurveTo(-2.7,0,-2.2,.62);s.lineTo(1,.72);s.quadraticCurveTo(2.5,.55,3.1,0);s.quadraticCurveTo(2.5,-.55,1,-.72);s.lineTo(-2.2,-.62);const g=new THREE.ExtrudeGeometry(s,{depth:.55,bevelEnabled:true,bevelThickness:.25,bevelSize:-.22,bevelSegments:2});g.rotateX(-PI/2);return g;})();}
-    const CCOL=[[.22,.018,.015],[.02,.045,.12],[.28,.28,.29],[.012,.013,.016],[.26,.19,.06],[.03,.09,.06],[.33,.30,.24]];
+    const CCOL=[[.22,.018,.015],[.02,.045,.12],[.17,.17,.18],[.012,.013,.016],[.26,.19,.06],[.03,.09,.06],[.20,.18,.14]];
     const car=(x,z,ax,o={})=>{const van=o.van,L=van?5:4.2,W=van?2:1.85,ry=(ax==='x'?0:PI/2)+(o.flip?PI:0)+(R()-.5)*.07,c=o.c||pick(CCOL),m=(px,py,pz,...r)=>{const v=new V3(px,py,pz).applyAxisAngle(new V3(0,1,0),ry);return [x+v.x,v.y,z+v.z,ry,...r];},bx=(b,px,py,pz,sx,sy,sz,col)=>B[b].geo(UB,cmat(...m(px,py,pz,sx,sy,sz)),col);
       if(van){B.paint.geo(CG.van,cmat(...m(0,0,0)),c);bx('glass',1.47,1.78,0,.05,1,1.62,DARK);{const g=UB;B.glass.geo(g,cmat(...m(1.5,1.78,0,.06,1.02,1.66,0,.6)),[.03,.035,.04]);}B.glass.geo(CG.vwin,cmat(...m(0,0,0)),[.03,.035,.04]);for(const s of[-1,1]){bx('paint',-.7,1.3,s*.985,2.3,.04,.02,mul(c,.4));bx('paint',.45,1.2,s*.985,.025,1.5,.015,mul(c,.3));bx('paint',-1.9,1.25,s*.985,.025,1.6,.015,mul(c,.3));bx('paint',1.45,1.42,s*1.08,.1,.26,.16,DARK);}}
       else{B.paint.geo(CG.car,cmat(...m(0,0,0)),c);B.paint.geo(CG.cab,cmat(...m(0,0,0)),c);B.glass.geo(CG.win,cmat(...m(0,0,0)),[.03,.035,.04]);B.glass.geo(UB,cmat(...m(.735,1.135,0,.78,.03,1.26,0,-.572)),[.03,.035,.04]);B.glass.geo(UB,cmat(...m(-1.46,1.12,0,.52,.03,1.2,0,.716)),[.03,.035,.04]);for(const s of[-1,1]){bx('paint',-.32,.68,s*.885,.018,.46,.012,mul(c,.3));bx('paint',.72,.68,s*.885,.018,.42,.012,mul(c,.3));bx('paint',-.5,.8,s*.892,.16,.03,.02,[.3,.3,.3]);bx('paint',.62,1.0,s*.86,.12,.12,.2,c);bx('paint',0,.36,s*.86,1.7,.1,.06,DARK);}}
@@ -242,7 +242,7 @@ MAPS.citta={id:'citta',name:'Porto Vecchio',desc:'Quartiere portuale di notte, s
     // barricades and vehicles
     sandbags(1.5,16.6,'x',6);sandbags(-3.6,-16.4,'x',6);sandbags(-48.8,14.5,'x',5);sandbags(-47.6,-15.6,'x',5);sandbags(20.6,-15.5,'x',4);sandbags(21,15.2,'x',4);sandbags(34,-13,'x',4);sandbags(33.6,13.6,'x',4);sandbags(-7.5,39.5,'x',6);sandbags(6.5,39,'x',5);sandbags(-11.2,-39.8,'z',5);sandbags(11.4,-42.5,'z',4);
     jersey(-2.6,27.6,'x',2);jersey(2.8,-28.4,'x',2);jersey(-26.6,40,'x',2);jersey(-33,-40,'x',2);jersey(-49.5,38.4,'x',2);jersey(-48,-38,'x',2);jersey(35.6,-18,'x',1);jersey(51,11.2,'x',1);jersey(20.8,38.2,'x',1);jersey(20.6,-38,'x',1);
-    car(4.75,30.5,'z',{});car(-4.8,22.2,'z',{van:true,c:[.4,.4,.38]});car(-4.7,-29.5,'z',{});car(4.8,-22,'z',{on:true,c:[.012,.013,.016],flip:true});car(-52.8,24,'z',{});car(-52.7,31,'z',{c:[.26,.19,.06]});car(-52.8,-21,'z',{van:true,c:[.02,.05,.12]});car(-52.7,-29,'z',{});car(-10,50.5,'x',{van:true,c:[.05,.07,.05]});car(13.8,40.2,'x',{tail:true});car(-34,51.8,'x',{});car(15.8,-51.8,'x',{});car(-33.5,-51.7,'x',{van:true,c:[.3,.05,.03]});car(-17,-39.4,'x',{});car(35.2,20.2,'z',{van:true,c:[.5,.36,.03]});car(51.8,-12.4,'z',{});car(34.4,-37,'z',{});
+    car(4.75,30.5,'z',{});car(-4.8,22.2,'z',{van:true,c:[.2,.2,.19]});car(-4.7,-29.5,'z',{});car(4.8,-22,'z',{on:true,c:[.012,.013,.016],flip:true});car(-52.8,24,'z',{});car(-52.7,31,'z',{c:[.26,.19,.06]});car(-52.8,-21,'z',{van:true,c:[.02,.05,.12]});car(-52.7,-29,'z',{});car(-10,50.5,'x',{van:true,c:[.05,.07,.05]});car(13.8,40.2,'x',{tail:true});car(-34,51.8,'x',{});car(15.8,-51.8,'x',{});car(-33.5,-51.7,'x',{van:true,c:[.3,.05,.03]});car(-17,-39.4,'x',{});car(35.2,20.2,'z',{van:true,c:[.5,.36,.03]});car(51.8,-12.4,'z',{});car(34.4,-37,'z',{});
     for(const d of[[-22.9,34.4,'z'],[-20.2,24.5,'z',[.05,.09,.16]],[-28.9,-20.4,'z'],[-41,14.3,'x'],[-31,-14.4,'x',[.05,.09,.16]],[-29,16.9,'x'],[19.2,-26,'z'],[-52.9,-11,'z'],[-52.9,9.2,'z',[.05,.09,.16]],[16.5,37.1,'x']])dumpster(...d);
     // breakable cover
     [[46.8,-24.5,'z',0],[46.8,-24.5,'z',1,1],[41.5,-20.5,'x',3],[50.8,-36,'z',2],[36.3,31.5,'z',1],[36.3,31.5,'z',2,1],[43.5,21,'x',0],[50.6,26,'z',3],[42.5,48.8,'x',1]].forEach(c=>container(...c));
@@ -259,7 +259,7 @@ MAPS.citta={id:'citta',name:'Porto Vecchio',desc:'Quartiere portuale di notte, s
     for(const [k,m] of[['fac','mFac'],['wall','mWall'],['brick','mWall'],['corr','mWall'],['paint','mWall'],['glow','mGlow'],['sign','mSign']]){const q=new THREE.Mesh(ms[k].geometry,C[m]);q.scale.y=-1;q.updateMatrix();q.matrixAutoUpdate=false;q.frustumCulled=false;q.userData.keep=true;world.add(q);} // the city upside down, seen through the wet ground
     const h=HA.mesh(C.halo),c=CO.mesh(C.cone);h.renderOrder=c.renderOrder=3;h.receiveShadow=c.receiveShadow=false;
     for(const b of breakables)for(const m of b.meshes)if(!m.userData.isSolid)m.castShadow=false; // fewer shadow draws
-    cityLight(lights);LMU.uRim.value.setRGB(.13,.17,.26);
+    cityLight(lights);LMU.uRim.value.setRGB(.085,.11,.165);
   },
   tick(dt){ // fountain jets, only when somebody can see them
     const [x,z]=this.jets;if(Math.hypot(eyeW.x-x,eyeW.z-z)>34)return;this.jt=(this.jt||0)+dt*(TOUCH?18:42);while(this.jt>1){this.jt--;const a=((Math.random()*8)|0)*PI4,r=1.6;smoke.add(x+Math.cos(a)*r,1.45,z+Math.sin(a)*r,Math.cos(a)*.9,rand(.9,1.5),Math.sin(a)*.9,.55,.05,.16,.5,.75,.8,.5,9,0);}

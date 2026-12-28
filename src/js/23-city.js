@@ -129,23 +129,23 @@ function signAtlas(){
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=maxAniso;return t;
 }
 const NL=TOUCH?6:12; // lamps whose long reflections the wet ground draws
-const REFL={uL:{value:Array.from({length:NL},()=>new THREE.Vector4())},uC:{value:Array.from({length:NL},()=>new V3())}};
+const REFL={uNL:{value:NL},uL:{value:Array.from({length:NL},()=>new THREE.Vector4())},uC:{value:Array.from({length:NL},()=>new V3())}};
 // long vertical streaks of the lights on wet stone: for each light, how close this point is to where its reflection should be
-const STREAK=`uniform vec4 uL[${NL}];uniform vec3 uC[${NL}];
+const STREAK=`uniform int uNL;uniform vec4 uL[${NL}];uniform vec3 uC[${NL}];
 vec3 streaks(vec3 P,float w){vec3 s=vec3(0.0);vec2 a=P.xz-cameraPosition.xz;float la=length(a)+0.001,cy=cameraPosition.y-P.y;
-  for(int i=0;i<${NL};i++){vec3 q=uL[i].xyz;vec2 b=q.xz-cameraPosition.xz;float lb=length(b)+0.001,c=dot(a,b)/(la*lb);if(c<0.2)continue;
+  for(int i=0;i<${NL};i++){if(i>=uNL)break;vec3 q=uL[i].xyz;vec2 b=q.xz-cameraPosition.xz;float lb=length(b)+0.001,c=dot(a,b)/(la*lb);if(c<0.2)continue;
     float lat=(a.x*b.y-a.y*b.x)/lb,r=log(la*(cy+q.y-P.y)/(lb*cy)),W=0.16+w*la*0.045;s+=uC[i]*exp(-lat*lat/(W*W))*exp(-r*r*(r>0.0?7.0:1.7))/(1.0+0.35*la);}
   return s;}\n`;
 const RIPPLE=`vec2 rip(vec2 p,float t){vec2 i=floor(p),f=fract(p)-0.5;float h=ch(i),k=fract(t+h);vec2 o=f-(vec2(ch(i+3.1),ch(i+9.7))-0.5)*0.5;float d=length(o);float r=k*0.42;return o/(d+0.001)*sin((d-r)*62.0)*smoothstep(0.07,0.0,abs(d-r))*(1.0-k);}\n`;
 function wetMat(tx,o){ // wet ground (or water): partly transparent, below it lies the mirrored city
   const m=new THREE.MeshStandardMaterial({map:tx&&tx.map,normalMap:tx&&tx.normalMap,roughnessMap:tx&&tx.roughnessMap,color:o.color||0xffffff,roughness:o.rough||1,metalness:0,transparent:true,depthWrite:true});
-  const pud=o.pud||'0.515';m.defines.NORIM='';
-  m.onBeforeCompile=sh=>{lmShader(sh);Object.assign(sh.uniforms,REFL,{uWet:{value:T.wet}});let f=sh.fragmentShader;
-    f=f.replace('#include <common>','#include <common>\nuniform sampler2D uWet;\n'+CITY_HASH+STREAK+RIPPLE);
+  m.defines.NORIM='';
+  m.onBeforeCompile=sh=>{lmShader(sh);Object.assign(sh.uniforms,REFL,{uWet:{value:T.wet},uPud:{value:o.pud||.515}});let f=sh.fragmentShader;
+    f=f.replace('#include <common>','#include <common>\nuniform sampler2D uWet;uniform float uPud;\n'+CITY_HASH+STREAK+RIPPLE);
     if(o.water)f=f.replace('#include <normal_fragment_maps>',`vec2 wv=vec2(0.0);for(int i=0;i<4;i++){float e=float(i);vec2 d=vec2(cos(e*2.1+0.4),sin(e*2.1+0.4));float k=1.1+e*0.9;wv+=d*cos(dot(vLP.xz,d)*k+uTime*(0.7+e*0.35))*0.035;}
       wv+=(rip(vLP.xz*1.7,uTime*0.9)+rip(vLP.xz*2.3+5.0,uTime*1.1))*0.05;float wet=1.0;normal=normalize((viewMatrix*vec4(normalize(vec3(wv.x,1.0,wv.y)),0.0)).xyz);`);
     else f=f.replace('#include <map_fragment>',`float wetN=texture2D(uWet,vLP.xz/41.0+0.13).r*0.66+texture2D(uWet,vLP.xz/11.0+0.37).r*0.34;float opn=smoothstep(0.35,0.9,texture2D(uLM,vLP.xz/uLS+0.5).a);
-      float wet=smoothstep(${pud},${pud}+0.045,wetN)*opn;\n#include <map_fragment>\ndiffuseColor.rgb*=mix(1.0,0.5,wet);`)
+      float wet=smoothstep(uPud,uPud+0.045,wetN)*opn;\n#include <map_fragment>\ndiffuseColor.rgb*=mix(1.0,0.5,wet);`)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(0.9,roughnessFactor*0.62,opn),0.05,wet);')
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       vec2 wv=vec2(0.0);{float ds=length(vViewPosition);if(ds<22.0)wv=(rip(vLP.xz*2.6,uTime*1.5)+rip(vLP.xz*3.7+4.0,uTime*1.8)+rip(vLP.xz*5.1+8.0,uTime*1.3))*0.16*opn*(1.0-ds/22.0);}
@@ -156,7 +156,7 @@ function wetMat(tx,o){ // wet ground (or water): partly transparent, below it li
       outgoingLight+=streaks(vLP+vec3(wv.x,0.0,wv.y)*(0.8+dst*0.05),mix(1.0,0.45,wet))*(0.25+0.75*F)*${o.water?'1.0':'1.25*mix(0.25+1.1*stone,1.0,wet)*(0.12+0.88*opn)'}*exp(-dst*0.012)/(1.0-mir);
       outgoingLight+=uRim*0.16*pow(1.0-clamp(Vd.y,0.0,1.0),2.0)*(1.0-wet);diffuseColor.a=1.0-mir;\n#include <opaque_fragment>`);
     sh.fragmentShader=f;};
-  m.customProgramCacheKey=()=>'wet'+(o.water?1:0)+pud;return m;
+  m.customProgramCacheKey=()=>'wet'+(o.water?1:0);return m;
 }
 const WINDOW=`vec2 cell=floor(vMapUv),cf=fract(vMapUv);float w1=ch(cell+0.5),w2=ch(cell+17.3),w3=ch(cell+41.7);bool wLit=w1>uDark;
   vec3 wCol=w3<0.62?vec3(1.0,0.50,0.16):(w3<0.86?vec3(0.95,0.78,0.48):vec3(0.35,0.55,1.0)*(0.75+0.25*sin(uTime*3.0+w1*90.0)*sin(uTime*7.3+w2*50.0)));float wK=0.35+0.9*fract(w1*37.0);\n`;
@@ -189,10 +189,10 @@ function mirrorMat(kind,map,mask,dark){
 }
 function cityMats(){
   if(CM)return CM;const tx=cityTextures(),at=signAtlas(),vc=o=>Object.assign({vertexColors:true},o);
-  CM={fac:facadeMat(tx,.6),wall:std(T.concrete,vc({roughness:.8})),brick:std(tx.brick,vc({roughness:.85})),corr:std(tx.corr,vc({metalness:.1,roughness:1.05,normalScale:new THREE.Vector2(.7,.7)})),wood:std(T.wood,vc({roughness:.75})),
+  CM={fac:facadeMat(tx,.6),wall:std(T.concrete,vc({roughness:.8})),brick:std(tx.brick,vc({roughness:.85})),corr:std(tx.corr,vc({metalness:.1,roughness:1.05,normalScale:new THREE.Vector2(.7,.7)})),wood:std(T.wood,vc({roughness:.75})),slat:new THREE.MeshStandardMaterial({vertexColors:true,normalMap:tx.corr.normalMap,normalScale:new THREE.Vector2(.9,.9),roughness:.55,metalness:.3}),
     paint:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.34,metalness:.35}),glass:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.06,metalness:.6}),
     glow:new THREE.MeshBasicMaterial({vertexColors:true}),sign:new THREE.MeshBasicMaterial({map:at,vertexColors:true}),
-    setts:wetMat(tx.setts,{}),slab:wetMat(T.asphalt,{color:0xa8a8b0,pud:'0.535'}),water:wetMat(null,{water:true,color:0x05080b,rough:.08}),
+    setts:wetMat(tx.setts,{}),slab:wetMat(T.asphalt,{color:0xa8a8b0,pud:.535}),water:wetMat(null,{water:true,color:0x05080b,rough:.08}),
     mFac:mirrorMat('fac',tx.fac.map,tx.fac.roughnessMap,.6),mWall:mirrorMat('wall'),mGlow:mirrorMat('glow'),mSign:mirrorMat('sign',at),
     mSky:new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{uTop:{value:new V3()},uBot:{value:new V3()},uCl:{value:new V3()},uSun:{value:sunDir},n:{value:T.wet}},vertexShader:`varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+vec3(cameraPosition.x,0.0,cameraPosition.z),1.0);}`, // the sky seen in the puddles
       fragmentShader:`uniform vec3 uTop,uBot,uCl,uSun;uniform sampler2D n;varying vec3 vP;void main(){vec3 d=normalize(vP);d.y=-d.y;float y=max(d.y,0.0);vec2 q=d.xz/(y+0.12)*0.09;float c=texture2D(n,q).r*0.7+texture2D(n,q*3.1).r*0.3;
@@ -212,7 +212,7 @@ function cityTick(dt){
   if(lampT<=0){lampT=.12;_lk.length=0;
     for(const l of cityLamps){if(l.s===undefined)l.s=0;const d=Math.hypot(l.x-e.x,l.z-e.z);l.d=d;l.on=d<46&&(l.nx===undefined||(e.x-l.x)*l.nx+(e.z-l.z)*l.nz>-.5)&&!segBlocked({x:e.x,y:Math.max(e.y,1.7),z:e.z},{x:l.x+(l.nx||0)*.5,y:Math.min(l.y,3.4),z:l.z+(l.nz||0)*.5});if(l.on||l.s>.02)_lk.push(l);}
     _lk.sort((a,b)=>a.d-b.d);}
-  const far=_lk.length>NL?_lk[NL].d:46;
+  const nl=REFL.uNL.value=VR.on?6:NL,far=_lk.length>nl?_lk[nl].d:46;
   for(let i=0;i<NL;i++){const l=_lk[i],u=REFL.uL.value[i],c=REFL.uC.value[i];if(!l){c.set(0,0,0);continue;}
     l.s=damp(l.s,l.on?1:0,7,dt);const k=l.s*(1-smooth(far*.7,far,l.d));u.set(l.x,l.y,l.z,1);c.set(l.c[0]*k,l.c[1]*k,l.c[2]*k);}
   if(CM)for(const k of ['mFac','mWall','mGlow','mSign'])CM[k].uniforms.uDen.value=scene.fog.density;

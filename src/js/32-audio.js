@@ -1,7 +1,7 @@
 /* ================================================================== AUDIO */
 let AMB='wind'; // ambience of the map
 // Quiet bed of each map: soft wind (f = cutoff, g = level) and/or rain. Always low: the shots must stay in front, nothing must hum.
-const AMBS={wind:{f:550,g:.03},snow:{f:430,g:.026},desert:{f:640,g:.022},city:{f:320,g:.012},rain:{f:300,g:.008,rain:.5}};
+const AMBS={wind:{f:550,g:.03},snow:{f:430,g:.026},desert:{f:640,g:.022},city:{f:320,g:.012},rain:{f:300,g:.008,rain:.25}};
 // far away, seldom and quiet events: [min,max] seconds between two
 const AMB_EV={
   wind:[25,60,[()=>sTone(.9,{type:'triangle',f0:310,f1:250,gain:.012,att:.3,pan:rand(-.8,.8)})]],
@@ -28,11 +28,11 @@ function ambStart(){
     const s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=A.f;f.Q.value=.5;const g=AC.createGain();g.gain.value=A.g;
     for(const [rate,depth,param] of [[.07,A.f*.45,f.frequency],[.11,A.g*.5,g.gain]]){const l=AC.createOscillator(),d=AC.createGain();l.frequency.value=rate;d.gain.value=depth;l.connect(d);d.connect(param);l.start();src.push(l);}
     s.connect(f);f.connect(g);g.connect(out);s.start();src.push(s);}
-  let lp=null;if(A.rain){const s=AC.createBufferSource();s.buffer=rainBuf||(rainBuf=mkRain());s.loop=true;lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;lp.Q.value=.3;const g=AC.createGain();g.gain.value=A.rain;s.connect(lp);lp.connect(g);g.connect(out);s.start();src.push(s);}
+  let lp=null;if(A.rain){const s=AC.createBufferSource();s.buffer=rainBuf||(rainBuf=mkRain());s.loop=true;lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2100;lp.Q.value=.3;const g=AC.createGain();g.gain.value=A.rain;s.connect(lp);lp.connect(g);g.connect(out);s.start();src.push(s);}
   ambBed={out,src,lp,roof:-1};
 }
 function ambTick(dt){ // rare events; under a roof the rain sounds muffled
-  if(!AC||!ambBed)return;if(ambBed.lp&&Math.abs(WX.roof-ambBed.roof)>.08){ambBed.roof=WX.roof;ambBed.lp.frequency.setTargetAtTime(lerp(2600,520,WX.roof),AC.currentTime,.2);}
+  if(!AC||!ambBed)return;if(ambBed.lp&&Math.abs(WX.roof-ambBed.roof)>.08){ambBed.roof=WX.roof;ambBed.lp.frequency.setTargetAtTime(lerp(2100,450,WX.roof),AC.currentTime,.2);}
   if(game.state!=='playing')return;ambT-=dt;if(ambT>0)return;const E=AMB_EV[AMB];ambT=rand(E[0],E[1]);E[2][(Math.random()*E[2].length)|0]();
 }
 let AC=null,sfxBus,noiseBuf,masterG=null;
