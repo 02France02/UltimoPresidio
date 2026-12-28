@@ -2,7 +2,7 @@
 const MK_COL={go:'#ffd27a',hold:'#ffd27a',hack:'#5fe0ff',bomb:'#ff8a5a',kill:'#ff5a4a',item:'#7aff9a',exit:'#7aff9a'},MK_ST=['#f0f0f0','#5ab4ff','#ff5a4a'];
 const MK_GL={go:'M12 21L3 11H8.500V3H15.500V11H21Z',hold:'M12 2L20 5V12Q19 18.500 12 22Q5 18.500 4 12V5Z',hack:'M2 4H22V17H14V19H17V21H7V19H10V17H2ZM4.500 6.500V14.500H19.500V6.500Z',bomb:'M10 7A7.500 7.500 0 1 0 15 9L17 6.500Q19 5 21 7L22.500 5.500Q19 1.500 15.500 5L13.500 7.500Z',kill:GICON.skull,item:'M12 2L21 12L12 22L3 12Z',exit:'M3 3H13V6H6V18H13V21H3ZM15 6L22 12L15 18V14H9V10H15Z'};
 const marks=new Map(); // id -> {el,sp,...}
-const _mv=new V3(),MKS={k:1},mkPos=[]; // k: same scale steps as --z in the css
+const _mv=new V3(),MKS={k:1},mkPos=[]; // k: same scale steps as --hz in the css
 function mkDom(kind){
   const el=document.createElement('div'),L=kind.length===1;el.className='mk';
   el.innerHTML='<svg viewBox="-26 -26 52 52"><path class="ar" d="M0-31L7-22H-7Z"/><rect class="bx" x="-12" y="-12" width="24" height="24" transform="rotate(45)"/>'+(L?'<text y="6">'+kind+'</text>':'<path class="gl" fill-rule="evenodd" transform="translate(-8.500 -8.500) scale(.71)" d="'+(MK_GL[kind]||MK_GL.item)+'"/>')+'<circle class="pr" r="22" stroke-dasharray="138.2" stroke-dashoffset="138.2"/></svg><p></p>';
