@@ -196,7 +196,7 @@ const uiRC=new THREE.Raycaster();
 // menu and end screens hide the arena behind a dark dome that follows the head; during the pause it only dims the world
 const vrBack=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,256);
   g.addColorStop(0,'#04070b');g.addColorStop(.62,'#0a1018');g.addColorStop(1,'#2d1b0a');x.fillStyle=g;x.fillRect(0,0,256,256);
-  const m=new THREE.Mesh(new THREE.SphereGeometry(30,24,16),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.BackSide,transparent:true,opacity:1,depthTest:false,depthWrite:false,fog:false,toneMapped:false}));
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.SphereGeometry(30,24,16),new THREE.MeshBasicMaterial({map:t,side:THREE.BackSide,transparent:true,opacity:1,depthTest:false,depthWrite:false,fog:false,toneMapped:false}));
   m.renderOrder=990;m.frustumCulled=false;m.visible=false;scene.add(m);return m;})();
 const SELS={foes:[['both','Droni e soldati'],['drones','Solo droni'],['soldiers','Solo soldati']],diff:[['easy','Facile'],['normal','Normale'],['hard','Difficile']],dur:[['5','5 minuti'],['10','10 minuti'],['15','15 minuti'],['20','20 minuti'],['30','30 minuti'],['0','Illimitata']]};
 const vrName=()=>{let n=null;try{n=localStorage.getItem('up_name');}catch(_){}return n||'Giocatore VR';};
@@ -324,6 +324,7 @@ const UIS={ // screens
     uiText(String(E.h3||'').toUpperCase(),640,86,32,UO,'center',true,1100);uiText(E.h1||'',640,158,76,E.win===false?'#ff9284':'#fff','center',true,1160);if(E.stars)uiStars(640-114,206,E.stars,72);
     let y=E.stars?326:250;(E.lines||[]).map(pl).filter(Boolean).slice(0,4).forEach(t=>{uiText(t,640,y,31,'#e8eef2','center',false,1100);y+=44;});
     if(E.xp||E.cr){uiCx.fillStyle='rgba(255,184,102,.12)';uiCx.fillRect(290,498,700,86);uiText('+'+(E.xp||0)+' XP',465,541,46,UO,'center',true);uiText('+'+(E.cr||0)+' crediti',800,541,40,UL,'center',true);}
+    const l=vrMis(),ni=game.mode==='camp'&&E.win&&!MP.on?l.findIndex(m=>m.id===game.mission)+1:0;if(ni&&l[ni]){uiBtn(60,624,370,104,'RIPETI',()=>{uiClose();startGame();},{fs:32});uiBtn(450,624,440,104,'PROSSIMA MISSIONE',()=>{quitToMenu();vrUI.mis=ni;uiOpen('brief');},{prim:1,fs:34});uiBtn(910,624,310,104,'MENU',vrQuit,{fs:32});return;}
     if(!MP.on)uiBtn(180,624,440,104,'GIOCA ANCORA',()=>{uiClose();startGame();},{fs:36});uiBtn(MP.on?420:660,624,440,104,'TORNA AL MENU',vrQuit,{prim:1,fs:36});
   },
 };
@@ -361,4 +362,4 @@ function vrUiUpdate(dt){
 $('vrbtn').onclick=$('vrbtn2').onclick=enterVR;
 if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok){show('vrbtn',true);show('vrbtn2',true);}}).catch(()=>{});
 
-window.__hud={composer,aimT,killFeed,banner,feed,updateMarkers,WICON,GICON,SET,uiCv,vrCv,vmCv,vrMsg,portrait,vrAttach,radioS,medalS}; // test hooks, like __game in 95-boot.js
+window.__hud={composer,updateHud,aimT,killFeed,banner,feed,updateMarkers,WICON,GICON,SET,uiCv,vrCv,vmCv,vrMsg,portrait,vrAttach,radioS,medalS}; // test hooks, like __game in 95-boot.js

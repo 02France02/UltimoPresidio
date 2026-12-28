@@ -92,12 +92,13 @@ function mapPlan(){
   c.fillStyle='#8496a3';for(const r of R)if(r[4]===0)c.fillRect(r[0],r[1],r[2],r[3]);                      // low cover
   return cv;
 }
+if(TOUCH){$('radar').width=$('radar').height=220;$('comp').width=620;$('comp').height=48;} // drawn at the size a phone really shows
 const rctx=$('radar').getContext('2d');
 const mkCol=e=>e[1].length===1?MK_ST[e[7]||0]:MK_COL[e[1]]||'#fff';
 const unitShown=n=>n.team==='a'||game.ob.a==null||time-(n._sh||-9)<2.5||n.mark||Math.hypot(n.obj.position.x-player.pos.x,n.obj.position.z-player.pos.z)<16; // team modes: an enemy shows up when it fires or is near
 function drawRadar(){
   const c=rctx,S=328,H=S/2,R0=H-10,rad=TOUCH?30:36,sc=R0/rad,P=player,B=MAP.b+2,yaw=P.yaw;
-  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,S,S);c.save();c.beginPath();c.arc(H,H,R0,0,6.283);c.fillStyle='rgba(9,14,18,.72)';c.fill();c.clip();
+  c.setTransform(c.canvas.width/S,0,0,c.canvas.width/S,0,0);c.clearRect(0,0,S,S);c.save();c.beginPath();c.arc(H,H,R0,0,6.283);c.fillStyle='rgba(9,14,18,.72)';c.fill();c.clip();
   c.translate(H,H);c.rotate(yaw);c.scale(sc/MPX,sc/MPX);c.drawImage(mapPlan(),-(P.pos.x+B)*MPX,-(P.pos.z+B)*MPX);c.restore();
   c.save();c.translate(H,H);c.beginPath();c.moveTo(0,0);c.arc(0,0,R0,-Math.PI/2-.62,-Math.PI/2+.62);c.closePath();const g=c.createRadialGradient(0,0,0,0,0,R0);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fill(); // field of view
   const sy=Math.sin(yaw),cy=Math.cos(yaw);let X=0,Y=0,far=false;
@@ -120,7 +121,7 @@ function drawRadar(){
 // ---- compass: heading, objectives and the enemies that are firing
 const cctx=$('comp').getContext('2d'),CARD={0:'N',45:'NE',90:'E',135:'SE',180:'S',225:'SO',270:'O',315:'NO'};
 function drawCompass(){
-  const c=cctx,Wd=880,k=Wd/150,hd=-player.yaw*57.2958;c.clearRect(0,0,Wd,68);
+  const c=cctx,Wd=880,k=Wd/150,hd=-player.yaw*57.2958;c.setTransform(c.canvas.width/Wd,0,0,c.canvas.width/Wd,0,0);c.clearRect(0,0,Wd,68);
   const g=c.createLinearGradient(0,0,Wd,0);g.addColorStop(0,'rgba(7,11,15,0)');g.addColorStop(.2,'rgba(7,11,15,.6)');g.addColorStop(.8,'rgba(7,11,15,.6)');g.addColorStop(1,'rgba(7,11,15,0)');c.fillStyle=g;c.fillRect(0,14,Wd,40);
   c.textAlign='center';c.textBaseline='middle';
   for(let a=Math.ceil((hd-74)/15)*15;a<=hd+74;a+=15){const x=Wd/2+(a-hd)*k,q=((a%360)+360)%360,t=CARD[q],al=1-Math.pow(Math.abs(a-hd)/76,3);c.globalAlpha=al;

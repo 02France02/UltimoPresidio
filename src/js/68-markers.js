@@ -21,7 +21,8 @@ function updateMarkers(){
         const ky=[label,p,s,d].join('|');if(ky!==k.k){k.k=ky;mkPaint(k,kind,col,label,p,d,s);}continue;}
       _mv.set(x,y,z).applyMatrix4(camera.matrixWorldInverse);const back=_mv.z>-.1;let vx=_mv.x,vy=_mv.y;
       if(!back){_mv.applyMatrix4(camera.projectionMatrix);vx=_mv.x*Wd/2;vy=-_mv.y*Hd/2;}else{const l=Math.hypot(vx,vy)||1;vx=vx/l*Wd*2;vy=Math.max(.15,-vy/l)*Hd*2;} // behind you: at the bottom edge, on the shorter side
-      const ax=Wd/2-(TOUCH?70:64),ay=Hd/2-(vy<0?(TOUCH?100:150):TOUCH?110:150)*MKS.k,m=Math.max(Math.abs(vx)/ax,Math.abs(vy)/ay),off=m>1;if(off){vx/=m;vy/=m;if(TOUCH&&vx>Wd/2-250)vy=Math.min(vy,-60);else if(vx<-Wd/2+290*MKS.k)vy=Math.max(vy,-Hd/2+(TOUCH?232:300)*MKS.k);} // clear of the buttons and of the objective panel
+      const ax=Wd/2-(TOUCH?70:64),ay=Hd/2-(vy<0?(TOUCH?100:150):TOUCH?110:150)*MKS.k,m=Math.max(Math.abs(vx)/ax,Math.abs(vy)/ay),off=m>1;if(off){vx/=m;vy/=m;if(vx<-Wd/2+290*MKS.k)vy=Math.max(vy,-Hd/2+(TOUCH?232:300)*MKS.k);} // clear of the objective panel
+      if(TOUCH&&vx>Wd/2-250)vy=Math.min(vy,-60); // and of the buttons
       for(let i=0;i<3&&mkPos.some(q=>Math.abs(q[0]-vx)<56&&Math.abs(q[1]-vy)<58);i++)vy-=60;mkPos.push([vx,vy]);
       k.el.style.transform='translate('+(Wd/2+vx).toFixed(1)+'px,'+(Hd/2+vy).toFixed(1)+'px)';
       const near=!off&&Math.hypot(vx,vy)<Hd*.09,op=near?(adsT>.4?.15:.6):off?.92:1;if(k.op!==op){k.op=op;k.el.style.opacity=op;}
