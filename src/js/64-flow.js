@@ -9,7 +9,7 @@ function resetGame(){applyClass();player.maxHp=MOD.hp;game.over=null;game.ob=obN
   Object.assign(player,{hp:player.maxHp,cloak:0,shield:0,armor:0,adrenT:0,adrK:0,shieldUp:false,rsHp:RS_MAX,rsT:3,rsBroken:false,slideT:0,slideCd:0,cPrev:false,vault:null,roll:0,lastHurt:9,invT:0,respawnT:0,yaw:0,pitch:0,alive:true,recP:0,recY:0,shake:0,dip:0,deadT:0,crouchT:0});{const sp=spawnAt(true);player.pos.set(sp[0],0,sp[1]);}player.vel.set(0,0,0);
   W.forEach(w=>{w.ammo=w.mag;w.reserve=w.res0===Infinity?Infinity:Math.min(w.resMax,Math.round(w.res0*MOD.ammo));w.reloading=false;w.cool=0;w.g.visible=false;});
   {const l=loadout();for(let i=0;i<4;i++)inv[i]=l[i]&&IDX[l[i]]!==undefined?IDX[l[i]]:-1;}curW=inv.find(i=>i>=0);switchTo=-1;switchT=0;W[curW].g.visible=true;hudWeapon();
-  Object.assign(game,{duel:{},supT:10,deaths:0,wave:0,score:0,kills:0,queue:[],between:2.2,dmgFx:0,dmgDirT:0,hitT:0,medals:[],xpM:0,crM:0,ups:[],end:null,t0:time});
+  Object.assign(game,{duel:{},supT:10,deaths:0,wave:0,score:0,kills:0,queue:[],between:2.2,dmgFx:0,dmgDirT:0,hitT:0,medals:[],xpM:0,crM:0,ups:[],end:null,t0:time,lv0:PROF.lvl});
 }
 function show(id,on){$(id).classList.toggle('hidden',!on);}
 function startGame(){if(VR.on)uiClose();

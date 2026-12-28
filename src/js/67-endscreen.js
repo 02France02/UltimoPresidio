@@ -5,8 +5,8 @@ let endT=[]; // timers of the counters
 function endScreen(h3,h1,html,r){
   game.state='dead';mouse.l=mouse.r=false;vm.visible=false;$('deadh3').textContent=h3;$('deadh1').textContent=h1;
   if(game.score>game.best){game.best=game.score;try{localStorage.setItem('up_best',game.best);}catch(_){}}
-  const lv0=PROF.lvl,lines=plainLines(html),w=matchReward(r||null);skillEnd();
-  game.end={h3,h1,lines,stars:w.stars,xp:w.xp,cr:w.cr,rows:w.rows,ups:w.ups,win:r?r.win:null,camp:game.mode==='camp',lvl:PROF.lvl,up:PROF.lvl-lv0}; // the headset draws this too
+  const lines=plainLines(html),w=matchReward(r||null);skillEnd();
+  game.end={h3,h1,lines,stars:w.stars,xp:w.xp,cr:w.cr,rows:w.rows,ups:w.ups,win:r?r.win:null,camp:game.mode==='camp',lvl:PROF.lvl,up:PROF.lvl-game.lv0}; // the headset draws this too
   $('deadtxt').innerHTML=lines.map(esc).join('<br>');
   const next=game.end.camp&&r&&r.win&&nextMission(game.mission);
   show('endnext',!!next&&!MP.on);show('retry',!MP.on);show('endstars',game.end.camp);

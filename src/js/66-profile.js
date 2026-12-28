@@ -61,7 +61,7 @@ grant();if(!clsOpen(PROF.cls))PROF.cls='assalto';
 const unlocksAt=l=>[...Object.values(CLASSES).filter(c=>c.lv===l).map(c=>'Classe '+c.name),...W.filter(w=>wLvl(w)===l&&!PROF.own.includes(w.id)).map(w=>w.name+' in armeria')];
 
 // ---- loadout: the ids of W in the 4 slots at the start of a match; null = empty slot
-const canUse=(c,w)=>wSlot(w)!==0||CLASSES[c].prim.includes(w.id)||[].concat(w.cls||[]).includes(c);
+const canUse=(c,w)=>wSlot(w)!==0||CLASSES[c].prim.includes(w.id);
 const kitChoices=(c,s)=>W.filter(w=>wSlot(w)===s&&canUse(c,w));
 function kitOf(c){const k=PROF.kits[c]||CLASSES[c].kit;
   return [0,1,2,3].map(s=>{const ok=id=>id&&IDX[id]!==undefined&&wSlot(W[IDX[id]])===s&&PROF.own.includes(id)&&canUse(c,W[IDX[id]]);
@@ -114,7 +114,7 @@ function award(type,xp,label){
 function profDeath(){life=0;stat('falls');skillEnd();}
 // End of the match: what the local player earns; the end screen shows it. r = result of endMatch(), or null if the match broke off
 function matchReward(r){
-  const rows=[['Combattimento',game.xpM||0]],add=(t,x)=>{if(x>0){rows.push([t,x]);gainXp(x);}};let cr=Math.round((game.xpM||0)*.1)+(r?50:0),stars=0;
+  const rows=[['Combattimento',game.xpM||0]],add=(t,x)=>{if(x>0){rows.push([t,x]);gainXp(x);}};let cr=Math.round((game.xpM||0)*.15)+(r?50:0),stars=0;
   const mi=game.mode==='camp'&&missions().find(m=>m.id===game.mission);
   if(r){stat('games');stat('minutes',Math.round(((game.t0?time-game.t0:0))/60));
     if(r.win){stat('wins');medal('vittoria');cr+=150;}
@@ -143,10 +143,11 @@ NETH.sk=(from,k)=>{const r=MP.remotes.get(from);if(!r||!r.alive||!['cassa','scan
 NETA.sk=(k,by,x,z)=>{if(typeof k==='string'&&Number.isFinite(x)&&Number.isFinite(z))skillShow(k,by,x,z);};
 let skAmmo=0,skClock=0;const crates=[],turrets=[],scanned=new Map();let scanT=0,scanC=0;
 function skillWorld(k,by,x,z,y,yaw){ // host / single player
+  if(k==='torretta'||k==='cassa'){ // a free spot in front of the player
+    let tx=x,tz=z;for(const [d,a] of [[2,0],[2,.6],[2,-.6],[1.2,0],[1.4,1.6],[1.4,-1.6]]){const qx=x-Math.sin(yaw+a)*d,qz=z-Math.cos(yaw+a)*d;if(roomAt(qx,qz,0,.5)){tx=qx;tz=qz;break;}}x=tx;z=tz;}
   if(k==='torretta'){
-    let tx=x,tz=z;for(const [d,a] of [[2,0],[2,.6],[2,-.6],[1.2,0],[1.4,1.6],[1.4,-1.6]]){const qx=x-Math.sin(yaw+a)*d,qz=z-Math.cos(yaw+a)*d;if(roomAt(qx,qz,0,.5)){tx=qx;tz=qz;break;}}
     const old=turrets.findIndex(t=>t.by===by);if(old>=0)turretOff(old);
-    const n=spawnSoldier(ET.torretta?'torretta':'fante',{team:'a',x:tx,z:tz,hold:true,name:'Torretta'});n.owner=by;n.yaw=yaw+Math.PI;n.fireT=.6;turrets.push({n,by,end:skClock+35});x=tx;z=tz;
+    const n=spawnSoldier(ET.torretta?'torretta':'fante',{team:'a',x,z,hold:true,name:'Torretta'});n.owner=by;n.yaw=yaw+Math.PI;n.fireT=.6;turrets.push({n,by,end:skClock+35});
   }
   mpEv(['sk',k,by,r2(x),r2(z)]);skillShow(k,by,x,z);
 }

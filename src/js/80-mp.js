@@ -264,7 +264,7 @@ function quitToMenu(){
   if(document.pointerLockElement)document.exitPointerLock();
   $('best').textContent=game.best?'Record: '+game.best:'';$('retry').textContent='Riprova';
 }
-$('quitbtn').onclick=()=>{$('quittxt').textContent=MP.on&&MP.host?'Sei il leader: se abbandoni la partita finisce per tutti.':MP.on?'Lascerai la squadra: gli altri continuano.':'Perderai i progressi di questa partita.';show('quitm',true);};
+$('quitbtn').onclick=()=>{$('quittxt').textContent=MP.on&&MP.host?'Sei il leader: se abbandoni la partita finisce per tutti.':MP.on?'Lascerai la squadra: gli altri continuano.':'Tieni l’esperienza guadagnata finora, ma perdi i premi di fine partita.';show('quitm',true);};
 $('quitno').onclick=()=>show('quitm',false);
 $('quityes').onclick=quitToMenu;
 const inviteLink=()=>location.origin+'/?room='+(MP.room?MP.room.code:'');

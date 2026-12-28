@@ -20,11 +20,12 @@ function wIcon(i){ // portrait made by 40-weapons (data URL, markup or canvas), 
   if(typeof weaponIcon!=='function')return '';let v=weaponIcon(i); // eslint-disable-line no-undef
   if(v&&v.toDataURL)v=v.toDataURL();return !v?'':typeof v==='string'&&v[0]==='<'?v:'<img src="'+esc(v)+'" alt="">';
 }
-const STATS=[['dmg','Danno'],['rate','Cadenza'],['range','Gittata'],['ctl','Controllo'],['mob','Mobilità']];
-function wStats(w){ // bars 0..1 from the numbers actually in use (upgrades and attachments included)
-  const c=v=>clamp(v,.04,1);if(w.melee)return {dmg:c(w.dmg/120),rate:c(w.rpm/900),mob:1};
+const STATS=[['danno','Danno'],['cadenza','Cadenza'],['precisione','Precisione'],['controllo','Controllo'],['mobilita','Mobilità']];
+function barsOf(w){ // 0..1 from the numbers actually in use (upgrades and attachments included)
+  if(typeof wStats==='function')return wStats(w); // eslint-disable-line no-undef
+  const c=v=>clamp(v,.04,1);if(w.melee)return {danno:c(w.dmg/120),cadenza:c(w.rpm/900),mobilita:1};
   if(w.grenade||w.res0<=5)return null;
-  return {dmg:c(Math.sqrt(w.dmg*(w.pellets||1)/150)),rate:c(w.rpm/900),range:c(Math.sqrt(w.range/600)*(w.pellets>1?.7:1)),ctl:c(1-w.kick*9-w.spread*5),mob:c(((w.spd||1)-.6)/.5)};
+  return {danno:c(Math.sqrt(w.dmg*(w.pellets||1)/210)),cadenza:c(w.rpm/1000),precisione:c(1-w.adsSpread*40-w.spread*20),controllo:c(1-w.kick*8),mobilita:c(((w.spd||1)-.6)/.5)};
 }
 
 // ---------------------------------------------------------------- screens
@@ -50,7 +51,7 @@ const SCREENS={
       +'<div class="act"><span class="rew">'+esc(CLASSES[PROF.cls].name)+', livello '+clsLevel(PROF.cls).l+'</span>'+btn('go','Inizia','btn')+'</div></div>';
   },
   arm(){
-    const w=W[armSel],own=PROF.own.includes(w.id),lv=wLvl(w),open=PROF.lvl>=lv,c=wCost(w),u=PROF.upg[w.id]||{},st=wStats(w);
+    const w=W[armSel],own=PROF.own.includes(w.id),lv=wLvl(w),open=PROF.lvl>=lv,c=wCost(w),u=PROF.upg[w.id]||{},st=barsOf(w);
     const list=SLOT_N.map((n,s)=>'<h4>'+n+'</h4><div class="wl">'+W.map((x,i)=>wSlot(x)!==s?'':btn('wsel:'+i,'<i class="wi">'+wIcon(i)+'</i><span><b>'+esc(x.short||x.name)+'</b><small>'+(PROF.own.includes(x.id)?'Tua':PROF.lvl<wLvl(x)?'Livello '+wLvl(x):fmtN(wCost(x))+' crediti')+'</small></span>',(i===armSel?'on ':'')+(PROF.own.includes(x.id)?'own':''))).join('')+'</div>').join('');
     const who=wSlot(w)?'Tutte le classi':Object.keys(CLASSES).filter(k=>canUse(k,w)).map(k=>CLASSES[k].name).join(', ');
     let d='<small class="kick">'+esc(who)+'</small><h3>'+esc(w.name)+'</h3>'+(w.desc?'<p>'+esc(w.desc)+'</p>':'');
@@ -69,7 +70,7 @@ const SCREENS={
   },
   cls(){
     const c=clsSel||(clsSel=PROF.cls),C=CLASSES[c],S=SKILLS[C.skill],op=clsOpen(c),L=clsLevel(c),kit=kitOf(c);
-    return '<div class="col scroll"><div class="ml cl">'+Object.entries(CLASSES).map(([k,x])=>btn('csel:'+k,emb(k)+'<span><b>'+x.name+'</b><small>'+(clsOpen(k)?(k===PROF.cls?'In uso, livello ':'Livello ')+clsLevel(k).l:'Si sblocca al livello '+x.lv)+'</small></span>',(k===c?'on ':'')+(clsOpen(k)?'':'lk'))).join('')+'</div></div><div class="mid"></div>'
+    return '<div class="col scroll"><div class="ml cl">'+Object.entries(CLASSES).map(([k,x])=>btn('csel:'+k,emb(k)+'<span><b>'+x.name+'</b><small>'+(clsOpen(k)?(k===PROF.cls?'In uso, livello ':'Livello ')+clsLevel(k).l:'Dal livello '+x.lv)+'</small></span>',(k===c?'on ':'')+(clsOpen(k)?'':'lk'))).join('')+'</div></div><div class="mid"></div>'
       +'<div class="col pn det"><div class="scroll"><h3>'+C.name+'</h3><p>'+C.desc+'</p>'
       +(op?'<div class="clv"><span>Livello classe '+L.l+'</span><i class="xpb"><i style="width:'+Math.round(L.k*100)+'%"></i></i><small>Ogni livello: +2 salute, abilità pronta il 2% prima</small></div>':'')
       +'<div class="abil"><b>'+S.name+'</b><small>Abilità, ricarica '+Math.round(S.cd*(C.mod.cool||1)*(1-.02*(L.l-1)))+' s</small><p>'+S.desc+'</p></div>'
@@ -86,9 +87,13 @@ const SCREENS={
       +'<div class="col pn"><div class="scroll"><h4>Medaglie</h4><div class="mds">'+Object.entries(MEDALS).map(([k,m])=>'<div class="'+(PROF.med[k]?'on':'')+'"><em>'+fmtN(PROF.med[k])+'</em><span><b>'+m[0]+'</b><small>'+m[1]+'</small></span></div>').join('')+'</div></div></div>';
   },
 };
-// attachments: ATTS[weapon slot] comes from the weapon file as [{slot,id,name,desc,lv,c,for(w)}]; the empty one is always there
-const ATT_N={sight:'Mirino',muzzle:'Volata',mag:'Caricatore',grip:'Impugnatura'};
-function attFor(w){return [];}
+// attachments (ATT and attFits in 40-weapons.js) that this weapon can mount: [slot, label, [{id,name,desc,lv,c}]]; the standard piece is always there
+const ATT_N={sight:'Mirino',muzzle:'Volata',mag:'Caricatore',grip:'Impugnatura'},ATT_LV={sight:2,muzzle:4,mag:6,grip:8};
+/* eslint-disable no-undef */
+function attFor(w){if(typeof ATT==='undefined')return [];
+  return Object.keys(ATT).map(s=>[s,ATT_N[s]||s,Object.keys(ATT[s]).filter(k=>attFits(w,s,k)).map((k,i)=>({id:k,name:ATT[s][k].name,desc:ATT[s][k].desc,c:ATT[s][k].cost||0,lv:(ATT_LV[s]||2)+i*2}))]).filter(x=>x[2].length).map(([s,n,l])=>[s,n,[{id:'',name:'Di serie',desc:'',c:0},...l]]);}
+const lookOf=c=>typeof mkSoldier==='function'?mkSoldier({pesante:'corazzato',geniere:'assalto',cecchino:'cecchino'}[c]||'fante','a'):buildSoldier(true);
+/* eslint-enable no-undef */
 
 const ACT={
   nav:s=>nav(s),
@@ -196,7 +201,7 @@ function drawPlan(){ // tactical plan drawn from the real walls of the loaded ma
 }
 function operator(){ // stands at the squad's entrance
   const c=scr==='cls'&&clsSel||PROF.cls,key=c+MAP.id;
-  if(opKey!==key){opKey=key;if(opG)scene.remove(opG);opS=buildSoldier(true);opG=opS.g;opG.scale.set(c==='pesante'?1.1:1,c==='ricognitore'?.97:1,c==='pesante'?1.08:1);scene.add(opG);}
+  if(opKey!==key){opKey=key;if(opG)scene.remove(opG);opS=lookOf(c);opG=opS.g;opG.scale.set(c==='pesante'?1.1:1,c==='ricognitore'?.97:1,c==='pesante'?1.08:1);scene.add(opG);}
   if(opMap!==MAP){opMap=MAP;const [x,z]=MAP.spawn[0],s=Math.atan2(sunDir.x,sunDir.z);let bs=-1e9; // look for a side where the light is good, the view is open and the map is behind
     for(const o of [-1.9,-1.5,-1.1,-.7,.7,1.1,1.5,1.9]){const a=s+o,cx=x+Math.sin(a)*3.4,cz=z+Math.cos(a)*3.4;
       const hit=['x','z'].some(k=>Math.abs(k==='x'?cx:cz)>MAP.b-1)||segBlocked(new V3(cx,1.4,cz),new V3(x,1.2,z))||insideCollider(new V3(cx,1.4,cz));
@@ -227,8 +232,9 @@ function weaponShow(i,dt){ // the chosen weapon turns in front of the camera
   const key=i<0?'':i+JSON.stringify(PROF.att[W[i].id]||0);
   if(key!==showKey){showKey=key;if(showG)showG.removeFromParent();showG=null;
     if(i>=0){const w=W[i],m=w.g.clone(),b=new THREE.Box3();m.visible=true;m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);
-      const arms=[];m.traverse(o=>{if(o.isMesh&&(o.material===M.glove||o.material===M.sleeve))arms.push(o);if(o.isGroup&&o.children.length&&o.children[0].material&&o.children[0].material.map===T.flash)arms.push(o);});arms.forEach(o=>o.removeFromParent());
-      m.updateMatrixWorld(true);m.traverse(o=>{if(o.isMesh)b.expandByObject(o);});const s=b.getSize(new V3()),c=b.getCenter(new V3()),k=1/Math.max(s.z,s.y*1.5,.001);m.position.copy(c).multiplyScalar(-1);
+      const A=[],Z=[];w.g.traverse(o=>A.push(o));m.traverse(o=>Z.push(o)); // same order: hide the hands and the flash of the copy, show the stock
+      A.forEach((o,j)=>{if(o===w.rh||o===w.lh||o===w.flash||o.name==='mflash'||o.material===M.glove||o.material===M.sleeve)Z[j].visible=false;else if(w.hideAds&&w.hideAds.includes(o))Z[j].visible=true;});
+      m.updateMatrixWorld(true);m.traverseVisible(o=>{if(o.isMesh){o.geometry.computeBoundingBox();b.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));}});const s=b.getSize(new V3()),c=b.getCenter(new V3()),k=1/Math.max(s.z,s.y*1.5,.001);m.position.copy(c).multiplyScalar(-1);
       showG=new THREE.Group();const p=new THREE.Group();p.add(m);showG.add(p);showG.userData.k=k;camera.add(showG);showG.rotation.y=1.2;}}
   if(!showG)return;const hw=Math.tan(camera.fov*Math.PI/360)*camera.aspect*2.6;showG.position.set(midX*hw,.13,-2.6);showG.scale.setScalar(showG.userData.k*Math.min(1,midW*hw*2));showG.rotation.set(.12,1.57+Math.sin(time*.45)*.75,0,'XYZ');
 }
