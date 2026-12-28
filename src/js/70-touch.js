@@ -1,4 +1,5 @@
 /* ================================================================== TOUCH CONTROLS */
+/* global zoomK */
 let tchOn=false,jid=null,lid=null,jx=0,jy=0,lx=0,ly=0,TEDIT=false,TEDIT_FROM='menu';
 const TL=(()=>{try{return JSON.parse(localStorage.getItem('up_tl')||'{}')||{};}catch(e){return {};}})(); // saved button layout: {s: scale, p: {id: [x,y] as fractions of the screen}}
 const JR=56;
@@ -24,7 +25,7 @@ if(TOUCH){
   $('tc').append($('radio')); // on phones the radio sits under the scores: the bottom belongs to the buttons
   const cap=(el,e)=>{try{el.setPointerCapture(e.pointerId);}catch(_){}};
   const z=$('tzone'),jb=$('jbase'),jk=$('jknob');
-  const lookBy=(dx,dy)=>{const k=.0044*sens*(1-adsT*(1-SET.ads))*(aimT.u&&aimT.ang<.05?1-.5*aimHelp()*(1-aimT.ang/.05):1);player.yaw-=dx*k;player.pitch=clamp(player.pitch-dy*k*(SET.invy?-1:1),-1.5,1.5);mouse.dx+=dx;mouse.dy+=dy;};
+  const lookBy=(dx,dy)=>{const k=.0044*sens*(1-adsT*(1-SET.ads))*(typeof zoomK==='function'?zoomK():1)*(aimT.u&&aimT.ang<.05?1-.5*aimHelp()*(1-aimT.ang/.05):1);player.yaw-=dx*k;player.pitch=clamp(player.pitch-dy*k*(SET.invy?-1:1),-1.5,1.5);mouse.dx+=dx;mouse.dy+=dy;};
   const stick=e=>{let dx=e.clientX-jx,dy=e.clientY-jy;const l=Math.hypot(dx,dy);if(l>JR){dx*=JR/l;dy*=JR/l;}
     jk.style.transform='translate('+dx+'px,'+dy+'px)';
     const nx=dx/JR,ny=-dy/JR,m=Math.hypot(nx,ny);tj.x=m<.12?0:nx;tj.y=m<.12?0:ny;tj.sprint=m>.92&&ny>.5;};

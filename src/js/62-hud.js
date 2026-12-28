@@ -162,6 +162,7 @@ const medGlyph=m=>{const s=((m.id||'')+' '+(m.label||'')).toLowerCase();for(cons
 function hudRadioMedals(dt){
   const r=game.radio,k=r&&r.txt?(r.who||'')+'|'+r.txt+'|'+(r.id||r.n||''):'';
   if(k!==radioS.key){radioS.key=k;if(k){radioS.who=String(r.who||'Radio');radioS.txt=String(r.txt);radioS.t=clamp(1.8+radioS.txt.length*.06,3.2,9);setTxt('radwho',radioS.who);setTxt('radtxt',radioS.txt);portrait($('radpic').getContext('2d'),radioS.who,112);}}
+  if(!k)radioS.t=Math.min(radioS.t,1.2); // off the air (also: a new match has begun)
   if(!(TOUCH&&game.bannerT>0))radioS.t=Math.max(0,radioS.t-dt);setCls('radio','on',radioS.t>0&&!(TOUCH&&game.bannerT>0));
   medalS.t=Math.max(0,medalS.t-dt);
   if(!medalS.t){medalS.m=null;const q=game.medals;if(Array.isArray(q)&&q.length){const m=medalS.m=q.shift()||{};medalS.t=q.length>2?1.1:1.9;
