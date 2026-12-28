@@ -6,13 +6,15 @@ const detTex=(()=>{const N=128,c=cnv(N),x=c.getContext('2d'),im=x.createImageDat
     im.data[k]=(a>.56?.42:b>.55?1:.68)*235*(w?1:.94);im.data[k+1]=g*255;im.data[k+2]=0;im.data[k+3]=255;}
   x.putImageData(im,0,0);return toTex(c);})();
 const UM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:1,map:detTex});
+const UMrim={value:.05}; // light along the outline: strong at night, so that dark uniforms do not vanish
 UM.onBeforeCompile=sh=>{
+  sh.uniforms.uRim=UMrim;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aS;varying vec4 vS;').replace('#include <begin_vertex>','#include <begin_vertex>\nvS=aS;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vS;')
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vS;uniform float uRim;')
     .replace('#include <map_fragment>','vec4 dt=texture2D(map,vMapUv);diffuseColor.rgb*=mix(1.0,dt.r*1.5,vS.w)*(0.78+0.44*dt.g);')
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(vS.x+(dt.g-0.5)*0.3,0.06,1.0);')
     .replace('#include <metalnessmap_fragment>','float metalnessFactor=vS.y;')
-    .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vColor.rgb*vS.z*5.5;');
+    .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vColor.rgb*vS.z*5.5+vec3(.5,.66,.9)*uRim*pow(1.0-clamp(dot(normalize(vViewPosition),normal),0.0,1.0),2.5);');
 };
 UM.clone=function(){const m=new THREE.MeshStandardMaterial().copy(this);m.onBeforeCompile=this.onBeforeCompile;return m;}; // copy() drops the shader patch (tinted avatars)
 const SF={cloth:[.95,0,0,0],camo:[.93,0,0,1],plate:[.62,.12,0,.2],hard:[.55,.25,0,0],gun:[.42,.65,0,0],steel:[.34,.9,0,0],armor:[.5,.55,0,0],skin:[.7,0,0,0],rubber:[.88,0,0,0],glass:[.12,.5,0,0],glow:[.5,0,1,0],hot:[.5,0,2.4,0],soft:[.5,0,.28,0]};

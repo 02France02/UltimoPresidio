@@ -122,7 +122,7 @@ const bossBar=()=>{const u=npcs.find(n=>n.alive&&n.K.boss&&n.team!=='a')||drones
 // the shapes are built once per map and kept: one every few frames at the start of the match, so that no spawn makes the game stutter
 const warmL=[];let warmT=0,warmId='';
 function warmUnits(dt){
-  if(warmId!==MAP.id){warmId=MAP.id;if(!isGuest())coverPoints();warmL.length=0;for(const k in KGUN)for(const v of[1,2])warmL.push(['sold:'+k+'e'+MAP.id+v,k==='corazzato'?JBON:SBON,()=>fillSoldier(k,palOf('e'),v,false),1.7,.95]);
+  if(warmId!==MAP.id){warmId=MAP.id;if(!isGuest())coverPoints();warmL.length=0;UMrim.value=MAP.env.night?.42:.05;for(const k in KGUN)for(const v of[1,2])warmL.push(['sold:'+k+'e'+MAP.id+v,k==='corazzato'?JBON:SBON,()=>fillSoldier(k,palOf('e'),v,false),1.7,.95]);
     for(const v of[1,2])warmL.push(['sold:fantea'+MAP.id+v,SBON,()=>fillSoldier('fante',palOf('a'),v,true),1.7,.95]);warmL.push(['hounde'+MAP.id,HBON,()=>fillHound(palOf('e')),1.1,.5]);}
   if(!warmL.length||(warmT-=dt)>0)return;warmT=.12;const [k,b,f,r,m]=warmL.shift();if(!RIGS[k])rigGeo(k,b,f(),r,m);
 }
