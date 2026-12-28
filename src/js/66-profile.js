@@ -4,10 +4,10 @@ const lvlNeed=l=>1500+450*(l-1);        // XP from level l to l+1
 const clsNeed=l=>2500+1500*(l-1);       // the same for the level of a class
 const lvlBonus=l=>100+10*l;             // credits for reaching level l
 // slot: 0 main, 1 side arm, 2 melee, 3 gear; lv: player level that opens the purchase; c: price when the weapon has no `cost`
-const WX={rifle:{s:0,lv:1,c:0},pistol:{s:1,lv:1,c:0},knife:{s:2,lv:1,c:0},gren:{s:3,lv:1,c:0},smoke:{s:3,lv:2,c:300},smg:{s:0,lv:2,c:600},flash:{s:3,lv:3,c:400},shotgun:{s:0,lv:3,c:700},
+const WLV={rifle:{s:0,lv:1,c:0},pistol:{s:1,lv:1,c:0},knife:{s:2,lv:1,c:0},gren:{s:3,lv:1,c:0},smoke:{s:3,lv:2,c:300},smg:{s:0,lv:2,c:600},flash:{s:3,lv:3,c:400},shotgun:{s:0,lv:3,c:700},
   carbine:{s:0,lv:4,c:900},shield:{s:1,lv:5,c:900},lmg:{s:0,lv:5,c:1200},magnum:{s:1,lv:7,c:1100},sniper:{s:0,lv:7,c:1400},launcher:{s:3,lv:10,c:2200}};
 const SLOT_N=['Arma principale','Arma secondaria','Corpo a corpo','Equipaggiamento'];
-const wSlot=w=>WX[w.id]?WX[w.id].s:0,wLvl=w=>w.lvl||(WX[w.id]||{lv:1}).lv,wCost=w=>w.cost??(WX[w.id]||{c:1000}).c;
+const wSlot=w=>WLV[w.id]?WLV[w.id].s:0,wLvl=w=>w.lvl||(WLV[w.id]||{lv:1}).lv,wCost=w=>w.cost??(WLV[w.id]||{c:1000}).c;
 const UPG=[['dmg','Danno','+4% danno'],['ctl','Controllo','−8% rinculo e dispersione'],['rel','Ricarica','+7% velocità di ricarica'],['mag','Capienza','+10% colpi nel caricatore']]; // effect of each level
 const upgFor=w=>w.melee?['dmg']:w.res0<=5?['mag']:w.pellets&&w.reload?['dmg','ctl','rel','mag']:['dmg'];
 const upgCost=l=>[250,600,1200][l];

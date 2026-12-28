@@ -170,6 +170,7 @@ $('mpmode').addEventListener('change',mpSync);$('mpbtn').addEventListener('click
 $('mpname').addEventListener('input',()=>lsSet('up_name',$('mpname').value.trim()));
 
 const roomText=r=>{const m=MODES[r.mode]||MODES.coop,mi=r.mode==='camp'&&missions().find(x=>x.id===r.mission);return [m.name,mi?mi.name:mapName(r.map),m.noTime?'':r.dur?r.dur+' minuti':'senza limite di tempo',m.noFoes||mi?'':FOES_L[r.foes||'both'],r.mode==='duel'?'':'difficoltà '+DIFF_L[r.diff||'normal']].filter(Boolean).join(', ');};
+for(const o of [...$('quality').options])if(!QUAL[o.value])o.remove(); // only the levels that 34-post.js knows
 function pauseInfo(){
   const o=game.ob;$('pmode').textContent=MODES[game.mode].name+', '+MAP.name;
   $('pinfo').textContent=(o.t?o.t+(o.s?': '+o.s:''):game.mode==='coop'?'Ondata '+(game.wave||1)+', '+fmtN(game.score)+' punti':'')||'';
@@ -220,8 +221,8 @@ function menuCam(dt){ // called by step() while the menu is on the page
     muzzleLight.color.setHex(0xffd9b0);muzzleLight.position.set(x+Math.sin(camA-.9)*2.6,2.5,z+Math.cos(camA-.9)*2.6);muzzleLight.intensity=op?16:0;
     if(arm){muzzleLight.position.set(_mc.x+rx*-1.2,2.6,_mc.z+rz*-1.2);muzzleLight.intensity=34;}
   }else{
-    if(opG)opG.visible=false;muzzleLight.intensity=0;const a=time*.045+2.2,q=MAP.b*.78;
-    _mc.set(Math.cos(a)*q,11+Math.sin(time*.1)*3,Math.sin(a)*q);{const o=MAP.b*.3*(scr==='prof'?0:1);_ml.set(-Math.sin(a)*-o,1.5,Math.cos(a)*-o);}
+    if(opG)opG.visible=false;muzzleLight.intensity=0;const a=time*.045+2.2,V=MAP.menu||{r:MAP.b*.78,h:11,y:1.5},q=V.r;
+    _mc.set(Math.cos(a)*q,V.h+Math.sin(time*.1)*V.h*.22,Math.sin(a)*q);{const o=MAP.b*.3*(scr==='prof'?0:1);_ml.set(Math.sin(a)*o,V.y,-Math.cos(a)*o);}
     if(shot&&time>shot){shot=0;camera.position.copy(_mc);camera.lookAt(_ml);camera.updateMatrixWorld(true);mapPhoto();}
   }
   camera.position.copy(_mc);camera.rotation.set(0,0,0);camera.lookAt(_ml);
