@@ -11,12 +11,12 @@ function step(dt){
   const live=st==='playing'||st==='down'||(MP.on&&st==='paused'); // in multiplayer the world never stops
   if(live){
     if(!player.alive&&player.respawnT>0){player.respawnT-=dt;if(player.respawnT<=0)revivePlayer();}
-    if(game.duration&&!isGuest()){game.timeLeft-=dt;if(game.timeLeft<=0){timeUp();return;}}
+    if(game.duration&&!isGuest()){if(!game.over){game.timeLeft-=dt;if(game.timeLeft<=0){timeUp();return;}}}
     if(st==='playing'){updatePlayer(dt);updateWeapon(dt);}
     else if(st==='down'){player.deadT=Math.min(1,player.deadT+dt*1.4);camera.position.y=lerp(camera.position.y,player.pos.y+.35,player.deadT*.2);camera.rotation.z=lerp(camera.rotation.z,.9,player.deadT*.12);}
     if(isGuest()){for(const d of drones)updateDroneProxy(d,dt);for(const n of npcs)updateSoldierProxy(n,dt);}
     else{for(const d of drones.slice())updateDrone(d,dt);for(const n of npcs.slice())updateSoldier(n,dt);}
-    updateBolts(dt);updateGrenades(dt);updatePickups(dt);if(!isGuest()){if(duel())duelTick(dt);else updateWaves(dt);}
+    updateBolts(dt);updateGrenades(dt);updatePickups(dt);if(!isGuest()&&!game.over)MODES[game.mode].tick(dt);
     for(let i=timers.length-1;i>=0;i--){timers[i].t-=dt;if(timers[i].t<=0){const f=timers[i].fn;timers.splice(i,1);f();}}
     if(MP.on){updateRemotes(dt);mpTick(dt);}
     updateHud(dt);
@@ -26,10 +26,12 @@ function step(dt){
     if(!isGuest())for(const d of drones.slice())updateDrone(d,dt);
     updateBolts(dt);
   }else if(st==='menu'&&!VR.on){
-    const a=time*.05+2.2;camera.position.set(Math.cos(a)*40,9+Math.sin(time*.1)*2,Math.sin(a)*40);camera.rotation.set(0,0,0);camera.lookAt(0,2.5,0);
+    const a=time*.05+2.2,q=MAP.b*.8;camera.position.set(Math.cos(a)*q,9+Math.sin(time*.1)*2,Math.sin(a)*q);camera.rotation.set(0,0,0);camera.lookAt(0,2.5,0);
     if(camera.fov!==60){camera.fov=60;camera.updateProjectionMatrix();}
   }
+  updateMarkers();
   if(st!=='paused'||MP.on){
+    updateWeather(dt);
     smoke.update(dt);fire.update(dt);
     const us=VR.on?700:renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360));smoke.mat.uniforms.uScale.value=fire.mat.uniforms.uScale.value=us;
     for(const f of flashes){f.t+=dt;const k=1-f.t/f.dur;f.l.intensity=k>0?f.peak*k*k:0;}

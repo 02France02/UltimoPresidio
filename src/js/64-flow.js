@@ -1,91 +1,27 @@
 /* ================================================================== GAME FLOW + HUD */
-const game={state:'boot',wave:0,score:0,kills:0,queue:[],spawnT:0,between:0,dmgFx:0,dmgDirT:0,dmgAng:0,hitT:0,hitKill:false,best:0,bannerT:0};
+const game={state:'boot',wave:0,score:0,kills:0,queue:[],spawnT:0,between:0,dmgFx:0,dmgDirT:0,dmgAng:0,hitT:0,hitKill:false,best:0,bannerT:0,mode:'coop',map:'deposito',mission:null,ob:obNew(),over:null,myKills:0};
+game.sel={mode:'coop',map:'deposito',mission:null}; // single player choice, set by the menus
 try{game.best=+(localStorage.getItem('up_best')||0);}catch(e){}
-const hudCache={};function setTxt(id,v){if(hudCache[id]!==v){hudCache[id]=v;$(id).textContent=v;}}
-function feed(t){const d=document.createElement('div');d.textContent=t;$('feed').prepend(d);setTimeout(()=>d.remove(),2300);}
-function banner(h,p,dur=2.6){mpEv(['ban',h,p||'']);$('bh').textContent=h;$('bp').textContent=p||'';$('banner').style.opacity=1;game.bannerT=dur;}
-const fmtT=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
-function slotLabel(i){return inv[i]>=0?W[inv[i]].short:'—';}
-function updateSlotLabels(){document.querySelectorAll('#slots span').forEach((s,i)=>{s.textContent=keyName(KB['w'+(i+1)][0])+' '+slotLabel(i);});}
-function hudWeapon(){
-  const slot=inv.indexOf(curW);setTxt('wname',W[curW].name);
-  document.querySelectorAll('#slots span').forEach((s,i)=>s.classList.toggle('on',i===slot));
-  document.querySelectorAll('.wb').forEach(b=>{const i=+b.dataset.w;b.classList.toggle('on',i===slot);b.classList.toggle('off',inv[i]<0);});
-  $('tb_aim').textContent=W[curW].shield?'Scudo':'Mira';updateSlotLabels();
-}
-function startWave(n){
-  game.wave=n;if(MP.host)reviveAll();const q=[];
-  const dr=game.foes!=='soldiers',so=game.foes!=='drones',k=dm().n; // which enemies take part and how many
-  if(dr){for(let i=0;i<Math.round((3+n)*k);i++)q.push('scout');
-    if(n>=2)for(let i=0;i<Math.floor(n*1.1*k);i++)q.push('seeker');
-    if(n>=3)for(let i=0;i<Math.floor((n-1)/2*k);i++)q.push('heavy');}
-  if(so)for(let i=0;i<Math.min(10,Math.ceil((dr?n*.8:n*1.4+1)*k));i++)q.push('soldier');
-  for(let i=q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]];}
-  game.queue=q;game.spawnT=.5;banner('ONDATA '+n,q.length+' ostili in avvicinamento');
-}
-function updateWaves(dt){
-  if(game.between>0){game.between-=dt;if(game.between<=0)startWave(game.wave+1);return;}
-  const alive=drones.filter(d=>d.alive).length+npcs.filter(n=>n.alive).length;
-  if(game.queue.length&&alive<11){game.spawnT-=dt;if(game.spawnT<=0){game.spawnT=rand(.6,1.4);const k=game.queue.pop();if(k==='soldier')spawnSoldier();else spawnDrone(k);}}
-  if(!game.queue.length&&drones.length===0&&!npcs.some(n=>n.alive)){
-    game.between=6;game.score+=game.wave*150;player.hp=Math.min(100,player.hp+20);mpEv(['wd']);
-    for(const w of ownedW())if(w.reserve<w.resMax)w.reserve=Math.min(w.resMax,w.reserve+w.mag);
-    restoreBunkers();restoreBreakables();const arm=supplyDrop();
-    banner('ONDATA COMPLETATA','Bonus +'+game.wave*150+' · rifornimenti nei bunker'+(arm?' · ARMATURA disponibile':''));
-    barrelSpecs.forEach(sp=>{if(!sp.alive&&!anyIn(q=>Math.hypot(sp.x-q.x,sp.z-q.z)<=6))spawnBarrel(sp);});
-  }
-}
-const rctx=$('radar').getContext('2d');
-function drawRadar(){
-  const c=rctx,R0=70;c.clearRect(0,0,150,150);c.save();c.translate(75,75);
-  c.beginPath();c.arc(0,0,R0,0,6.283);c.fillStyle='rgba(8,12,10,.5)';c.fill();c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=1.5;c.stroke();
-  c.beginPath();c.arc(0,0,R0/2,0,6.283);c.strokeStyle='rgba(255,255,255,.12)';c.stroke();
-  const sy=Math.sin(player.yaw),cy=Math.cos(player.yaw),sc=R0/55;
-  const plot=(x,z,col,s,sq)=>{const tx=x-player.pos.x,tz=z-player.pos.z;let lx=(tx*cy-tz*sy)*sc,ly=(-tx*sy-tz*cy)*sc;const l=Math.hypot(lx,ly);if(l>R0-4){lx*=(R0-4)/l;ly*=(R0-4)/l;}
-    c.beginPath();if(sq)c.rect(lx-s,-ly-s,2*s,2*s);else c.arc(lx,-ly,s,0,6.283);c.fillStyle=col;c.fill();};
-  for(const b of bunkers)plot(b.x,b.z,'rgba(170,190,180,.45)',4,true);
-  for(const p of pickups)plot(p.g.position.x,p.g.position.z,PKC[p.kind],p.kind==='armor'?4:2.5);
-  for(const d of drones)if(d.alive)plot(d.obj.position.x,d.obj.position.z,d.type==='seeker'?'#ff2a2a':'#ff7a3a',d.type==='heavy'?5:3.2);
-  for(const n of npcs)if(n.alive)plot(n.obj.position.x,n.obj.position.z,'#ff3030',3.4);
-  if(!duel())for(const r of MP.remotes.values())plot(r.pos.x,r.pos.z,r.alive?'#5ac8ff':'#456',3.8); // no radar for the opponent in a duel
-  c.beginPath();c.moveTo(0,-6);c.lineTo(4.5,5);c.lineTo(-4.5,5);c.closePath();c.fillStyle='#fff';c.fill();c.restore();
-}
-const hintKey=a=>VR.on?{reload:'B',take:'il grilletto sinistro'}[a]:TOUCH?{reload:'RIC.',take:'PRENDI'}[a]:keyName(KB[a][0]||KB[a][1]); // button names of the device in use (headset / phone / keyboard)
-function updateHud(dt){
-  const w=W[curW];
-  setTxt('wave',game.wave||1);setTxt('left',isGuest()?(game.left||0):drones.filter(d=>d.alive).length+npcs.filter(n=>n.alive).length+game.queue.length);setTxt('score',game.score);setTxt('tleft',game.duration?fmtT(game.timeLeft):'∞');
-  if(duel()){const my=game.duel[MP.id]||0,opp=Object.keys(game.duel).reduce((a,k)=>a+(+k!==MP.id?game.duel[k]:0),0);setTxt('lw','Tu');setTxt('wave',my);setTxt('ll','Avversario');setTxt('left',opp);setTxt('ls','Cadute');setTxt('score',game.deaths||0);}
-  else{setTxt('lw','Ondata');setTxt('ll','Ostili');setTxt('ls','Punti');}
-  setTxt('hpnum',Math.ceil(player.hp));$('hpfill').style.width=player.hp+'%';$('hpfill').style.background=player.hp<30?'#ff4a3a':'#e9efe6';
-  setTxt('shnum',Math.ceil(player.shield));$('shfill').style.width=player.shield/shieldMax()*100+'%';
-  setTxt('armor',player.armor?ARM_NAME[player.armor]+' · −'+Math.round(ARM[player.armor]*100)+'% danni':'');
-  $('adrow').classList.toggle('hidden',!(player.adrenT>0));$('adfill').style.width=player.adrenT/ADR_T*100+'%';
-  const rp=player.rsHp/RS_MAX*100;setTxt('rsnum',Math.round(rp)+'%');$('rsfill').style.width=rp+'%';$('rsfill').style.background=player.rsBroken?'#ff4a3a':(player.rsT<3?'#ffb040':'#b8c4d0');$('rsrow').classList.toggle('hidden',!hasShield());
-  const mel=!!w.melee;setTxt('ain',mel?'—':w.ammo);setTxt('ares',mel?'':'/ '+(w.reserve===Infinity?'∞':w.reserve));$('ain').style.color=(!mel&&w.ammo<=w.mag*.25)?'#ff6a5a':'#fff';
-  const press=VR.on||!TOUCH?'Premi ':'Tocca ',swm=game.swapId?press+hintKey('take')+' per prendere '+game.swapName+' al posto di '+w.short:'';
-  setTxt('hint',swm||(mel?'':w.reloading?'Ricarica in corso…':(w.ammo===0&&w.reserve<=0)?'Munizioni esaurite — cambia arma':(w.ammo<=w.mag*.2?press+hintKey('reload')+' per ricaricare':'')));
-  $('tb_take').classList.toggle('hidden',!(game.swapId||TEDIT));
-  const cr=$('cross');cr.style.setProperty('--g',(5+curSpread*520)+'px');cr.style.opacity=clamp(1-adsT*(w.shield?0:2.2),0,1)*(1-sprintT*.6);
-  game.hitT=Math.max(0,game.hitT-dt*4);$('hit').style.opacity=game.hitT;$('hitp').setAttribute('stroke',game.hitKill?'#ff4030':'#fff');
-  game.dmgDirT=Math.max(0,game.dmgDirT-dt*.9);const dd=$('dmgdir');dd.style.opacity=game.dmgDirT;dd.style.transform='rotate('+game.dmgAng+'rad)';
-  if(game.bannerT>0){game.bannerT-=dt;if(game.bannerT<=0)$('banner').style.opacity=0;}
-  drawRadar();
-  if(SET.fps)setTxt('fpsb',Math.round(fpsA)+' FPS');
-}
-function resetGame(){
+function resetGame(){applyClass();player.maxHp=MOD.hp;game.over=null;game.ob=obNew();game.myKills=0;
   drones.slice().forEach(removeDrone);npcs.slice().forEach(removeSoldier);grenades.forEach(g=>scene.remove(g.m));grenades.length=0;bloods.forEach(m=>{m.visible=false;});bolts.forEach(b=>{b.on=false;b.m.visible=false;});pickups.forEach(p=>scene.remove(p.g));pickups.length=0;timers.length=0;
   barrelSpecs.forEach(sp=>{if(!sp.alive)spawnBarrel(sp);});restoreBreakables(true);restoreBunkers(true);
-  Object.assign(player,{hp:100,shield:0,armor:0,adrenT:0,adrK:0,shieldUp:false,rsHp:RS_MAX,rsT:3,rsBroken:false,slideT:0,slideCd:0,cPrev:false,lastHurt:9,invT:0,respawnT:0,yaw:0,pitch:0,alive:true,recP:0,recY:0,shake:0,dip:0,deadT:0,crouchT:0});{const sp=spawnAt(true);player.pos.set(sp[0],0,sp[1]);}player.vel.set(0,0,0);
-  W.forEach(w=>{w.ammo=w.mag;w.reserve=w.res0;w.reloading=false;w.cool=0;w.g.visible=false;});curW=0;switchTo=-1;switchT=0;inv[0]=0;inv[1]=1;inv[2]=2;inv[3]=-1;W[0].g.visible=true;hudWeapon();
+  Object.assign(player,{hp:player.maxHp,cloak:0,shield:0,armor:0,adrenT:0,adrK:0,shieldUp:false,rsHp:RS_MAX,rsT:3,rsBroken:false,slideT:0,slideCd:0,cPrev:false,lastHurt:9,invT:0,respawnT:0,yaw:0,pitch:0,alive:true,recP:0,recY:0,shake:0,dip:0,deadT:0,crouchT:0});{const sp=spawnAt(true);player.pos.set(sp[0],0,sp[1]);}player.vel.set(0,0,0);
+  W.forEach(w=>{w.ammo=w.mag;w.reserve=w.res0===Infinity?Infinity:Math.min(w.resMax,Math.round(w.res0*MOD.ammo));w.reloading=false;w.cool=0;w.g.visible=false;});
+  {const l=loadout();for(let i=0;i<4;i++)inv[i]=l[i]&&IDX[l[i]]!==undefined?IDX[l[i]]:-1;}curW=inv.find(i=>i>=0);switchTo=-1;switchT=0;W[curW].g.visible=true;hudWeapon();
   Object.assign(game,{duel:{},supT:10,deaths:0,wave:0,score:0,kills:0,queue:[],between:2.2,dmgFx:0,dmgDirT:0,hitT:0});
 }
 function show(id,on){$(id).classList.toggle('hidden',!on);}
 function startGame(){if(VR.on)uiClose();
-  initAudio();sens=+$('sens').value;applyQuality($('quality').value);resetGame();if(!isGuest())placeMapWeapons();
+  initAudio();sens=+$('sens').value;applyQuality(VR.on?'vr':$('quality').value);
+  // what to play: the room decides online, the menu (game.sel) when alone
+  const o=MP.on?{mode:MP.room.mode,map:MP.room.map,mission:MP.room.mission}:game.sel;
+  game.mode=MODES[o.mode]?o.mode:'coop';game.mission=o.mission||null;{const m=MODES[game.mode];if(m.mapFor)o.map=m.mapFor(game.mission);} // a mission brings its own map
+  if(MAP.id!==o.map){restoreBunkers(true);loadMap(o.map);}
+  resetGame();if(!isGuest()&&!MODES[game.mode].noCrates)placeMapWeapons();
   game.duration=((MP.on?(MP.room&&MP.room.dur)||0:+$('dur').value)||0)*60;game.timeLeft=game.duration;
   game.foes=MP.on?(MP.room&&MP.room.foes)||'both':$('foes').value;game.diff=MP.on?(MP.room&&MP.room.diff)||'normal':$('diff').value;
   try{for(const id of ['dur','foes','diff','quality'])localStorage.setItem('up_'+id,$(id).value);}catch(_){}
-  if(duel())banner('1V1','Vince chi fa più eliminazioni allo scadere del tempo',3);
+  if(!isGuest())MODES[game.mode].start();
   show('menu',false);show('dead',false);show('pause',false);show('hud',true);vm.visible=true;game.state='playing';lock();
   if(TOUCH)try{const de=document.documentElement,r=de.requestFullscreen&&de.requestFullscreen({navigationUI:'hide'});if(r)r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});}catch(e){}
 }
@@ -109,10 +45,10 @@ function die(){ // you drop, the world goes on, and you are back 2 seconds later
   player.alive=false;game.state='down';mouse.l=mouse.r=false;vm.visible=false;player.deadT=0;player.respawnT=2;
   if(game.score>game.best){game.best=game.score;try{localStorage.setItem('up_best',game.best);}catch(e){}}
   game.deaths=(game.deaths||0)+1;banner('SEI CADUTO','Rientri tra 2 secondi',2);
-  if(isGuest())mpToHost(['dn']);
+  if(isGuest())mpToHost(['dn']);else{const m=MODES[game.mode];if(m.onDeath)m.onDeath(me());}
   if(duel()){const k=player.lastAtk&&time-player.lastAtk.t<4?player.lastAtk.id:0;player.lastAtk=null;if(isGuest())mpToHost(['kl',k,MP.id]);else duelKill(k,MP.id);}
 }
-$('start').onclick=startGame;$('retry').onclick=()=>{if(MP.on)location.reload();else startGame();};
+$('start').onclick=()=>startGame();$('retry').onclick=()=>{if(MP.on)location.reload();else startGame();};
 $('resume').onclick=()=>{if(NOLOCK)resumeGame();else lock();};
 document.addEventListener('pointerlockchange',()=>{if(NOLOCK)return;if(document.pointerLockElement===canvas)resumeGame();else pauseGame();});
 addEventListener('blur',()=>{if(!NOLOCK)pauseGame();});
@@ -181,7 +117,7 @@ addEventListener('keydown',e=>{
     else if(e.code!=='Escape'){for(const x in KB)KB[x]=KB[x].map(c=>c===e.code?'':c);KB[a][i]=e.code;}
     saveKeys();renderKeys();renderHelp();return;}
   if(game.state==='playing'){if(Object.values(KB).some(l=>l.includes(e.code))||['Tab','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();
-    if(!e.repeat){if(KB.reload.includes(e.code))startReload(W[curW]);if(KB.take.includes(e.code))takeWeapon();['w1','w2','w3','w4'].forEach((a,i)=>{if(KB[a].includes(e.code))switchWeapon(i);});}}
+    if(!e.repeat){if(KB.reload.includes(e.code))startReload(W[curW]);if(KB.take.includes(e.code))takeWeapon();if(KB.skill.includes(e.code))useSkill();if(KB.gren.includes(e.code))quickGrenade();['w1','w2','w3','w4'].forEach((a,i)=>{if(KB[a].includes(e.code))switchWeapon(i);});}}
   keys[e.code]=true;if(e.code==='ShiftRight')keys.ShiftLeft=true;});
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='ShiftRight')keys.ShiftLeft=false;});
 addEventListener('mousemove',e=>{if(game.state!=='playing')return;if(!NOLOCK&&document.pointerLockElement!==canvas)return;

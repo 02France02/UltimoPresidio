@@ -11,7 +11,7 @@ function shoot(w){
   if(w.grenade){w.ammo--;w.cool=.9;mouse.buf=0;throwGrenade();if(w.ammo+w.reserve<=0)dropGrenades();return;}
   w.ammo--;w.cool=60/w.rpm/(1+.35*(player.adrenT>0?1:0));mouse.buf=0;
   const ads=adsT;
-  kickZ+=w.kick*1.6;kickR+=w.kick*2.2;player.recP+=w.kick*(1-ads*.35);player.recY+=(Math.random()-.5)*w.kick*.7;
+  kickZ+=w.kick*1.6;kickR+=w.kick*2.2;player.recP+=w.kick*(1-ads*.35)*MOD.recoil;player.recY+=(Math.random()-.5)*w.kick*.7*MOD.recoil;
   spreadBloom=Math.min(.03,spreadBloom+w.bloom);
   w.flash.visible=true;w.flash.rotation.z=Math.random()*6.28;w.flash.scale.setScalar(rand(.75,1.2));flashT=.045;
   muzzleWorld(w,_m);aimRay(_o,_d);muzzleLight.position.copy(_m).addScaledVector(_d,1.6);muzzleLight.intensity=w.key==='shotgun'?40:22;
@@ -28,6 +28,7 @@ function shoot(w){
   }
   for(let i=0;i<3;i++){const v=rsphere(.4);smoke.add(_m.x,_m.y,_m.z,v.x+_d.x*2,v.y+.4,v.z+_d.z*2,rand(.3,.6),.05,.35,.5,.5,.5,.22,0,3);}
 }
+const wDmg=w=>w.dmg*MOD.dmg*(w.melee?MOD.melee:1);
 function hitscan(w,o,dir){
   ray.set(o,dir);ray.far=w.range;
   const hits=ray.intersectObjects(solids,false);
@@ -35,21 +36,21 @@ function hitscan(w,o,dir){
   for(const d of drones){if(!d.alive)continue;const p=d.obj.position,ox=p.x-o.x,oy=p.y-o.y,oz=p.z-o.z,tca=ox*dir.x+oy*dir.y+oz*dir.z;if(tca<0)continue;
     const d2=ox*ox+oy*oy+oz*oz-tca*tca,rr=d.r*d.r;if(d2>rr)continue;const t=tca-Math.sqrt(rr-d2);if(t<dist){dist=t;dr=d;}}
   let so=null,sm=1,pr=null,pm=1;
-  for(const n of npcs){if(!n.alive)continue;const bp=n.obj.position;
-    for(const s of SOLD_HIT){const ox=bp.x-o.x,oy=bp.y+s[0]-o.y,oz=bp.z-o.z,tca=ox*dir.x+oy*dir.y+oz*dir.z;if(tca<0)continue;
+  for(const n of npcs){if(!n.alive||n.team==='a')continue;const bp=n.obj.position;
+    for(const s of n.K.hit){const ox=bp.x-o.x,oy=bp.y+s[0]-o.y,oz=bp.z-o.z,tca=ox*dir.x+oy*dir.y+oz*dir.z;if(tca<0)continue;
       const d2=ox*ox+oy*oy+oz*oz-tca*tca,rr=s[1]*s[1];if(d2>rr)continue;const tt=tca-Math.sqrt(rr-d2);if(tt<dist){dist=tt;dr=null;so=n;sm=s[2];}}}
   if(duel())for(const r of MP.remotes.values()){if(!r.alive)continue;const sc=lerp(1,.72,r.crouch);
     for(const s of SOLD_HIT){const ox=r.pos.x-o.x,oy=r.pos.y+s[0]*sc-o.y,oz=r.pos.z-o.z,tca=ox*dir.x+oy*dir.y+oz*dir.z;if(tca<0)continue;
       const d2=ox*ox+oy*oy+oz*oz-tca*tca,rr=s[1]*s[1];if(d2>rr)continue;const tt=tca-Math.sqrt(rr-d2);if(tt<dist){dist=tt;dr=null;so=null;pr=r;pm=s[2];}}}
   const end=_e.copy(o).addScaledVector(dir,dist);
-  if(pr){bloodSpray(end,dir,9);game.hitT=1;game.hitKill=false;SND.hit();dealPlayer(pr,w.dmg*pm,end);}
+  if(pr){bloodSpray(end,dir,9);game.hitT=1;game.hitKill=false;SND.hit();dealPlayer(pr,wDmg(w)*pm,end);}
   else if(so){bloodSpray(end,dir,9);if(Math.random()<.5)addBlood(so.obj.position.x+rand(-.5,.5),so.obj.position.z+rand(-.5,.5),rand(.4,.9));
-    game.hitT=1;game.hitKill=false;SND.hit();dealSoldier(so,w.dmg*sm,dir,sm>2);}
-  else if(dr){sparks(end,7,3.5);fire.add(end.x,end.y,end.z,0,0,0,.08,.5,.2,6,4,2,1);game.hitT=1;game.hitKill=false;SND.hit();dealDrone(dr,w.dmg,dir);}
+    game.hitT=1;game.hitKill=false;SND.hit();dealSoldier(so,wDmg(w)*sm,dir,sm>=2);}
+  else if(dr){sparks(end,7,3.5);fire.add(end.x,end.y,end.z,0,0,0,.08,.5,.2,6,4,2,1);game.hitT=1;game.hitKill=false;SND.hit();dealDrone(dr,wDmg(w),dir);}
   else if(hit){
     const obj=hit.object;_t2.copy(hit.face.normal).transformDirection(obj.matrixWorld);
     const sf=obj.userData.surface;
-    if(obj.userData.barrel){sparks(end,6,3,_t2);dealBarrel(obj.userData.barrel,w.dmg);}
+    if(obj.userData.barrel){sparks(end,6,3,_t2);dealBarrel(obj.userData.barrel,wDmg(w));}
     else{if(!w.melee)addDecal(end,_t2,sf==='metal'?.09:.13);
       if(sf==='metal'){sparks(end,6,3,_t2);fire.add(end.x,end.y,end.z,0,0,0,.06,.35,.1,6,4,2,1);}
       else if(sf==='wood'){dust(end,_t2,.45,.33,.2,4);}
@@ -68,10 +69,10 @@ function ejectShell(w){if(VR.on)return;
 function startReload(w){if(w.reloading||w.ammo>=w.mag||w.reserve<=0||switchTo>=0)return;w.reloading=true;w.rt=0;w.rs=0;}
 function switchWeapon(slot){const i=inv[slot];if(i===undefined||i<0||i===curW||switchTo>=0)return;switchTo=i;W[curW].reloading=false;}
 function updateWeapon(dt){
-  if(switchTo>=0){switchT+=dt/.16;if(switchT>=1){W[curW].g.visible=false;curW=switchTo;switchTo=-1;W[curW].g.visible=true;switchT=1;SND.click(.25,1800);hudWeapon();}}
+  if(switchTo>=0){switchT+=dt/.16*MOD.switch;if(switchT>=1){W[curW].g.visible=false;curW=switchTo;switchTo=-1;W[curW].g.visible=true;switchT=1;SND.click(.25,1800);hudWeapon();}}
   else if(switchT>0)switchT=Math.max(0,switchT-dt/.2);
   const w=W[curW],P=player;
-  adsT=damp(adsT,P.wantAds?1:0,15,dt);sprintT=damp(sprintT,P.sprinting?1:0,9,dt);
+  adsT=damp(adsT,P.wantAds?1:0,15*MOD.ads,dt);sprintT=damp(sprintT,P.sprinting?1:0,9,dt);
   // fire
   w.cool-=dt;mouse.buf-=dt;
   const want=w.auto?mouse.l:mouse.buf>0;
@@ -80,7 +81,7 @@ function updateWeapon(dt){
   if(w.ammo===0&&!w.reloading&&w.cool<=0)startReload(w);
   // reload
   let rl=0,magDrop=0;
-  if(w.reloading){w.rt+=dt/w.reload*(P.adrenT>0?1.5:1);const t=w.rt;rl=Math.sin(Math.PI*clamp(t,0,1));
+  if(w.reloading){w.rt+=dt/w.reload*(P.adrenT>0?1.5:1)*MOD.reload;const t=w.rt;rl=Math.sin(Math.PI*clamp(t,0,1));
     magDrop=t<.18?0:t<.32?(t-.18)/.14:t<.5?1:t<.66?1-(t-.5)/.16:0;
     if(w.rs===0&&t>.18){w.rs=1;SND.click(.35,1500);}
     if(w.rs===1&&t>.62){w.rs=2;SND.click(.4,1900);sNoise(.05,{f0:700,gain:.25});}
@@ -97,7 +98,7 @@ function updateWeapon(dt){
   // pose
   spreadBloom=damp(spreadBloom,0,6,dt);kickZ=damp(kickZ,0,14,dt);kickR=damp(kickR,0,13,dt);
   const hs=Math.hypot(P.vel.x,P.vel.z),mv=Math.min(1,hs/4.5);
-  curSpread=lerp(w.spread,w.adsSpread,adsT)+spreadBloom*(1-adsT*.5)+mv*.014*(1-adsT*.8)+(P.onGround?0:.03)-(P.crouchT*.0015);
+  curSpread=lerp(w.spread*MOD.spread,w.adsSpread,adsT)+spreadBloom*(1-adsT*.5)+mv*.014*(1-adsT*.8)+(P.onGround?0:.03)-(P.crouchT*.0015);
   swayX=damp(swayX,clamp(-mouse.dx*.0009,-.05,.05),9,dt);swayY=damp(swayY,clamp(-mouse.dy*.0009,-.05,.05),9,dt);mouse.dx=mouse.dy=0;
   const bob=mv*(1-adsT*.88)*(P.onGround?1:.2),g=w.g,k=1-adsT;
   g.position.lerpVectors(w.hip,w.ads,adsT);

@@ -1,4 +1,6 @@
 /* ================================================================== AUDIO */
+let AMB='wind'; // ambience of the map
+function setAmbience(id){AMB=id;}
 let AC=null,sfxBus,noiseBuf,masterG=null;
 function initAudio(){
   if(AC){AC.resume();return;}

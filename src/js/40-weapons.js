@@ -94,12 +94,12 @@ function buildGrenade(){
   return {g,muzzle:new THREE.Object3D(),flash:new THREE.Object3D(),hip:new V3(.12,-.14,-.34),ads:new V3(.12,-.14,-.34),hipRot:0};
 }
 const W=[
-  Object.assign(buildRifle(),{name:"Fucile d'assalto VK-7",key:'rifle',auto:true,rpm:680,dmg:26,mag:30,res0:150,resMax:240,reload:2.1,spread:.0045,adsSpread:.001,bloom:.0022,kick:.013,pellets:1,adsFov:46,range:400}),
-  Object.assign(buildPistol(),{name:'Pistola P9',key:'pistol',auto:false,rpm:420,dmg:40,mag:12,res0:Infinity,resMax:Infinity,reload:1.4,spread:.006,adsSpread:.0015,bloom:.004,kick:.03,pellets:1,adsFov:58,range:250}),
-  Object.assign(buildKnife(),{name:'Coltello da combattimento',key:'knife',melee:true,auto:false,rpm:130,dmg:55,mag:Infinity,res0:Infinity,resMax:Infinity,reload:1,spread:0,adsSpread:0,bloom:0,kick:0,pellets:1,adsFov:75,range:2.4}),
-  Object.assign(buildShotgun(),{name:'Fucile a pompa M12',key:'shotgun',auto:false,rpm:68,dmg:13,mag:7,res0:28,resMax:56,reload:2.7,spread:.042,adsSpread:.03,bloom:0,kick:.07,pellets:10,adsFov:60,range:90}),
-  Object.assign(buildPistol(),{name:'Pistola + scudo balistico',key:'pistol',shield:true,auto:false,rpm:420,dmg:36,mag:12,res0:48,resMax:96,reload:1.5,spread:.006,adsSpread:.002,bloom:.004,kick:.025,pellets:1,adsFov:60,range:250}),
-  Object.assign(buildGrenade(),{name:'Granate a frammentazione',key:'grenade',grenade:true,auto:false,rpm:60,dmg:0,mag:1,res0:2,resMax:5,reload:.9,spread:0,adsSpread:0,bloom:0,kick:0,pellets:1,adsFov:75,range:1}),
+  Object.assign(buildRifle(),{id:'rifle',name:"Fucile d'assalto VK-7",key:'rifle',auto:true,rpm:680,dmg:26,mag:30,res0:150,resMax:240,reload:2.1,spread:.0045,adsSpread:.001,bloom:.0022,kick:.013,pellets:1,adsFov:46,range:400}),
+  Object.assign(buildPistol(),{id:'pistol',name:'Pistola P9',key:'pistol',auto:false,rpm:420,dmg:40,mag:12,res0:Infinity,resMax:Infinity,reload:1.4,spread:.006,adsSpread:.0015,bloom:.004,kick:.03,pellets:1,adsFov:58,range:250}),
+  Object.assign(buildKnife(),{id:'knife',name:'Coltello da combattimento',key:'knife',melee:true,auto:false,rpm:130,dmg:55,mag:Infinity,res0:Infinity,resMax:Infinity,reload:1,spread:0,adsSpread:0,bloom:0,kick:0,pellets:1,adsFov:75,range:2.4}),
+  Object.assign(buildShotgun(),{id:'shotgun',name:'Fucile a pompa M12',key:'shotgun',auto:false,rpm:68,dmg:13,mag:7,res0:28,resMax:56,reload:2.7,spread:.042,adsSpread:.03,bloom:0,kick:.07,pellets:10,adsFov:60,range:90}),
+  Object.assign(buildPistol(),{id:'shield',name:'Pistola + scudo balistico',key:'pistol',shield:true,auto:false,rpm:420,dmg:36,mag:12,res0:48,resMax:96,reload:1.5,spread:.006,adsSpread:.002,bloom:.004,kick:.025,pellets:1,adsFov:60,range:250}),
+  Object.assign(buildGrenade(),{id:'gren',name:'Granate a frammentazione',key:'grenade',grenade:true,auto:false,rpm:60,dmg:0,mag:1,res0:2,resMax:5,reload:.9,spread:0,adsSpread:0,bloom:0,kick:0,pellets:1,adsFov:75,range:1}),
 ];
 // riot shield view model: plate with a small glass window; the pistol muzzle pokes through it
 const shieldG=new THREE.Group();shieldG.position.z=-.55;shieldG.visible=false;vm.add(shieldG);
@@ -111,7 +111,7 @@ const shieldG=new THREE.Group();shieldG.position.z=-.55;shieldG.visible=false;vm
  const gl=new THREE.Mesh(new THREE.PlaneGeometry(.4,.17),M.lens);gl.position.set(0,.015,0);shieldG.add(gl);}
 ['Fucile','Pistola','Coltello','Pompa','Scudo','Granate'].forEach((n,i)=>{W[i].short=n;});
 [.72,1.15,1.5,.72,1.15,1.25].forEach((v,i)=>{W[i].vrs=v;}); // VR: model scale in the hand (a pistol was too small)
-const IDX={rifle:0,pistol:1,knife:2,shotgun:3,shield:4,gren:5};
+const IDX={};W.forEach((w,i)=>{IDX[w.id]=i;}); // weapon id -> index in W (the index travels on the network: always append new weapons at the end)
 const inv=[0,1,2,-1]; // 4 equipment slots: rifle, pistol, knife + one special (shotgun / riot shield / grenades) found on the map or dropped
 const ownedW=()=>inv.filter(i=>i>=0).map(i=>W[i]);
 const hasShield=()=>inv.includes(IDX.shield),freeSlot=()=>inv.indexOf(-1);

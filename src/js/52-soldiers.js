@@ -72,56 +72,69 @@ function soldierDeath(n,dt){ // knees buckle, the body topples away from the sho
   if(t>4)o.position.y=-(t-4)*.15;
   if(t>6)removeSoldier(n);
 }
-function spawnSoldier(){
-  let x=0,z=0;for(let i=0;i<40;i++){const a=Math.random()*6.283;x=clamp(Math.cos(a)*80,-46,46);z=clamp(Math.sin(a)*80,-46,46);if(free(x,z,.9,.9,.4)&&Math.hypot(x-player.pos.x,z-player.pos.z)>30)break;}
-  const s=buildSoldier(),n={id:++npcId,s,obj:s.g,alive:true,hp:100*(1+game.wave*.04)*dm().hp,vel:new V3(),yaw:0,dying:0,fireT:rand(1.5,3),burst:0,burstT:0,los:false,losT:rand(.3),dir:Math.random()<.5?-1:1,dirT:rand(2,5),range:rand(14,24),walk:0,stuck:0,wander:0,wang:0,eye:new V3()};
-  s.g.rotation.order='YXZ';s.g.position.set(x,0,z);scene.add(s.g);npcs.push(n);
+// Ground units. Every kind: label, score, hp, speed, range [min,max] it likes to keep, dmg, bspd (bolt speed), burst [min,max], burstDt, cd [min,max], acc (spread), sight,
+// build(team) -> {g,...} (g = root group, feet at y 0, facing +z), hit [[height,radius,multiplier],...], r/h body radius and height,
+// optional: upd(n,dt) own behaviour, anim(n,dt), die(n,dt) own death, look(n,dt) also called on the guests' copies.
+const ET={
+  fante:{label:'Fante',score:120,hp:100,speed:3.2,range:[14,24],dmg:6,bspd:BSPD,burst:[3,5],burstDt:.11,cd:[1.2,2.6],acc:1,sight:62,build:team=>buildSoldier(team==='a'),hit:SOLD_HIT,r:.42,h:1.8},
+};
+const mkUnit=(kind,team)=>{const K=ET[kind]||ET.fante,s=K.build(team);s.g.rotation.order='YXZ';scene.add(s.g);return {K,kind:ET[kind]?kind:'fante',team,s,obj:s.g,alive:true,dying:0,vel:new V3(),yaw:0,walk:0};};
+function spawnSoldier(kind='fante',o={}){ // o: {team:'e'|'a', x, z, y (standing on something), hpK, hold (does not move from there), name}
+  let x=o.x,z=o.z;const team=o.team||'e',L=MAP.lim-1;
+  if(x===undefined)for(let i=0;i<40;i++){const a=Math.random()*6.283;x=clamp(Math.cos(a)*L*1.7,-L,L);z=clamp(Math.sin(a)*L*1.7,-L,L);if(free(x,z,.9,.9,.4)&&!anyIn(p=>Math.hypot(x-p.x,z-p.z)<30))break;}
+  const n=mkUnit(kind,team),K=n.K;
+  Object.assign(n,{id:++npcId,hp:K.hp*(1+game.wave*.04)*(team==='e'?dm().hp:1.6)*(o.hpK||1),fireT:rand(1.5,3),burst:0,burstT:0,los:false,losT:rand(.3),dir:Math.random()<.5?-1:1,dirT:rand(2,5),range:rand(K.range[0],K.range[1]),stuck:0,wander:0,wang:0,eye:new V3(),hold:!!o.hold,name:o.name||''});
+  n.maxHp=n.hp;n.obj.position.set(x,o.y||0,z);npcs.push(n);return n;
 }
 function removeSoldier(n){scene.remove(n.obj);const i=npcs.indexOf(n);if(i>=0)npcs.splice(i,1);}
-function damageSoldier(n,dmg,dir,head){
-  if(!n.alive)return;n.hp-=dmg;if(dir){n.vel.x+=dir.x*dmg*.02;n.vel.z+=dir.z*dmg*.02;n.hdir={x:dir.x,z:dir.z};}
+function damageSoldier(n,dmg,dir,head,by=0){
+  if(!n.alive||(by>0&&n.team==='a'))return;if(n.K.armor)dmg=n.K.armor(n,dmg,dir,head);n.hp-=dmg;n.hurtBy=by; // K.armor(n,dmg,dir,head) -> damage that gets through
+  if(dir){n.vel.x+=dir.x*dmg*.02;n.vel.z+=dir.z*dmg*.02;n.hdir={x:dir.x,z:dir.z};}
   n.s.hk=1;n.s.hd=Math.random()<.5?-1:1;
   if(n.hp>0)return;
-  n.alive=false;n.dying=.001;n.fy=n.hdir?Math.atan2(n.hdir.x,n.hdir.z)+Math.PI:n.yaw;const p=n.obj.position;bloodSplat(p);game.score+=120;game.kills++;feed('+120  '+(head?'Colpo alla testa':'Fante'));game.hitKill=true;game.hitT=1;SND.kill();
+  n.alive=false;n.dying=.001;n.fy=n.hdir?Math.atan2(n.hdir.x,n.hdir.z)+Math.PI:n.yaw;const p=n.obj.position;if(!n.K.metal)bloodSplat(p);creditKill(by,n,n.kind,head);if(n.team==='a')return;
   const r=Math.random();if(r<.2)spawnPickup('med',p.x,p.z);else if(r<.32)spawnPickup('shield',p.x,p.z);else if(r<.38)spawnPickup('adren',p.x,p.z);else if(r<.62)spawnPickup('ammo',p.x,p.z);
-  if(Math.random()<.08)spawnPickup(DROPW[(Math.random()*3)|0],p.x,p.z,true);
+  if(Math.random()<.08)spawnPickup(DROPW[(Math.random()*DROPW.length)|0],p.x,p.z,true);
 }
 function soldierShoot(n,dist){
   const b=bolts.find(x=>!x.on);if(!b)return;const p=n.obj.position,sn=Math.sin(n.yaw),cs=Math.cos(n.yaw);n.s.fk=1;
   b.m.position.set(p.x+sn*.8,p.y+1.32,p.z+cs*.8);
-  _t3.copy(aimAt(p.x,p.z)).addScaledVector(TGT.vel,dist/BSPD*.5).sub(b.m.position).normalize();
-  const sp=(.012+dist*.0009)*dm().acc;_t3.x+=(Math.random()-.5)*2*sp;_t3.y+=(Math.random()-.5)*2*sp;_t3.z+=(Math.random()-.5)*2*sp;_t3.normalize();
-  b.v.copy(_t3).multiplyScalar(BSPD);b.m.lookAt(_n.copy(b.m.position).add(_t3));b.on=true;b.t=0;b.dmg=6*(1+game.wave*.03)*dm().dmg;b.src.copy(p);b.m.visible=true;
+  _t3.copy(aimAt(p.x,p.z)).addScaledVector(TGT.vel,dist/n.K.bspd*.5).sub(b.m.position).normalize();
+  const sp=(.012+dist*.0009)*n.K.acc*(n.team==='e'?dm().acc:1);_t3.x+=(Math.random()-.5)*2*sp;_t3.y+=(Math.random()-.5)*2*sp;_t3.z+=(Math.random()-.5)*2*sp;_t3.normalize();
+  b.v.copy(_t3).multiplyScalar(n.K.bspd);b.m.lookAt(_n.copy(b.m.position).add(_t3));b.on=true;b.t=0;b.team=n.team;b.by=n.owner||0;b.dmg=n.K.dmg*(n.team==='e'?(1+game.wave*.03)*dm().dmg:1.5);b.src.copy(p);b.m.visible=true;
   fire.add(b.m.position.x,b.m.position.y,b.m.position.z,0,0,0,.07,.6,.15,8,3.5,1,1);
   const tx=p.x-player.pos.x,tz=p.z-player.pos.z;SND.npcShot(dist,clamp((tx*Math.cos(player.yaw)-tz*Math.sin(player.yaw))/Math.max(4,dist),-1,1));mpEv(['sh',1,r2(p.x),r2(p.y),r2(p.z)]);
 }
 function updateSoldier(n,dt){
   const o=n.obj,p=o.position;
-  if(n.dying>0){soldierDeath(n,dt);return;}
-  pickTarget(p.x,p.z);
+  if(n.dying>0){(n.K.die||soldierDeath)(n,dt);return;}
+  if(n.K.upd){n.K.upd(n,dt);return;}
+  const seen=pickTarget(p.x,p.z,n.team),K=n.K;
+  if(!seen){n.los=false;n.burst=0;}
   const dx=TGT.pos.x-p.x,dz=TGT.pos.z-p.z,dist=Math.hypot(dx,dz);
   n.losT-=dt;if(n.losT<=0){n.losT=.25+Math.random()*.1;n.eye.set(p.x,p.y+1.55,p.z);n.los=!segBlocked(n.eye,TGT.chest);}
   n.dirT-=dt;if(n.dirT<=0){n.dirT=rand(2,5);if(Math.random()<.5)n.dir*=-1;}
   let tx=dx,tz=dz,sp=0;
   const bk=bunkerAt(TGT.pos.x,TGT.pos.z);
   if(bk&&!n.los){const go=(p.x>bk.x0&&p.x<bk.x1&&p.z>bk.z0&&p.z<bk.z1)||Math.hypot(p.x-bk.outX,p.z-bk.outZ)<1.6;
-    tx=(go?bk.inX:bk.outX)-p.x;tz=(go?bk.inZ:bk.outZ)-p.z;sp=3.2;}
-  else if(!n.los||dist>n.range+3)sp=3.2;
-  else if(dist<n.range-6){tx=-dx;tz=-dz;sp=2.4;}
-  else{tx=-dz*n.dir;tz=dx*n.dir;sp=1.8;}
-  if(n.wander>0){n.wander-=dt;const a=Math.atan2(tx,tz)+n.wang;tx=Math.sin(a);tz=Math.cos(a);sp=3;}
+    tx=(go?bk.inX:bk.outX)-p.x;tz=(go?bk.inZ:bk.outZ)-p.z;sp=K.speed;}
+  else if(!n.los||dist>n.range+3)sp=K.speed;
+  else if(dist<n.range-6){tx=-dx;tz=-dz;sp=K.speed*.75;}
+  else{tx=-dz*n.dir;tz=dx*n.dir;sp=K.speed*.56;}
+  if(n.hold||!seen)sp=0;
+  if(sp&&n.wander>0){n.wander-=dt;const a=Math.atan2(tx,tz)+n.wang;tx=Math.sin(a);tz=Math.cos(a);sp=3;}
   const tl=Math.hypot(tx,tz)||1;n.vel.x=damp(n.vel.x,tx/tl*sp,6,dt);n.vel.z=damp(n.vel.z,tz/tl*sp,6,dt);
   const ox=p.x,oz=p.z;p.x+=n.vel.x*dt;p.z+=n.vel.z*dt;
   for(const c of colliders){if(c.min.y>1.5||c.max.y<.3)continue;
     const nx=clamp(p.x,c.min.x,c.max.x),nz=clamp(p.z,c.min.z,c.max.z),ex=p.x-nx,ez=p.z-nz,d2=ex*ex+ez*ez;
     if(d2<.16){if(d2>1e-8){const d=Math.sqrt(d2);p.x=nx+ex/d*.4;p.z=nz+ez/d*.4;}else p.x+=.1;}}
-  p.x=clamp(p.x,-47.5,47.5);p.z=clamp(p.z,-47.5,47.5);
+  p.x=clamp(p.x,-MAP.lim,MAP.lim);p.z=clamp(p.z,-MAP.lim,MAP.lim);
   if(sp>0&&Math.hypot(p.x-ox,p.z-oz)/dt<sp*.3){n.stuck+=dt;if(n.stuck>.7){n.stuck=0;n.wander=1.3;n.wang=(Math.random()<.5?-1:1)*(1.2+Math.random()*.6);}}else n.stuck=Math.max(0,n.stuck-dt);
   n.yaw+=angDiff(Math.atan2(dx,dz),n.yaw)*Math.min(1,dt*8);o.rotation.y=n.yaw;
   const spd=Math.hypot(n.vel.x,n.vel.z),fx=Math.sin(n.yaw),fz=Math.cos(n.yaw),vf=n.vel.x*fx+n.vel.z*fz,vl=n.vel.x*fz-n.vel.z*fx;
   n.walk+=spd*dt*3.2*(vf<-.4?-1:1);animSoldier(n.s,n.walk,Math.min(.7,spd*.3),dt,clamp(vl/2.5,-1,1),clamp(vf/3,-1,1));
-  if(n.los&&dist<62){
-    if(n.burst===0){n.fireT-=dt;if(n.fireT<=0){n.burst=3+((Math.random()*3)|0);n.burstT=0;n.fireT=rand(1.2,2.6)/(1+game.wave*.03)*dm().cd;}}
-    if(n.burst>0){n.burstT-=dt;if(n.burstT<=0){n.burstT=.11;n.burst--;soldierShoot(n,dist);}}}
+  if(n.los&&dist<K.sight){
+    if(n.burst===0){n.fireT-=dt;if(n.fireT<=0){n.burst=K.burst[0]+((Math.random()*(K.burst[1]-K.burst[0]+1))|0);n.burstT=0;n.fireT=rand(K.cd[0],K.cd[1])/(1+game.wave*.03)*(n.team==='e'?dm().cd:.8);}}
+    if(n.burst>0){n.burstT-=dt;if(n.burstT<=0){n.burstT=K.burstDt;n.burst--;soldierShoot(n,dist);}}}
 }
 
