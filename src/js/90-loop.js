@@ -21,13 +21,12 @@ function step(dt){
     if(MP.on){updateRemotes(dt);mpTick(dt);}
     updateHud(dt);
   }else if(st==='dead'){
-    player.deadT=Math.min(1,player.deadT+dt*1.4);const k=player.deadT;
+    player.deadT=Math.min(1,player.deadT+dt*1.4);const k=game.end&&game.end.win?0:player.deadT; // the winner stays on his feet
     camera.position.y=lerp(camera.position.y,player.pos.y+.35,k*.2);camera.rotation.z=lerp(camera.rotation.z,.9,k*.12);
     if(!isGuest())for(const d of drones.slice())updateDrone(d,dt);
     updateBolts(dt);
   }else if(st==='menu'&&!VR.on){
-    const a=time*.05+2.2,q=MAP.b*.8;camera.position.set(Math.cos(a)*q,9+Math.sin(time*.1)*2,Math.sin(a)*q);camera.rotation.set(0,0,0);camera.lookAt(0,2.5,0);
-    if(camera.fov!==60){camera.fov=60;camera.updateProjectionMatrix();}
+    menuCam(dt); // 69-menus.js
   }
   updateMarkers();
   if(st!=='paused'||MP.on){

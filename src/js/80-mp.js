@@ -216,7 +216,7 @@ function mpOnData(from,d){
 const mpStatus=t=>{$('mpmsg').textContent=t||'';};
 function mpRenderRoom(){
   const r=MP.room;if(!r)return;show('mp1',false);show('mp2',true);
-  $('mpcodebig').textContent=r.code;$('mpdurtxt').textContent=(r.mode==='duel'?'1v1 · ':'Cooperativo · ')+'Durata: '+(r.dur?r.dur+' minuti':'illimitata')+(r.mode==='duel'?'':' · Nemici: '+FOES_L[r.foes||'both']+' · Difficoltà: '+DIFF_L[r.diff||'normal']);const L=$('mplist');L.textContent='';
+  $('mpcodebig').textContent=r.code;$('mpdurtxt').textContent=roomText(r);const L=$('mplist');L.textContent='';
   for(const p of r.players){const d=document.createElement('div');d.textContent=(p.id===r.host?'★ ':'')+p.name+(p.id===MP.id?' (tu)':'');L.append(d);}
   const lead=MP.id===r.host;show('mpstart',lead);show('mpwait',!lead);
 }
@@ -251,14 +251,14 @@ function mpConnect(){
 const mpName=()=>{const n=$('mpname').value.trim()||'Giocatore';try{localStorage.setItem('up_name',n);}catch(e){}return n;};
 async function mpGo(msg){try{await mpConnect();}catch(e){mpStatus(e.message);return;}mpSend(msg);}
 $('mpbtn').onclick=()=>{try{$('mpname').value=localStorage.getItem('up_name')||'';}catch(e){}show('menu',false);show('mpm',true);mpLobbyReset(location.protocol==='file:'?'Per giocare online apri il gioco dall\'indirizzo del server':'');};
-$('mpcreate').onclick=()=>{try{localStorage.setItem('up_dur',$('mpdur').value);localStorage.setItem('up_foes',$('mpfoes').value);localStorage.setItem('up_diff',$('mpdiff').value);}catch(_){}mpGo({t:'create',name:mpName(),dur:+$('mpdur').value,mode:$('mpmode').value,map:game.sel.map,mission:game.sel.mission,foes:$('mpfoes').value,diff:$('mpdiff').value});};
+$('mpcreate').onclick=()=>{try{localStorage.setItem('up_dur',$('mpdur').value);localStorage.setItem('up_foes',$('mpfoes').value);localStorage.setItem('up_diff',$('mpdiff').value);}catch(_){}mpGo({t:'create',name:mpName(),dur:+$('mpdur').value,mode:$('mpmode').value,map:$('mpmap').value,mission:$('mpmode').value==='camp'?$('mpmis').value:null,foes:$('mpfoes').value,diff:$('mpdiff').value});};
 $('mpjoin').onclick=()=>mpGo({t:'join',code:$('mpcode').value,name:mpName()});
 $('mpstart').onclick=()=>mpSend({t:'start'});
 function quitToMenu(){
   if(game.score>game.best){game.best=game.score;try{localStorage.setItem('up_best',game.best);}catch(e){}}
   if(MP.ws){mpSend({t:'leave'});const w=MP.ws;MP.ws=null;w.close();} // a guest just leaves; if the leader leaves the room closes for everybody
   MP.on=false;MP.host=false;MP.id=0;MP.room=null;MP.remotes.forEach(r=>scene.remove(r.obj));MP.remotes.clear();MP.out=[];MP.ev=[];
-  resetGame();game.state='menu';vm.visible=false;
+  resetGame();game.state='menu';vm.visible=false;nav('home');
   for(const k in keys)keys[k]=false;mouse.l=mouse.r=false;
   for(const id of ['pause','hud','dead','invm','keysm','legm','mpm','quitm'])show(id,false);show('menu',true);
   if(document.pointerLockElement)document.exitPointerLock();
