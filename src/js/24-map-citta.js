@@ -255,10 +255,10 @@ MAPS.citta={id:'citta',name:'Porto Vecchio',desc:'Quartiere portuale di notte, s
     for(const b of bunkers.slice(n0)){for(const m of b.pieces){m.castShadow=m===b.roof;if(m.material===M.concrete)m.material=C.post[0];}b.pieces.push(deco(boxGeo(8.5,.22,6.5),C.post[1],b.x,3.24,b.z));lamp(b.outX,2.6,b.outZ,[.5,1.8,.8],8);lamp(b.x,2.8,b.z,[2,1.4,.8],7);}
 
     // ================================================================ ASSEMBLE
-    const ms={};for(const k in B)ms[k]=B[k].mesh(k==='iron'?C.paint:k==='quay'?C.brick:C[k],!['glow','sign','glass','iron','quay'].includes(k),k!=='glow'&&k!=='sign');
-    for(const [k,m] of[['fac','mFac'],['wall','mWall'],['brick','mWall'],['corr','mWall'],['paint','mWall'],['glow','mGlow'],['sign','mSign']]){const q=new THREE.Mesh(ms[k].geometry,C[m]);q.scale.y=-1;q.updateMatrix();q.matrixAutoUpdate=false;q.frustumCulled=false;q.userData.keep=true;world.add(q);} // the city upside down, seen through the wet ground
+    const ms={};for(const k in B)ms[k]=B[k].mesh(k==='iron'?C.paint:k==='quay'?C.brick:C[k],!['glow','sign','glass','iron','quay',...(TOUCH?['paint','wood','slat','brick']:[])].includes(k),k!=='glow'&&k!=='sign');
+    for(const [k,m] of[['fac','mFac'],['wall','mWall'],['brick','mWall'],['corr','mWall'],['paint','mWall'],['glow','mGlow'],['sign','mSign']].filter(([k])=>!TOUCH||!['paint','brick','corr'].includes(k))){const q=new THREE.Mesh(ms[k].geometry,C[m]);q.scale.y=-1;q.updateMatrix();q.matrixAutoUpdate=false;q.frustumCulled=false;q.userData.keep=true;world.add(q);} // the city upside down, seen through the wet ground
     const h=HA.mesh(C.halo),c=CO.mesh(C.cone);h.renderOrder=c.renderOrder=3;h.receiveShadow=c.receiveShadow=false;
-    for(const b of breakables)for(const m of b.meshes)if(!m.userData.isSolid)m.castShadow=false; // fewer shadow draws
+    for(const b of breakables)for(const m of b.meshes)if(!m.userData.isSolid||(TOUCH&&b.mat===M.wood))m.castShadow=false; // fewer shadow draws
     cityLight(lights);LMU.uRim.value.setRGB(.085,.11,.165);
   },
   tick(dt){ // fountain jets, only when somebody can see them

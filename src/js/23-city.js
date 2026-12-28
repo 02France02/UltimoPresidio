@@ -206,14 +206,14 @@ function cityMats(){
   return CM;
 }
 // keep the NL most important lamps for the reflections: near, lit side towards the eye, not hidden by a building
-const _lk=[];let lampT=0;
+const _lk=[],_lf=new V3();let lampT=0;
 function cityTick(dt){
   LMU.uTime.value=time%1000;if(!cityLamps.length)return;const e=eyeW;lampT-=dt;
-  if(lampT<=0){lampT=.12;_lk.length=0;
-    for(const l of cityLamps){if(l.s===undefined)l.s=0;const d=Math.hypot(l.x-e.x,l.z-e.z);l.d=d;l.on=d<46&&(l.nx===undefined||(e.x-l.x)*l.nx+(e.z-l.z)*l.nz>-.5)&&!segBlocked({x:e.x,y:Math.max(e.y,1.7),z:e.z},{x:l.x+(l.nx||0)*.5,y:Math.min(l.y,3.4),z:l.z+(l.nz||0)*.5});if(l.on||l.s>.02)_lk.push(l);}
+  if(lampT<=0){lampT=.1;_lk.length=0;camera.getWorldDirection(_lf);
+    for(const l of cityLamps){if(l.s===undefined)l.s=0;const d=Math.hypot(l.x-e.x,l.z-e.z);l.d=d;l.on=d<46&&(l.x-e.x)*_lf.x+(l.z-e.z)*_lf.z>-1&&(l.nx===undefined||(e.x-l.x)*l.nx+(e.z-l.z)*l.nz>-.5)&&!segBlocked({x:e.x,y:Math.max(e.y,1.7),z:e.z},{x:l.x+(l.nx||0)*.5,y:Math.min(l.y,3.4),z:l.z+(l.nz||0)*.5});if(l.on||l.s>.02)_lk.push(l);}
     _lk.sort((a,b)=>a.d-b.d);}
   const nl=REFL.uNL.value=VR.on?6:NL,far=_lk.length>nl?_lk[nl].d:46;
   for(let i=0;i<NL;i++){const l=_lk[i],u=REFL.uL.value[i],c=REFL.uC.value[i];if(!l){c.set(0,0,0);continue;}
-    l.s=damp(l.s,l.on?1:0,7,dt);const k=l.s*(1-smooth(far*.7,far,l.d));u.set(l.x,l.y,l.z,1);c.set(l.c[0]*k,l.c[1]*k,l.c[2]*k);}
+    l.s=damp(l.s,l.on?1:0,10,dt);const k=l.s*(1-smooth(far*.7,far,l.d));u.set(l.x,l.y,l.z,1);c.set(l.c[0]*k,l.c[1]*k,l.c[2]*k);}
   if(CM)for(const k of ['mFac','mWall','mGlow','mSign'])CM[k].uniforms.uDen.value=scene.fog.density;
 }
