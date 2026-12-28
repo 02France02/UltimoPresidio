@@ -21,7 +21,7 @@ class PSys{
          float m=texture2D(uNz,u+vS*0.035).r*0.62+texture2D(uNz,(u+vS*0.035)*2.6+0.3).g*0.38;
          ${additive?`d-=vK.z*0.75;a=smoothstep(0.02,0.5,d);c*=mix(vec3(0.45,0.16,0.05),vec3(1.0),smoothstep(0.1,0.85,d));`
          :`a=smoothstep(0.0,0.62,d-vK.z*0.28)*smoothstep(1.0,0.72,r);c*=uLit*clamp(0.86+dot(vP.xy,vS)*0.55+(n-m)*2.4,0.3,1.7);
-         if(vK.x==3.0){float h=clamp(d*0.75+(n-0.5)*1.6-vK.z*2.9+0.30,0.0,1.6);vec3 f=mix(vec3(0.9,0.09,0.008),vec3(3.4,1.0,0.13),smoothstep(0.08,0.55,h));f=mix(f,vec3(9.0,5.2,1.8),smoothstep(0.62,1.25,h));c=mix(c,f,smoothstep(0.0,0.22,h));}`}
+         if(vK.x==3.0){float h=clamp(d*0.75+(n-0.5)*1.6-vK.z*2.9+0.30,0.0,1.6);vec3 f=mix(vec3(0.9,0.09,0.008),vec3(3.4,1.0,0.13),smoothstep(0.08,0.55,h));f=mix(f,vec3(7.0,3.0,0.7),smoothstep(0.55,1.2,h));c=mix(c,f,smoothstep(0.0,0.22,h));}`}
          a*=smoothstep(-0.05,0.55,vP.z);}
         else{a=1.0-r;a*=a*(0.6+0.4*a);a*=1.6;}
         ${additive?'c*=vP.w;':'c=mix(uG[3].rgb,c,vP.w);'}

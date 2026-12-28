@@ -35,7 +35,7 @@ const nightMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,un
 const nightDome=new THREE.Mesh(new THREE.SphereGeometry(20000,32,20),nightMat);nightDome.frustumCulled=false;nightDome.visible=false;scene.add(nightDome);
 const FOG=new THREE.Color();scene.fog=new THREE.FogExp2(FOG,.0026);
 // Two shadow maps: `sun` covers the surroundings of the player every frame, `sunFar` the whole arena and is redrawn now and then (it gives no light of its own: see 12-renderer)
-const SUN_R=27,sun=new THREE.DirectionalLight(0xffffff,6.5),sunFar=new THREE.DirectionalLight(0xffffff,1e-6);
+const SUN_R=TOUCH?20:27,sun=new THREE.DirectionalLight(0xffffff,6.5),sunFar=new THREE.DirectionalLight(0xffffff,1e-6);
 for(const l of [sun,sunFar]){l.castShadow=true;l.shadow.camera.near=10;l.shadow.camera.far=340;scene.add(l,l.target);}
 {const c=sun.shadow.camera;c.left=c.bottom=-SUN_R;c.right=c.top=SUN_R;}
 sun.shadow.bias=-.00004;sun.shadow.normalBias=.03;sunFar.shadow.bias=-.0001;sunFar.shadow.normalBias=.12;sunFar.shadow.autoUpdate=false;

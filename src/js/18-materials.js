@@ -50,7 +50,7 @@ const M = {
 const groundWet={value:.5};
 function wear(m,o={}){
   const w=!!o.wet;m.onBeforeCompile=sh=>{
-    sh.uniforms.uNz={value:T.wet};sh.uniforms.uW={value:new THREE.Vector3(o.macro??.3,o.grime??.5,o.rust??0)};sh.uniforms.uWet=groundWet;
+    sh.uniforms.uNz={value:w?nzRT.texture:T.wet};sh.uniforms.uW={value:new THREE.Vector3(o.macro??.3,o.grime??.5,o.rust??0)};sh.uniforms.uWet=groundWet;
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;').replace('#include <project_vertex>',`#include <project_vertex>
       {vec4 q=vec4(transformed,1.0);vec3 n=objectNormal;
       #ifdef USE_INSTANCING
@@ -65,8 +65,8 @@ function wear(m,o={}){
       float wetK=0.0,rustK=0.0,covK=0.0;
       ${w?`float tr=texture2D(uNz,vec2(bp.x*0.055,bp.y*0.012)).b,oil=smoothstep(0.62,0.74,texture2D(uNz,bp*0.13+0.77).r);
       diffuseColor.rgb*=(1.0-smoothstep(0.5,0.75,tr)*0.28)*(1.0-oil*0.4);
-      float pn=texture2D(uNz,bp*0.0172).r*0.72+texture2D(uNz,bp*0.066+0.37).g*0.28+0.0+(n2.a-0.5)*0.012,pt=mix(0.80,0.42,uWet);
-      wetK=smoothstep(pt,pt+0.012,pn);diffuseColor.rgb*=mix(1.0,0.42,smoothstep(pt-0.07,pt+0.02,pn));diffuseColor.rgb*=mix(vec3(1.0),vec3(0.75,0.72,0.66),wetK);`
+      float pn=textureLod(uNz,bp*0.0172,0.0).r*0.72+textureLod(uNz,bp*0.066+0.37,0.0).g*0.28+(n2.a-0.5)*0.012,pt=mix(0.80,0.42,uWet);
+      wetK=smoothstep(pt,pt+max(0.012,fwidth(pn)*1.5),pn);diffuseColor.rgb*=mix(1.0,0.42,smoothstep(pt-0.07,pt+0.02,pn));diffuseColor.rgb*=mix(vec3(1.0),vec3(0.75,0.72,0.66),wetK);`
       :`float run=texture2D(uNz,vec2(bp.x*0.21,bp.y*0.035)).b;
       if(wa.y<0.6){float g=clamp(smoothstep(0.9,0.0,vWP.y+(n2.r-0.5)*1.3)+smoothstep(0.56,0.80,run)*0.55,0.0,1.0)*uW.y;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.50,0.44,0.36)+vec3(0.008,0.006,0.004),g);}
       else diffuseColor.rgb*=1.0-uW.y*0.3*smoothstep(0.45,0.65,n2.r);

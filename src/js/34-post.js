@@ -7,7 +7,7 @@ const byteRT=()=>new THREE.WebGLRenderTarget(4,4,{depthBuffer:false});
 const sceneRT=half({depthBuffer:true,samples:4});sceneRT.depthTexture=new THREE.DepthTexture(4,4,THREE.UnsignedIntType);
 const aoRT=byteRT(),aoRT2=byteRT(),rayRT=byteRT(),ldrRT=byteRT(),mips=[half(),half(),half(),half(),half()];
 const uT=()=>({value:null}),DEPTH=`uniform sampler2D tDepth;uniform mat4 uPI;uniform vec2 uPx;
-  vec3 vp(vec2 u){float d=texture2D(tDepth,u).r;vec4 q=uPI*vec4(u*2.0-1.0,d*2.0-1.0,1.0);return q.xyz/q.w;}
+  vec3 vp(vec2 u){float d=textureLod(tDepth,u,0.0).r;vec4 q=uPI*vec4(u*2.0-1.0,d*2.0-1.0,1.0);return q.xyz/q.w;}
   float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.00583715))));}\n`;
 // ambient occlusion at half resolution: 12 points on a spiral around the pixel, normal from the depth
 const aoMat=fsMat({tDepth:{value:sceneRT.depthTexture},uPI:{value:new THREE.Matrix4()},uPx:{value:new THREE.Vector2()},uR:{value:1}},DEPTH+`uniform float uR;
@@ -30,7 +30,7 @@ const upMat=fsMat({t:uT(),uPx:{value:new THREE.Vector2()}},`uniform sampler2D t;
 // sun shafts at quarter resolution: how much open sky lies between the pixel and the sun
 const rayMat=fsMat({tDepth:{value:sceneRT.depthTexture},uSun:{value:new THREE.Vector2()},uAsp:{value:1}},`uniform sampler2D tDepth;uniform vec2 uSun;uniform float uAsp;
   void main(){vec2 d=uSun-vUv;float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))),s=0.0;
-   for(int i=0;i<20;i++){vec2 u=vUv+d*(float(i)+n)/20.0*0.92,e=(u-uSun)*vec2(uAsp,1.0);if(u.x>0.0&&u.x<1.0&&u.y>0.0&&u.y<1.0)s+=step(0.9999995,texture2D(tDepth,u).r)*exp(-dot(e,e)*9.0);}
+   for(int i=0;i<20;i++){vec2 u=vUv+d*(float(i)+n)/20.0*0.92,e=(u-uSun)*vec2(uAsp,1.0);if(u.x>0.0&&u.x<1.0&&u.y>0.0&&u.y<1.0)s+=step(0.9999995,textureLod(tDepth,u,0.0).r)*exp(-dot(e,e)*9.0);}
    gl_FragColor=vec4(vec3(s/20.0*exp(-dot(d*vec2(uAsp,1.0),d*vec2(uAsp,1.0))*1.3)),1.0);}`);
 const OVL=`vec3 ovl(vec3 c,float r,float dm){c*=1.0-smoothstep(0.32,0.98,r)*0.42;return mix(c,vec3(0.50,0.02,0.0),smoothstep(0.18,0.72,r)*clamp(dm,0.0,1.0)*0.75);}\n`;
 const shocks=[0,1].map(()=>({p:new V3(),t:9,k:0})); // air blown by the last explosions: bends the image (x,y on screen, radius, strength)
@@ -45,7 +45,7 @@ const fx=fsMat({tDiffuse:{value:sceneRT.texture},tBloom:{value:mips[0].texture},
      vec3 col=T(u);
      if(uDamage>0.02){vec2 k=c*uDamage*0.006;col.r=T(u+k).r;col.b=T(u-k).b;}
      vec3 n=T(u+vec2(uPx.x,0.0))+T(u-vec2(uPx.x,0.0))+T(u+vec2(0.0,uPx.y))+T(u-vec2(0.0,uPx.y));
-     float bl=uAds*smoothstep(0.24,0.62,length(c*vec2(1.25,1.0)));
+     float bl=uAds*smoothstep(0.30,0.72,length(c*vec2(1.2,1.0)));
      if(bl>0.01){vec3 s=n;for(int i=0;i<8;i++){float a=float(i)*0.7854+0.3;s+=T(u+vec2(cos(a),sin(a))*uPx*bl*(i%2==0?5.0:3.2))*1.5;}col=mix(col,s/16.0,min(1.0,bl*2.0));}
      else{vec3 d=col-n*0.25;col=max(col+clamp(d*uSharp,-0.12*(col+0.05),0.12*(col+0.05)),0.0);}
      if(uAO>0.0){float a=mix(1.0,texture2D(tAO,u).r,uAO);col*=mix(vec3(a),vec3(1.0),smoothstep(2.0,6.0,max(col.r,col.g)))*mix(vec3(1.0),vec3(1.04,1.0,0.96),1.0-a);}
@@ -62,7 +62,7 @@ const ovlMat=fsMat({uDamage:fx.uniforms.uDamage,uLow:fx.uniforms.uLow},`uniform 
 const fxaaMat=fsMat(THREE.UniformsUtils.clone(FXAAShader.uniforms),FXAAShader.fragmentShader.replace('varying vec2 vUv;','')); // smooths the jagged edges on phones with `alta` (runs on the final image)
 const dpr=devicePixelRatio||1;
 // pr pixels per CSS pixel, sh side of the two shadow maps, ms samples of the scene buffer, post see above, ao/rays/bloom extras of the final pass
-const QUAL=TOUCH?{alta:{pr:Math.min(dpr,2),sh:1536,ms:0,post:true,bloom:.5,aa:true},media:{pr:Math.min(dpr,1.6),sh:1024},bassa:{pr:Math.min(dpr,1.1),sh:1024},vr:{pr:1,sh:2048}}
+const QUAL=TOUCH?{alta:{pr:Math.min(dpr,2),sh:2048,ms:0,post:true,bloom:.5,aa:true},media:{pr:Math.min(dpr,1.6),sh:1536},bassa:{pr:Math.min(dpr,1.1),sh:1024},vr:{pr:1,sh:2048}}
 :{ultra:{pr:Math.min(dpr,2),sh:3072,ms:4,post:true,bloom:.6,ao:1,rays:true},alta:{pr:Math.min(dpr,1.5),sh:2048,ms:4,post:true,bloom:.6,ao:.9,rays:true},media:{pr:1,sh:2048,ms:2,post:true,bloom:.6},bassa:{pr:Math.min(dpr,.8),sh:1024},vr:{pr:1,sh:2048}};
 if(TOUCH)$('quality').querySelector('[value=ultra]').remove();
 let Q=QUAL.alta,curPR=1,resK=1; // resK: automatic resolution (see autoRes)

@@ -19,7 +19,8 @@ for(const k in THREE.ShaderLib)THREE.ShaderLib[k].uniforms.uG={value:GR};
   C.tonemapping_pars_fragment=C.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',UG+`
     vec3 gradeCol(vec3 c){c=sqrt(max(c,0.0));c=c*(1.0+uG[0].rgb)+uG[1].rgb*(1.0-c);c=mix(vec3(0.42),c,1.0+uG[1].w);
       c=pow(clamp(c,0.0,1.0),1.0+uG[2].rgb);float l=dot(c,vec3(0.2126,0.7152,0.0722));c=clamp(mix(vec3(l),c,1.0+uG[0].w),0.0,1.0);return c*c;}
-    vec3 CustomToneMapping(vec3 color){return gradeCol(ACESFilmicToneMapping(color));}`);
+    vec3 CustomToneMapping(vec3 color){vec3 a=ACESFilmicToneMapping(color);float m=max(color.r,max(color.g,color.b)),k=max(a.r,max(a.g,a.b)); // ACES turns every strong light white: keep part of the hue
+     return gradeCol(mix(a,color/max(m,1e-4)*k,0.35*smoothstep(0.8,4.0,m)));}`);
   // fog: warmer towards the sun, thinner higher up; before the tone mapping when we draw straight on the screen or in the headset
   C.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vFogW;\n#endif';
   C.fog_vertex='#ifdef USE_FOG\nvFogW=(vec4(mvPosition.xyz,0.0)*viewMatrix).xyz;\n#endif';

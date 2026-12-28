@@ -95,7 +95,7 @@ function hangar(x,z,w,h,d,mat=M.hangar){addBox(x,0,z,w,h,d,mat,{ts:2.4,collide:f
 function chimney(x,z,h){deco(new THREE.CylinderGeometry(2.6,3.6,h,20),M.concrete,x,h/2,z);deco(new THREE.SphereGeometry(.7,8,8),M.redLamp,x,h+.8,z,false);}
 function ring(Rr,hMin,hMax,seed,color){const seg=256,g=new THREE.CylinderGeometry(Rr,Rr,1,seg,1,true),p=g.attributes.position;
   for(let i=0;i<=seg;i++){const u=i/seg,h=hMin+(hMax-hMin)*Math.pow(fbm(u,.5,5,7,1,seed),1.6)*1.9;p.setY(i,h);p.setY(i+seg+1,-12);}
-  g.computeVertexNormals();world.add(new THREE.Mesh(g,wear(new THREE.MeshStandardMaterial({color,roughness:1,side:THREE.BackSide}),{macro:.8,grime:0})));}
+  g.computeVertexNormals();world.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness:1,side:THREE.BackSide})));}
 
 // ---------------------------------------------------------------- map change
 // Static meshes with the same material become one mesh (few draw calls); solids stay in `solids` invisible, only for the raycasts.
