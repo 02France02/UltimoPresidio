@@ -111,6 +111,7 @@ function bakeWorld(){
   const dyn=new Set();for(const b of breakables)b.meshes.forEach(m=>dyn.add(m));for(const b of bunkers)b.pieces.forEach(m=>dyn.add(m));
   for(const b of breakables)mergeBy(b.meshes.filter(m=>!m.userData.isSolid&&bakeable(m)),l=>{const n=mergeMeshes(l);l.forEach(m=>{m.removeFromParent();m.geometry.dispose();b.meshes.splice(b.meshes.indexOf(m),1);});b.meshes.push(n);world.add(n);dyn.add(n);});
   mergeBy(world.children.filter(m=>bakeable(m)&&!dyn.has(m)),l=>{const n=mergeMeshes(l);n.userData.baked=true;l.forEach(m=>{if(m.userData.isSolid){m.visible=false;m.updateMatrix();m.matrixAutoUpdate=false;}else{m.removeFromParent();m.geometry.dispose();}});world.add(n);});
+  batchDynamic(); // 21-map-kit.js: breakables, bunkers and barrels drawn in a few calls
 }
 function loadMap(id){
   const m=MAPS[id]||MAPS.deposito;if(MAP===m)return;
