@@ -1,6 +1,40 @@
 /* ================================================================== AUDIO */
 let AMB='wind'; // ambience of the map
-function setAmbience(id){AMB=id;}
+// Quiet bed of each map: soft wind (f = cutoff, g = level) and/or rain. Always low: the shots must stay in front, nothing must hum.
+const AMBS={wind:{f:550,g:.03},snow:{f:430,g:.026},desert:{f:640,g:.022},city:{f:320,g:.012},rain:{f:300,g:.008,rain:.5}};
+// far away, seldom and quiet events: [min,max] seconds between two
+const AMB_EV={
+  wind:[25,60,[()=>sTone(.9,{type:'triangle',f0:310,f1:250,gain:.012,att:.3,pan:rand(-.8,.8)})]],
+  snow:[20,50,[()=>sNoise(1.8,{type:'bandpass',f0:380,f1:620,q:2,gain:.05,att:.8,pan:rand(-.7,.7)})]],
+  desert:[18,45,[()=>sNoise(1.8,{type:'bandpass',f0:700,f1:1100,q:1.2,gain:.035,att:.7,pan:rand(-.7,.7)}),()=>sTone(.7,{type:'triangle',f0:420,f1:330,gain:.012,att:.2,pan:rand(-.8,.8)})]],
+};
+AMB_EV.city=AMB_EV.rain=[22,55,[
+  ()=>{const p=rand(-.7,.7);sTone(2.4,{type:'triangle',f0:104,f1:101,gain:.05,att:.6,pan:p});sTone(2.4,{f0:156,f1:152,gain:.03,att:.7,pan:p});}, // ship
+  ()=>{const p=rand(-.8,.8);for(const d of[0,.9])sTone(1.6,{f0:655,f1:650,gain:.014,delay:d,pan:p});},                                          // buoy bell
+  ()=>{const p=rand(-.8,.8);for(const d of[0,.32])sNoise(.13,{type:'bandpass',f0:620,f1:420,q:3,gain:.06,delay:d,pan:p});},                      // dog
+  ()=>sNoise(.35,{type:'bandpass',f0:900,f1:500,q:2,gain:.03,att:.05,pan:rand(-.8,.8)})]];                                                       // shutter
+let ambBed=null,ambT=20,rainBuf=null;
+function setAmbience(id){AMB=AMBS[id]?id:'wind';ambT=rand(12,30);if(AC)ambStart();}
+function mkRain(){ // four seconds of single soft drops over a very faint hiss: not white noise
+  const sr=AC.sampleRate,n=sr*4,b=AC.createBuffer(2,n,sr);
+  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let a=0,c=0;for(let i=0;i<n;i++){a+=((Math.random()*2-1)-a)*.22;c+=(a-c)*.3;d[i]=c*.10;}
+    for(let k=0;k<1500;k++){const p=(Math.random()*n)|0,f=(700+Math.random()*2300)*6.283/sr,dc=sr*(.002+Math.random()*.006),g=.02+.16*Math.pow(Math.random(),5),l=(dc*5)|0;for(let i=0;i<l;i++)d[(p+i)%n]+=Math.sin(i*f)*Math.exp(-i/dc)*Math.min(1,i/25)*g;}}
+  return b;
+}
+function ambStart(){
+  const t=AC.currentTime,A=AMBS[AMB],o=ambBed;if(o){o.out.gain.setTargetAtTime(0,t,.5);for(const s of o.src)s.stop(t+3);}
+  const out=AC.createGain(),src=[];out.gain.value=0;out.gain.setTargetAtTime(1,t,.9);out.connect(masterG);
+  { // outdoor air: soft wind, cutoff and level drifting slowly
+    const s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=A.f;f.Q.value=.5;const g=AC.createGain();g.gain.value=A.g;
+    for(const [rate,depth,param] of [[.07,A.f*.45,f.frequency],[.11,A.g*.5,g.gain]]){const l=AC.createOscillator(),d=AC.createGain();l.frequency.value=rate;d.gain.value=depth;l.connect(d);d.connect(param);l.start();src.push(l);}
+    s.connect(f);f.connect(g);g.connect(out);s.start();src.push(s);}
+  let lp=null;if(A.rain){const s=AC.createBufferSource();s.buffer=rainBuf||(rainBuf=mkRain());s.loop=true;lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;lp.Q.value=.3;const g=AC.createGain();g.gain.value=A.rain;s.connect(lp);lp.connect(g);g.connect(out);s.start();src.push(s);}
+  ambBed={out,src,lp,roof:-1};
+}
+function ambTick(dt){ // rare events; under a roof the rain sounds muffled
+  if(!AC||!ambBed)return;if(ambBed.lp&&Math.abs(WX.roof-ambBed.roof)>.08){ambBed.roof=WX.roof;ambBed.lp.frequency.setTargetAtTime(lerp(2600,520,WX.roof),AC.currentTime,.2);}
+  if(game.state!=='playing')return;ambT-=dt;if(ambT>0)return;const E=AMB_EV[AMB];ambT=rand(E[0],E[1]);E[2][(Math.random()*E[2].length)|0]();
+}
 let AC=null,sfxBus,noiseBuf,masterG=null;
 function initAudio(){
   if(AC){AC.resume();return;}
@@ -11,10 +45,7 @@ function initAudio(){
   for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let lp=0;for(let i=0;i<len;i++){const t=i/len;lp+=((Math.random()*2-1)-lp)*(.55-.45*t);d[i]=lp*Math.pow(1-t,3.4);}}
   const conv=AC.createConvolver();conv.buffer=ir;const wet=AC.createGain();wet.gain.value=.4;sfxBus.connect(conv);conv.connect(wet);wet.connect(master);
   noiseBuf=AC.createBuffer(1,sr*2,sr);{const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
-  { // outdoor ambience: soft wind, cutoff and level drifting slowly (replaces the flat noise bed)
-    const s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=550;f.Q.value=.5;const g=AC.createGain();g.gain.value=.03;
-    for(const [rate,depth,param] of [[.07,250,f.frequency],[.11,.015,g.gain]]){const l=AC.createOscillator(),d=AC.createGain();l.frequency.value=rate;d.gain.value=depth;l.connect(d);d.connect(param);l.start();}
-    s.connect(f);f.connect(g);g.connect(master);s.start();}
+  ambStart();
 }
 function aOut(node,pan){if(pan&&VR.on&&AC.createPanner){const p=AC.createPanner();p.panningModel='HRTF';p.refDistance=3;if(p.positionX){p.positionX.value=clamp(pan,-1,1)*4;p.positionY.value=0;p.positionZ.value=-1.5;}else p.setPosition(clamp(pan,-1,1)*4,0,-1.5);node.connect(p);p.connect(sfxBus);} // spatial in the headset
   else if(pan&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=clamp(pan,-1,1);node.connect(p);p.connect(sfxBus);}else node.connect(sfxBus);}

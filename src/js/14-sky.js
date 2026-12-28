@@ -22,7 +22,8 @@ const nightMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,un
      float m=dot(d,uSun);c+=vec3(3.2,3.4,3.8)*smoothstep(0.99955,0.9997,m)+vec3(0.10,0.12,0.17)*pow(max(m,0.0),60.0);
      gl_FragColor=vec4(c,1.0);}`});
 const nightDome=new THREE.Mesh(new THREE.SphereGeometry(20000,32,20),nightMat);nightDome.frustumCulled=false;nightDome.visible=false;scene.add(nightDome);
-const FOG=new THREE.Color();scene.fog=new THREE.FogExp2(FOG,.0026);
+const FOG=new THREE.Color();scene.fog=new THREE.FogExp2(FOG,.0026);scene.fog.color=FOG; // the constructor copies the colour: share it, so applyEnv changes both
+
 const sun=new THREE.DirectionalLight(0xffffff,6.5);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.camera.near=10;sun.shadow.camera.far=340;
 sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.05;scene.add(sun,sun.target);
 const hemi=new THREE.HemisphereLight(0x8fa6d0,0x5a4a3a,.45);scene.add(hemi);

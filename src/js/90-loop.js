@@ -26,7 +26,7 @@ function step(dt){
     if(!isGuest())for(const d of drones.slice())updateDrone(d,dt);
     updateBolts(dt);
   }else if(st==='menu'&&!VR.on){
-    const a=time*.05+2.2,q=MAP.b*.8;camera.position.set(Math.cos(a)*q,9+Math.sin(time*.1)*2,Math.sin(a)*q);camera.rotation.set(0,0,0);camera.lookAt(0,2.5,0);
+    const a=time*.05+2.2,V=MAP.menu||{r:MAP.b*.8,h:9,y:2.5};camera.position.set(Math.cos(a)*V.r,V.h+Math.sin(time*.1)*V.h*.22,Math.sin(a)*V.r);camera.rotation.set(0,0,0);camera.lookAt(0,V.y,0);
     if(camera.fov!==60){camera.fov=60;camera.updateProjectionMatrix();}
   }
   updateMarkers();
