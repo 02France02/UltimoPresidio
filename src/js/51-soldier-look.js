@@ -1,8 +1,8 @@
 /* ================================================================== SOLDIERS: look and animation */
 // Corvo Nero (enemies): dark kit, red visor and markings. Presidio (allies): lighter blue-grey and tan, orange panels, cyan visor. The cloth changes with the map.
-const PAL_E={deposito:{uni:0x4d504a,vest:0x212327,helm:0x282b2f,pack:0x30322c},citta:{uni:0x59616e,vest:0x2a2e36,helm:0x343a44,pack:0x383e48},artico:{uni:0xa9b0b6,vest:0x1c1f24,helm:0x30353b,pack:0x3a3f45},deserto:{uni:0x6b5a42,vest:0x1f1c19,helm:0x2b2621,pack:0x3a3126}};
-const PAL_A={deposito:{uni:0x5d6b78,vest:0x7d6444,helm:0x4a5661,pack:0x57503f},citta:{uni:0x8094aa,vest:0xa0845e,helm:0x71859a,pack:0x7a725e},artico:{uni:0xc3c9cc,vest:0x86704f,helm:0x8a959d,pack:0x6d6552},deserto:{uni:0x9a8f78,vest:0x5b5340,helm:0x7a7263,pack:0x55503f}};
-for(const k in PAL_E)Object.assign(PAL_E[k],{acc:0xa81810,glow:0xff2410,strap:0x0e0f11,boot:0x101113,glove:0x121315,mask:0x141517});
+const PAL_E={deposito:{uni:0x4d504a,vest:0x212327,helm:0x282b2f,pack:0x30322c},citta:{uni:0x66635f,vest:0x2a2e36,helm:0x343a44,pack:0x383e48},artico:{uni:0xa9b0b6,vest:0x1c1f24,helm:0x30353b,pack:0x3a3f45},deserto:{uni:0x6b5a42,vest:0x1f1c19,helm:0x2b2621,pack:0x3a3126}};
+const PAL_A={deposito:{uni:0x5d6b78,vest:0x7d6444,helm:0x4a5661,pack:0x57503f},citta:{uni:0x9c9a90,vest:0xa0845e,helm:0x71859a,pack:0x7a725e},artico:{uni:0xc3c9cc,vest:0x86704f,helm:0x8a959d,pack:0x6d6552},deserto:{uni:0x9a8f78,vest:0x5b5340,helm:0x7a7263,pack:0x55503f}};
+for(const k in PAL_E)Object.assign(PAL_E[k],{acc:0xa81810,glow:0xff0e05,strap:0x0e0f11,boot:0x101113,glove:0x121315,mask:0x141517});
 for(const k in PAL_A)Object.assign(PAL_A[k],{acc:0xe8761c,glow:0x28b8ff,strap:0x2a2822,boot:0x2b2620,glove:0x2a2b2c,mask:0x2a2e33});
 const palOf=team=>{const P=team==='a'?PAL_A:PAL_E;return P[MAP&&MAP.id]||P.deposito;};
 const HIP=.94,TH=.43,SHN=.41; // hip height, thigh, shin (metres)

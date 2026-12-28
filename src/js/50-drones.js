@@ -1,6 +1,6 @@
 /* ================================================================== DRONES */
 // Look: one skinned mesh per drone (48-unit-rig.js) plus one transparent mesh for the blur of the rotors. Bones called rot* spin.
-const DP={body:0x3b4148,dark:0x17191d,mid:0x565d66,red:0xa81810,glow:0xff2a12,oran:0xff7a18};
+const DP={body:0x3b4148,dark:0x17191d,mid:0x565d66,red:0xa81810,glow:0xff0e05,oran:0xff7a18};
 const lz=(rings,n,e)=>{const g=loft(rings,n,e);g.rotateX(Math.PI/2);return g;}; // loft along z: ring [z, half width, half height, height offset (down +), x offset]
 function blades(a,b,r,w,n=2,y=0){for(let i=0;i<n;i++)a(b,cb(r*2,.006,w,.002),0x0c0d0f,SF.hard,0,y,0,0,i*3.1416/n);}
 const DRAWS={
