@@ -116,7 +116,9 @@ function updateSoldier(n,dt){
   n.dirT-=dt;if(n.dirT<=0){n.dirT=rand(2,5);if(Math.random()<.5)n.dir*=-1;}
   let tx=dx,tz=dz,sp=0;
   const bk=bunkerAt(TGT.pos.x,TGT.pos.z);
-  if(bk&&!n.los){const go=(p.x>bk.x0&&p.x<bk.x1&&p.z>bk.z0&&p.z<bk.z1)||Math.hypot(p.x-bk.outX,p.z-bk.outZ)<1.6;
+  const nv=(!n.los||dist>n.range+3)&&seen&&!n.hold&&navDir(p.x,p.z,TGT.pos.x,TGT.pos.z,K.r); // around the walls (38-nav.js)
+  if(nv){tx=nv.x;tz=nv.z;sp=K.speed;}
+  else if(bk&&!n.los){const go=(p.x>bk.x0&&p.x<bk.x1&&p.z>bk.z0&&p.z<bk.z1)||Math.hypot(p.x-bk.outX,p.z-bk.outZ)<1.6;
     tx=(go?bk.inX:bk.outX)-p.x;tz=(go?bk.inZ:bk.outZ)-p.z;sp=K.speed;}
   else if(!n.los||dist>n.range+3)sp=K.speed;
   else if(dist<n.range-6){tx=-dx;tz=-dz;sp=K.speed*.75;}
