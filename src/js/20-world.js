@@ -73,7 +73,7 @@ for(let i=0,n=0;i<400&&n<max;i++){const s=R()<.5?1.2:.9,x=(R()*2-1)*L,z=(R()*2-1
     if(R()<.45){const x2=x+(R()<.5?-1:1)*(s+.15),s2=.9;if(free(x2,z,s2,s2,.05)){crate(x2,0,z,s2);contact(x2,z,s2,s2);}}
   }
 }
-const barrelGeo=new THREE.CylinderGeometry(.29,.29,.88,20), ribGeo=new THREE.TorusGeometry(.295,.014,6,20), capGeo=new THREE.CylinderGeometry(.27,.27,.02,20);
+const barrelGeo=new THREE.CylinderGeometry(.29,.29,.88,20), ribGeo=new THREE.TorusGeometry(.295,.014,3,16), capGeo=new THREE.CylinderGeometry(.27,.27,.02,20);
 function addBarrel(x,z,red=true){const sp={x,z,red};barrelSpecs.push(sp);spawnBarrel(sp);contact(x,z,.3,.3);return sp;} // red ones explode
 function scatterBarrels(red,blue){const L=MAP.b-4,l=[];
   for(let i=0;i<600&&l.length<red+blue;i++){const x=(R()*2-1)*L,z=(R()*2-1)*L;if(free(x,z,.6,.6,.35)&&!l.some(b=>Math.hypot(b[0]-x,b[1]-z)<1.1))l.push([x,z]);}

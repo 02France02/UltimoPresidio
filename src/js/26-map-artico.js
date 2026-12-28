@@ -18,7 +18,7 @@ MAPS.artico={id:'artico',name:'Base Artica',desc:'Avamposto di ricerca tra i ghi
     {const g=new THREE.Mesh(new THREE.PlaneGeometry(2*A+14,2*A+14),snow);g.rotation.x=-Math.PI/2;g.receiveShadow=true;g.userData.surface='concrete';g.userData.keep=true;world.add(g);solids.push(g);}
     const fj=(x,z)=>smooth(.50,.80,(x-z*.12)/Math.hypot(x,z));
     K.terrain({h:(x,z,d)=>{const f=fj(x,z),r=Math.hypot(x,z),m=K.ridged(x,z,31,560),far=smooth(560,900,r),land=.1+smooth(0,60,d)*(2+5*vnoise(x/40+90,z/40+90,4096,4096,5))+smooth(30,620,d)*Math.pow(m,2.1)*420;
-        return lerp(land,lerp(-1-smooth(6,30,d)*8,Math.pow(m,1.7)*430-20,far),f);},col:[.78,.85,.97],rock:[.10,.115,.15],r1:1700,na:260,nr:60,slope:[.50,.74]});
+        return lerp(land,lerp(-1-smooth(6,30,d)*8,Math.pow(m,1.7)*430-20,far),f);},col:[.78,.85,.97],rock:[.10,.115,.15],r1:1700,na:200,nr:52,slope:[.50,.74]});
     {const w=new THREE.Mesh(new THREE.PlaneGeometry(1800,2600),K.once('sea',()=>new THREE.MeshStandardMaterial({color:0x0a1c2b,roughness:.16,metalness:.2,normalMap:T.concrete.normalMap,normalScale:new THREE.Vector2(.25,.25)})));w.geometry.attributes.uv.array.forEach((v,i,a)=>a[i]=v*160);w.rotation.x=-Math.PI/2;w.position.set(A+900,-1.1,0);w.userData.keep=true;world.add(w);
       const fl=mt.plain(0xdfe8f2,.8);for(let i=0;i<70;i++){const x=A+34+R()*330,z=(R()-.5)*x*1.5,s=2+R()*9;add(new THREE.CylinderGeometry(s,s*.92,.9,5+(R()*4|0)),fl,x,-.95,z,{ry:R()*6,cast:false}).scale.z=.5+R()*.6;}}
     // border: concrete and sheet walls towards the land, only a fence towards the fjord
@@ -59,7 +59,7 @@ MAPS.artico={id:'artico',name:'Base Artica',desc:'Avamposto di ricerca tra i ghi
       box(orange,-6.2,2.55,0,.55,.45,.62);box(p,-7.2,2.9,0,1.1,1.9,.12,{rz:.35});add(cylGeo_(.12,.3),fr,-7.35,3.9,.2,{rx:Math.PI/2});for(let i=0;i<4;i++)box(fr,-7.35,3.86,.32,1.9,.14,.03,{rz:i*Math.PI/4});
       box(p,-.2,3.05,0,2.6,.35,1.3,{c:.12});box(fr,.4,3.35,.2,1.2,.5,.6);cyl(steel,.2,3.3,0,.16,.95,{r2:.12});cyl(fr,.2,4.05,0,.34,.2);for(let i=0;i<4;i++)box(fr,.2+Math.cos(i*1.57)*.55,4.12,Math.sin(i*1.57)*.55,.7,.1,.16,{ry:-i*1.57});
       line(fr,[3.4,.9,0],[3.5,.35,0],.06);K.wheel(3.5,0,.3,.2);for(const s of[-1,1]){cyl(orange,-2.6,0,s*1.0,.06,1.25,{seg:8});box(orange,-2.6,0,s*1.0,.6,.06,.6);}});
-    K.obb(hx,hz-3.5,Math.PI/2,6.6,2.3,3.1);col(hx,2,hz+3.4-2,.6,1,4);
+    K.obb(hx,hz-2,Math.PI/2,8,2.3,3.1);col(hx,2,hz-8,.6,1,4);
     for(const s of[-1,1]){const x=hx+s*5.2;box(mt.plain(0x202326,.7),x,1.02,hz-4,.42,.07,8.4,{solid:true});for(const z of[-3,0,3]){box(fr,x,0,hz-4+z,.5,1,.08);box(fr,x,0,hz-4+z,.9,.06,.4);}col(x,0,hz-4,.5,1.08,8.2);} // blades
     box(fr,hx+6.6,.15,hz+3.4,2.2,.16,1.1);K.loft(steel,hx+6.6,0,hz+3.4,[[-.9,.5,.5,.85],[-.6,.8,.8,.85],[.3,.7,.7,.85],[.5,.9,.9,.85],[.95,.5,.5,.85]],{n:12});for(const s of[-1,1])box(fr,hx+6.6+s*.5,.25,hz+3.4,.1,.4,.8);col(hx+6.6,0,hz+3.4,2.2,1.25,1.1);
     K.forklift(hx-7,hz+11,.5);K.sacks(canvas,hx+8.5,hz+13.5,0,5);
@@ -118,8 +118,8 @@ MAPS.artico={id:'artico',name:'Base Artica',desc:'Avamposto di ricerca tra i ghi
     K.drum(orange,-50.5,-15,'z',1.05,4,1.5);K.jeep(-12.5,-44,.25,{col:0xdfe3e6});K.truck(-9,15.6-1,Math.PI/2+.12,{col:0xc4511a,load:'tarp',lcol:0x6b7a80,len:5.6});
     K.sacks(canvas,17.5,14,0,4);K.sacks(canvas,40.5,16,0,4);K.sacks(canvas,-47,1.5,0,4);K.tyres(-20,21,3);K.pallet(-21.4,22.4,.3);
     for(const [x,z] of[[-14.2,-20],[14.6,-9]]){cyl(fr,x,0,z,.08,3.4);sign('SETTORE',x,2.9,z+.1,0,1.2,.8,{bg:'#24384c',fg:'#fff',sub:x<0?'HANGAR':'MODULI',two:true});col(x,0,z,.2,3.4,.2);}
-    scatterCrates(15);scatterBarrels(16,6);
-    K.capAll(snow);
+    K.reserve(()=>{scatterCrates(15);scatterBarrels(16,6);},[[-29,-24,4],[-29,13,6],[-16,-16,2.5],[-16,6,2.5],[-42,-17,2],[-34.5,-17,2],[-34.5,3,2],[-29,-19,3],[30,22.6,2],[34,31,2],[34,13,2],[27.4,-9,2],[22.6,7,2]]);
+    K.brand([['BOREA','#24384c','STAZIONE ARTICA'],0,['BOREA','#f2ede2','STAZIONE ARTICA'],['RICERCA','#24384c']]);K.tint(conc);K.capAll(snow);
     // drifts against the buildings
     for(const [x,z,w,d,h,s] of[[-14.8,-9,3,11,1,'-x'],[-14.8,1.5,3,7,.9,'-x'],[-43.4,2,3,12,1.1,'+x'],[-43.4,-20,3,7,.9,'+x'],[-38,13.6,5,2.6,.8,'-z'],[-38,-25.4,8,2.8,1,'+z'],[-20,-25.4,7,2.8,1.1,'+z'],[29.7,16.4,2,4,.7,'+x'],[38.2,23,2.2,14,.8,'-x'],[29.6,-1,2.2,6.6,.7,'-x'],[50,8,3.4,12,.8,'-x'],[50,-13,3.4,12,.8,'-x'],[10,24,6.4,1.8,.6,'-z'],[-20.6,31,2,6,.7,'+x'],[-46.2,-6,2,8,.6,'-x']])K.heap(snow,x,z,w,d,h,{side:s,cast:false,nx:10,nz:10});
     for(let i=0;i<46;i++){const x=(R()*2-1)*(A-4),z=(R()*2-1)*(A-4);if(Math.hypot(x,z)>11&&!(x>-43&&x<-15&&z>-25&&z<13)&&free(x,z,1,1,.2))K.heap(snow,x,z,3+R()*4,2.5+R()*3.5,.16+R()*.16,{ry:R()*3,cast:false,nx:7,nz:7});}
