@@ -97,6 +97,7 @@ function damageSoldier(n,dmg,dir,head,by=0){
   if(Math.random()<.08)spawnPickup(DROPW[(Math.random()*DROPW.length)|0],p.x,p.z,true);
 }
 function soldierShoot(n,dist){
+  if(n.blindT>0)return; // blinded by a flash grenade
   const b=bolts.find(x=>!x.on);if(!b)return;const p=n.obj.position,sn=Math.sin(n.yaw),cs=Math.cos(n.yaw);n.s.fk=1;
   b.m.position.set(p.x+sn*.8,p.y+1.32,p.z+cs*.8);
   _t3.copy(aimAt(p.x,p.z)).addScaledVector(TGT.vel,dist/n.K.bspd*.5).sub(b.m.position).normalize();
@@ -112,7 +113,7 @@ function updateSoldier(n,dt){
   const seen=pickTarget(p.x,p.z,n.team),K=n.K;
   if(!seen){n.los=false;n.burst=0;}
   const dx=TGT.pos.x-p.x,dz=TGT.pos.z-p.z,dist=Math.hypot(dx,dz);
-  n.losT-=dt;if(n.losT<=0){n.losT=.25+Math.random()*.1;n.eye.set(p.x,p.y+1.55,p.z);n.los=!segBlocked(n.eye,TGT.chest);}
+  n.losT-=dt;if(n.losT<=0){n.losT=.25+Math.random()*.1;n.eye.set(p.x,p.y+1.55,p.z);n.los=!(n.blindT>0)&&!segBlocked(n.eye,TGT.chest)&&!smokeBlocks(n.eye,TGT.chest);}
   n.dirT-=dt;if(n.dirT<=0){n.dirT=rand(2,5);if(Math.random()<.5)n.dir*=-1;}
   let tx=dx,tz=dz,sp=0;
   const bk=bunkerAt(TGT.pos.x,TGT.pos.z);

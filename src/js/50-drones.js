@@ -91,7 +91,7 @@ function updateDrone(d,dt){
   if(D.upd){D.upd(d,dt);return;} // special drones bring their own behaviour
   pickTarget(p.x,p.z);
   const toP=_t1.copy(TGT.chest).sub(p),distP=toP.length();
-  d.losT-=dt;if(d.losT<=0){d.losT=.2+Math.random()*.12;d.los=!segBlocked(p,TGT.chest);}
+  d.losT-=dt;if(d.losT<=0){d.losT=.2+Math.random()*.12;d.los=!(d.blindT>0)&&!segBlocked(p,TGT.chest)&&!smokeBlocks(p,TGT.chest);}
   if(d.los)d.blocked=Math.max(0,d.blocked-dt*2.5);else d.blocked+=dt;
   const T=_t2;
   if(d.type==='seeker'){
@@ -138,6 +138,7 @@ function updateDrone(d,dt){
 const boltGeo=CYZ(.035,1.3,6),boltMat=new THREE.MeshBasicMaterial({color:new THREE.Color(9,1.7,.5)});
 const bolts=[];for(let i=0;i<70;i++){const m=new THREE.Mesh(boltGeo,boltMat);m.visible=false;m.frustumCulled=false;scene.add(m);bolts.push({m,v:new V3(),on:false,t:0,dmg:0,team:'e',by:0,src:new V3()});} // team: who fired ('e' enemies, 'a' allied bots); by: player id to credit (turrets), 0 = nobody
 function shootBolt(d,distP){
+  if(d.blindT>0)return;
   const b=bolts.find(x=>!x.on);if(!b)return;const p=d.obj.position,D=d.D;
   const sn=Math.sin(d.yaw),cs=Math.cos(d.yaw);
   b.m.position.set(p.x+sn*d.r*.6,p.y-.16*d.r/.5,p.z+cs*d.r*.6);
