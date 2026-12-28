@@ -34,8 +34,8 @@ function endMatch(r){
 
 // ---------------------------------------------------------------- survival (the original mode): endless waves
 MODES.coop={name:'Sopravvivenza',desc:'Ondate infinite di droni e soldati: resisti il più a lungo possibile.',
-  start(){game.between=2.2;coopReset();},
-  tick(dt){coopEvents(dt);
+  start(){game.between=2.2;},
+  tick(dt){
     if(game.between>0){game.between-=dt;if(game.between<=0)startWave(game.wave+1);return;}
     if(game.queue.length&&foesAlive()<11){game.spawnT-=dt;if(game.spawnT<=0){game.spawnT=rand(.6,1.4);const k=game.queue.pop();if(ET[k])spawnSoldier(k);else spawnDrone(k);}}
     if(!game.queue.length&&foesAlive()===0&&drones.length===0){
@@ -59,6 +59,7 @@ function startWave(n){
 }
 // Something to do during a wave (every second wave, in turn): it never stops the waves, it pays if you leave your corner.
 const CE={w:0,k:'',t:0,pr:0,x:0,z:0,u:null,n:0,op:0};
+{const {start,tick}=MODES.coop;Object.assign(MODES.coop,{start(){coopReset();start.call(this);},tick(dt){coopEvents(dt);tick.call(this,dt);}});}
 function coopReset(){Object.assign(CE,{w:0,k:'',t:0,n:0,op:0});intelReset();}
 function coopStart(){
   const k=['rif','cac','con'][CE.n++%3],far=(x,z)=>!anyIn(q=>Math.hypot(q.x-x,q.z-z)<22);

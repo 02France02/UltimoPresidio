@@ -36,12 +36,12 @@ const nPl=()=>(player.alive?1:0)+[...MP.remotes.values()].filter(r=>r.alive).len
 
 function groupSpawn(S,g){const [k,c,at,rad,o={}]=g,p=place(at||'B'),mk=S.s.mark,marked=mk&&(mk===k||mk.includes&&mk.includes(k)),n=marked?c:scl(c);
   for(let i=0;i<n;i++){if(!marked&&foesAlive()>15)break;const s=mnSpot(p[0],p[1],marked?0:1.5,rad||8,clearOf(S.i?15:20)),u=foe(k,Object.assign({x:s[0],z:s[1]},o));
-    u.goal=p;u.gr=rad||8;u.st=S.i;if(marked||S.s.k==='clear'){u.mk=1;S.u.push(u);}
+    u.goal=p;u.gr=rad||8;if(marked||S.s.k==='clear'){u.mk=1;S.u.push(u);}
     if(S.s.quiet&&u.K){u.sl=1;u.p0=s;u.p1=mnSpot(s[0],s[1],3,8);u.sy=Math.random()*6.283;u.wt=rand(0,4);}}}
 function flowSpot(){const l=MAP.spawn.slice(1).map(s=>({s,d:nearAny(s[0],s[1]).d+Math.random()*25})).filter(o=>o.d>24).sort((a,b)=>a.d-b.d),s=(l[(Math.random()*Math.min(3,l.length))|0]||{s:MAP.spawn[1]}).s;return mnSpot(s[0],s[1],0,5,clearOf(18));}
 function flowTick(S,dt){const f=S.s.flow;if(!f||S.fl<=0||(S.s.quiet&&CP.quiet))return;
   S.fc-=dt;if(S.fc>0)return;const mx=Math.min(14,f.max*Math.min(1.25,dm().n)*(1+.25*(players()-1)));if(foesAlive()-S.u.filter(u=>u.alive&&u.mk).length>=mx)return;
-  S.fc=f.every*rand(.7,1.3)/dm().n;S.fl--;const s=flowSpot(),u=foe(f.k[(Math.random()*f.k.length)|0],{x:s[0],z:s[1]});u.st=S.i;
+  S.fc=f.every*rand(.7,1.3)/dm().n;S.fl--;const s=flowSpot(),u=foe(f.k[(Math.random()*f.k.length)|0],{x:s[0],z:s[1]});
   const go=S.s.k==='protect'||S.s.k==='hold'||S.s.k==='survive'?S.g:null;if(go&&u.K&&Math.random()<.6){u.goal=mnSpot(go[0],go[1],0,6);u.gr=6;}}
 // sentries: they walk their round and only look ahead; seeing you (or a companion being hit nearby) raises the alarm
 function sleepTick(dt){let up=null;
@@ -91,10 +91,10 @@ const OBJ={
   hunt:{init(){},tick:allOut,draw(S,o){drawUnits(S,o,S.s.nm);}},
   clear:{init:spots,tick:allOut,draw(S,o){const l=S.u.filter(u=>u.alive).length;if(l<4)drawUnits(S,o,'');else{const p=S.pts[0];mark(o,'z0','kill',p.x,2.5,p.z,'',0,2);o.p=r2(1-l/S.u.length);}o.s='Nemici rimasti '+l;}},
   kill:{init(S){S.k=0;},tick:S=>S.k>=scl(S.s.n),draw(S,o){const n=scl(S.s.n);o.p=r2(Math.min(1,S.k/n));o.s='Eliminati '+Math.min(S.k,n)+' di '+n;npcs.concat(drones).filter(n=>n.alive&&n.team!=='a').sort((a,b)=>nearAny(a.obj.position.x,a.obj.position.z).d-nearAny(b.obj.position.x,b.obj.position.z).d).slice(0,3).forEach((u,i)=>mark(o,'k'+i,'kill',u.obj.position.x,u.obj.position.y+(u.D?1.4:2.4),u.obj.position.z,'',0,2));}},
-  destroy:{init(S){spots(S);S.u=S.pts.map(p=>structure([p.x,p.z],'e',S.s.hp,S.s.nm||'Disturbatore'));S.u.forEach((u,i)=>{u.mk=1;u.st=S.i;S.pts[i].u=u;});},tick:allOut,draw(S,o){S.u.forEach((u,i)=>{if(u.alive)mark(o,'j'+i,'bomb',S.pts[i].x,4.6,S.pts[i].z,S.s.nm||'',u.hp/u.maxHp,2);});o.p=r2(1-S.u.filter(u=>u.alive).length/S.u.length);o.s=S.u.filter(u=>!u.alive).length+' di '+S.u.length+' distrutti';}},
+  destroy:{init(S){spots(S);S.u=S.pts.map(p=>structure([p.x,p.z],'e',S.s.hp,S.s.nm||'Disturbatore'));S.u.forEach((u,i)=>{u.mk=1;S.pts[i].u=u;});},tick:allOut,draw(S,o){S.u.forEach((u,i)=>{if(u.alive)mark(o,'j'+i,'bomb',S.pts[i].x,4.6,S.pts[i].z,S.s.nm||'',u.hp/u.maxHp,2);});o.p=r2(1-S.u.filter(u=>u.alive).length/S.u.length);o.s=S.u.filter(u=>!u.alive).length+' di '+S.u.length+' distrutti';}},
   boss:{init(S){const p=place(S.s.at),far=clearOf(16),s=far(p[0],p[1])?p:mnSpot(p[0],p[1],4,14,far),u=S.b=foe(S.s.who,{x:s[0],z:s[1],hpK:(S.s.hpK||1)*(1+.6*(players()-1)),y:S.s.who==='falcone'?16:undefined,name:S.s.name});u.mk=1;S.u=[u];S.g=s;banner(S.s.name.toUpperCase(),S.s.t,3);},tick:allOut,
     draw(S,o){const u=S.b;o.boss=[S.s.name,r2(Math.max(0,u.hp/u.maxHp))];if(u.alive)mark(o,'bo','kill',u.obj.position.x,u.obj.position.y+(u.D?u.r+1.4:(u.K.h||1.8)+1.2),u.obj.position.z,'',0,2);}},
-  protect:{init(S){spots(S);S.b=structure(S.g,'a',S.s.hp*(1+.2*(players()-1))/Math.max(.8,dm().dmg),S.s.name);S.b.st=S.i;S.c=S.s.sec;},tick(S,dt){if(!S.b.alive)return stepFail(S.s.name+' distrutto');S.c-=dt;return S.c<=0;},done(S){if(S.b.alive)removeSoldier(S.b);},
+  protect:{init(S){spots(S);S.b=structure(S.g,'a',S.s.hp*(1+.2*(players()-1))/Math.max(.8,dm().dmg),S.s.name);S.c=S.s.sec;},tick(S,dt){if(!S.b.alive)return stepFail(S.s.name+' distrutto');S.c-=dt;return S.c<=0;},done(S){if(S.b.alive)removeSoldier(S.b);},
     draw(S,o){const p=S.pts[0],h=S.b.hp/S.b.maxHp;o.p=r2(1-S.c/S.s.sec);o.s=S.s.name+' '+Math.ceil(h*100)+'%  ·  '+fmtT(S.c);mark(o,'z0','hold',p.x,4.6,p.z,S.s.name,h,h>.35?1:2);}},
   survive:{init(S){spots(S);S.c=S.s.sec;},tick(S,dt){S.c-=dt;return S.c<=0;},draw(S,o){const p=S.pts[0];o.p=r2(1-S.c/S.s.sec);o.s='Resisti '+fmtT(S.c);ring3(o,'z0',p.x,p.z,7,0,1-S.c/S.s.sec);mark(o,'z0','hold',p.x,2.5,p.z,'',1-S.c/S.s.sec);}},
   escort:{init(S){const p=place(S.s.to);S.pts=[{x:p[0],z:p[1],pr:0}];S.g=p;const v=CP.vip.obj.position;S.d0=Math.max(1,mnLen(v.x,v.z,p[0],p[1]));},
