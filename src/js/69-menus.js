@@ -139,6 +139,7 @@ function drawScr(){
   if(scr==='arm')tuneAll();
   box.innerHTML=SCREENS[scr]();box.querySelectorAll('.scroll').forEach((e,i)=>{e.scrollTop=pos[i]||0;});
   if(fa){const e=[...box.querySelectorAll('[data-a]')].find(x=>x.dataset.a===fa);if(e)e.focus({preventScroll:true});}
+  if(scr==='cls'&&kitSlot>=0){const k=box.querySelector('.pick');if(k)k.scrollIntoView({block:'nearest'});}
   drawPlan();midSpot();
 }
 let midX=0,midW=.3; // free space between the two columns, where the operator and the weapon stand (-1..1 from the centre, share of the width)
