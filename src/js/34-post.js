@@ -69,7 +69,7 @@ let Q=QUAL.alta,curPR=1,resK=1; // resK: automatic resolution (see autoRes)
 function applyQuality(q){Q=QUAL[q]||QUAL.alta;curPR=Q.pr;resK=1;autoT=0;
   for(const [l,n] of [[sun,Q.sh],[sunFar,Q.sh]])if(l.shadow.mapSize.x!==n){l.shadow.mapSize.set(n,n);if(l.shadow.map){l.shadow.map.dispose();l.shadow.map=null;}}
   sunFarN=0;if(sceneRT.samples!==(Q.ms||0)){sceneRT.samples=Q.ms||0;sceneRT.dispose();}
-  resize();}
+  resize();if(window.__booted&&!VR.on)warm();}
 function resize(){if(renderer.xr.isPresenting)return;const w=innerWidth,h=innerHeight,k=Q.post?1:resK;renderer.setPixelRatio(curPR*k);renderer.setSize(w,h,false);
   if(Q.post){const W=Math.max(8,Math.round(w*curPR*resK)),H=Math.max(8,Math.round(h*curPR*resK)),s=(t,d)=>t.setSize(Math.max(2,W/d|0),Math.max(2,H/d|0));
     s(sceneRT,1);if(Q.ao){s(aoRT,2);s(aoRT2,2);}if(Q.rays)s(rayRT,4);if(Q.bloom)mips.forEach((t,i)=>s(t,2<<i));if(Q.aa)ldrRT.setSize(Math.round(w*curPR),Math.round(h*curPR));}
@@ -114,11 +114,11 @@ let warmK='';
 function warm(){
   const wk=MAP.id+Q.pr+!!Q.post;if(warmK===wk)return;warmK=wk; // already done for this map and way of drawing
   const n0=npcs.length,d0=drones.length;for(const k in ET)try{spawnSoldier(k,{x:0,z:0});}catch(_){}for(const k in DT)try{spawnDrone(k);}catch(_){} // one enemy of each kind, removed below
-  const off=[],cul=[],t=Q.post?sceneRT:null;scene.traverse(o=>{if(!o.visible){off.push(o);o.visible=true;}if(o.frustumCulled&&(o.isMesh||o.isPoints)){cul.push(o);o.frustumCulled=false;}});
+  const off=[],cul=[],was=renderer.getRenderTarget(),t=Q.post?sceneRT:was;scene.traverse(o=>{if(!o.visible){off.push(o);o.visible=true;}if(o.frustumCulled&&(o.isMesh||o.isPoints)){cul.push(o);o.frustumCulled=false;}});
   const sk=E=>{sky.visible=!E.night;nightDome.visible=!!E.night;};sk(ENV);const l=[];scene.traverse(o=>{if(o.isLight&&off.includes(o)){o.visible=false;l.push(o);}}); // hidden lights stay hidden: their number is part of the shaders
   renderer.setRenderTarget(t);renderer.compile(scene,camera); // asks for everything first: the driver works in parallel
   if(Q.post){const s=new THREE.Scene();for(const m of [aoMat,aoBlur,downMat,upMat,rayMat])s.add(new THREE.Mesh(fsTri.geometry,m));renderer.setRenderTarget(aoRT);renderer.compile(s,fsCam);s.clear();s.add(new THREE.Mesh(fsTri.geometry,fx));renderer.setRenderTarget(Q.aa?ldrRT:null);renderer.compile(s,fsCam);renderer.setRenderTarget(t);}
-  renderer.render(scene,camera);renderer.setRenderTarget(null);
+  renderer.render(scene,camera);renderer.setRenderTarget(was);
   for(const o of off)o.visible=false;for(const o of cul)o.frustumCulled=true;
   while(npcs.length>n0)removeSoldier(npcs[npcs.length-1]);while(drones.length>d0)removeDrone(drones[drones.length-1]);sunFarN=0;
 }
