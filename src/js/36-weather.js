@@ -17,7 +17,7 @@ const WX_ROUND=(size,alpha)=>`vec4 m=viewMatrix*vec4(p,1.0);vQ=position.xy*2.0-v
 const WX_KIND={
   rain:()=>[wxMesh(2600,`void main(){float sp=11.0+4.0*seed.w;${WX_WRAP('26.0','15.0','vec3(1.1,-sp,0.5)')}
      vec3 v=normalize(vec3(1.1,-sp,0.5)),s=normalize(cross(v,normalize(p-cameraPosition)));float w=0.0045+0.00115*d;p+=s*position.x*w-v*position.y*(0.30+0.35*seed.w);
-     vQ=vec2(position.x*2.0,position.y);vC=vec4(uCol+lit(p)*0.85,(1.0-gone)*smoothstep(0.5,1.8,d)*smoothstep(13.0,9.0,d)*(0.16+0.14*seed.w));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0);if(vC.a<0.004)gl_Position=vec4(2.0,2.0,2.0,1.0);}`,
+     vQ=vec2(position.x*2.0,position.y);vC=vec4(uCol+lit(p)*0.85,(1.0-gone)*smoothstep(0.5,1.8,d)*smoothstep(13.0,9.0,d)*(0.24+0.18*seed.w));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0);if(vC.a<0.004)gl_Position=vec4(2.0,2.0,2.0,1.0);}`,
      `float a=(1.0-vQ.x*vQ.x)*smoothstep(0.0,0.25,vQ.y)*smoothstep(1.0,0.4,vQ.y);gl_FragColor=vec4(vC.rgb,vC.a*a);`),
     wxMesh(420,`float h1(float a){return fract(sin(a)*43758.5453);}
      void main(){float t=uT*(2.2+seed.w*1.4)+seed.x*9.0,c=floor(t),f=fract(t);vec2 q=vec2(h1(c*1.7+seed.y*91.0),h1(c*2.3+seed.z*57.0))*22.0;q=mod(q-uEye.xz,22.0)-11.0;float d=length(q);vec3 p=vec3(q.x+uEye.x,0.0,q.y+uEye.z);p.y=texture2D(uH,p.xz/uHS+0.5).r+0.02;
@@ -38,7 +38,7 @@ function wxHaze(vel,alpha){ // big soft clouds carried by the wind, low on the g
 }
 const wxDome=new THREE.Mesh(new THREE.SphereGeometry(9000,16,10),new THREE.MeshBasicMaterial({color:0,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.BackSide,fog:false}));wxDome.visible=false;wxDome.frustumCulled=false;scene.add(wxDome); // sheet lightning
 function setWeather(w){ // called by applyEnv before the new map is built
-  cityOff();WTH=WX_KIND[w]?w:null;WX.dirty=true;WX.next=rand(12,30);WX.flash=9;
+  cityOff();M.beam.opacity=ENV.night?.035:.16;WTH=WX_KIND[w]?w:null;WX.dirty=true;WX.next=rand(12,30);WX.flash=9;
   for(const k of ['fall','extra'])if(WX[k]){WX[k].removeFromParent();WX[k].geometry.dispose();WX[k].material.dispose();WX[k]=null;}
   if(WTH)[WX.fall,WX.extra]=WX_KIND[WTH]();
 }

@@ -2,22 +2,27 @@
 // Light map: a picture from above of the light of lamps and signs, read by EVERY standard material (walls, crates, soldiers...). rgb = light, a = open sky (roofs darken).
 // cityLight(lights) bakes it at the end of build(); on the maps that do not call it the map is black and changes nothing.
 const LM_BLACK=(()=>{const t=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);t.needsUpdate=true;return t;})();
-const LMU={uLM:{value:LM_BLACK},uLS:{value:110},uTime:{value:0}};
+const LMU={uLM:{value:LM_BLACK},uLS:{value:110},uTime:{value:0},uRim:{value:new THREE.Color(0)}}; // uRim: faint moonlit edge on people and loose objects, so they stand out at night
 const LM_V=`\nvec4 lmW=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\nlmW=instanceMatrix*lmW;\n#endif\nvLP=(modelMatrix*lmW).xyz;vLN=inverseTransformDirection(transformedNormal,viewMatrix);`;
 const LM_F=`{vec4 lm=texture2D(uLM,(vLP.xz+vLN.xz*0.6)/uLS+0.5);float ro=1.0-(1.0-lm.a)*smoothstep(3.9,3.4,vLP.y);
   reflectedLight.indirectDiffuse*=ro;reflectedLight.indirectSpecular*=ro;
-  reflectedLight.indirectDiffuse+=diffuseColor.rgb*lm.rgb*exp(-max(vLP.y-4.0,0.0)*0.28)*(0.75+0.35*vLN.y);}\n`;
+  reflectedLight.indirectDiffuse+=diffuseColor.rgb*lm.rgb*exp(-max(vLP.y-4.0,0.0)*0.28)*(0.75+0.35*vLN.y);
+  #if !defined(USE_COLOR)&&!defined(NORIM)
+  reflectedLight.indirectDiffuse+=uRim*pow(1.0-abs(dot(normal,normalize(vViewPosition))),2.5)*ro;
+  #endif
+  }\n`;
 function lmShader(sh){
   Object.assign(sh.uniforms,LMU);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLP,vLN;').replace('#include <project_vertex>','#include <project_vertex>'+LM_V);
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLP,vLN;uniform sampler2D uLM;uniform float uLS,uTime;').replace('#include <aomap_fragment>',LM_F+'#include <aomap_fragment>');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLP,vLN;uniform sampler2D uLM;uniform float uLS,uTime;uniform vec3 uRim;').replace('#include <aomap_fragment>',LM_F+'#include <aomap_fragment>');
 }
 THREE.MeshStandardMaterial.prototype.onBeforeCompile=lmShader; // materials with their own onBeforeCompile (M.ground) keep it
+for(const m of [M.concrete,M.wood,M.frame,M.hangar,...M.cont])m.defines.NORIM='';
 
 const cityLamps=[];   // lights of the map: {x,y,z,c:[r,g,b],r,nx,nz} (nx,nz: a sign on a wall lights only its front)
 function cityLight(lights){ // bake: each texel sums the lights it can see
   const S=2*MAP.b+2,N=192,t0=new Float32Array(N*N*4),rects=[],roofs=[];
-  for(const c of colliders){if(c.ply)continue;if(c.min.y<2&&c.max.y>2.6)rects.push([c.min.x,c.min.z,c.max.x,c.max.z]);else if(c.min.y>=2.4&&c.min.y<4)roofs.push([c.min.x,c.min.z,c.max.x,c.max.z]);}
+  for(const c of colliders){if(c.ply||c.low)continue;if(c.min.y<2&&c.max.y>2.6)rects.push([c.min.x,c.min.z,c.max.x,c.max.z]);else if(c.min.y>=2.4&&c.min.y<4)roofs.push([c.min.x,c.min.z,c.max.x,c.max.z]);}
   const at=i=>(i+.5)/N*S-S/2,ix=v=>clamp(Math.round((v+S/2)/S*N-.5),0,N-1);
   for(let k=0;k<N*N;k++)t0[k*4+3]=1;
   for(const [a,b,c,d] of roofs)for(let j=ix(b);j<=ix(d);j++)for(let i=ix(a);i<=ix(c);i++)t0[(j*N+i)*4+3]=.3;
@@ -32,11 +37,11 @@ function cityLight(lights){ // bake: each texel sums the lights it can see
   }
   const h=new Uint16Array(N*N*4),B=[[0,0,4],[1,0,2],[-1,0,2],[0,1,2],[0,-1,2],[1,1,1],[-1,1,1],[1,-1,1],[-1,-1,1]]; // soft edges
   for(let j=0;j<N;j++)for(let i=0;i<N;i++)for(let c=0;c<4;c++){let s=0;for(const [a,b,w] of B)s+=w*t0[(clamp(j+b,0,N-1)*N+clamp(i+a,0,N-1))*4+c];
-    if(c<3&&(!i||!j||i===N-1||j===N-1))s=0;h[(j*N+i)*4+c]=THREE.DataUtils.toHalfFloat(Math.min(60,s/16));}
+    if(c<3&&(!i||!j||i===N-1||j===N-1))s=0;s/=16;h[(j*N+i)*4+c]=THREE.DataUtils.toHalfFloat(c<3?s/(1+s*.22):s);}
   const t=new THREE.DataTexture(h,N,N,THREE.RGBAFormat,THREE.HalfFloatType);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;
   cityOff();LMU.uLM.value=t;LMU.uLS.value=S;cityLamps.push(...lights);
 }
-function cityOff(){if(LMU.uLM.value!==LM_BLACK){LMU.uLM.value.dispose();LMU.uLM.value=LM_BLACK;}cityLamps.length=0;} // on every map change: no light left from the previous map
+function cityOff(){if(LMU.uLM.value!==LM_BLACK){LMU.uLM.value.dispose();LMU.uLM.value=LM_BLACK;}cityLamps.length=0;LMU.uRim.value.set(0);} // on every map change: no light left from the previous map
 
 // ---------------------------------------------------------------- geometry collector: thousands of parts, one mesh per material
 class CBatch{
@@ -99,7 +104,7 @@ function cityTextures(){
 // signs, shop windows and posters: one atlas. SIGN[id]=[u0,v0,u1,v1,ratio]
 const SIGN={};
 function signAtlas(){
-  const c=document.createElement('canvas');c.width=1024;c.height=1024;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,1024,1024);let X=0,Y=0,rowH=0;
+  const Q=TOUCH?1:2,c=document.createElement('canvas');c.width=c.height=1024*Q;const x=c.getContext('2d');x.scale(Q,Q);x.fillStyle='#000';x.fillRect(0,0,1024,1024);let X=0,Y=0,rowH=0;
   const slot=(id,w,h,draw)=>{if(X+w>1024){X=0;Y+=rowH;rowH=0;}x.save();x.beginPath();x.rect(X,Y,w,h);x.clip();x.translate(X,Y);draw(w,h);x.restore();SIGN[id]=[(X+2)/1024,1-(Y+h-2)/1024,(X+w-2)/1024,1-(Y+2)/1024,w/h];X+=w;rowH=Math.max(rowH,h);};
   const neon=(t,col,font,bg='#060608')=>(w,h)=>{x.fillStyle=bg;x.fillRect(0,0,w,h);x.font=font;x.textAlign='center';x.textBaseline='middle';const s=Math.min(1,(w-26)/x.measureText(t).width);x.translate(w/2,h/2+2);x.scale(s,1);
     x.shadowColor=col;x.shadowBlur=16;x.strokeStyle=col;x.lineWidth=5;x.strokeText(t,0,0);x.shadowBlur=6;x.lineWidth=2;x.strokeStyle='#fff';x.globalAlpha=.75;x.strokeText(t,0,0);};
@@ -114,7 +119,9 @@ function signAtlas(){
   slot('vhotel',96,384,vert('FARO','#ff5a3c','800 78px Arial'));slot('vbar',96,384,vert('BAR','#ff3b9b','800 84px Arial'));slot('vpizza',96,384,vert('PIZZA','#7dff5a','800 70px Arial'));
   slot('croce',128,128,(w,h)=>{x.fillStyle='#030604';x.fillRect(0,0,w,h);x.shadowColor='#2dff6a';x.shadowBlur=12;x.strokeStyle='#4dff86';x.lineWidth=7;x.beginPath();for(const [i,j] of [[46,14],[82,14],[82,46],[114,46],[114,82],[82,82],[82,114],[46,114],[46,82],[14,82],[14,46],[46,46]])x.lineTo(i,j);x.closePath();x.stroke();x.lineWidth=3;x.strokeStyle='#d8ffe4';x.stroke();});
   const shop=seed=>(w,h)=>{const q=mulberry(seed),g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#fff0c8');g.addColorStop(.5,'#e0a85a');g.addColorStop(1,'#4a2a12');x.fillStyle=g;x.fillRect(0,0,w,h); // lit shop window: shelves and goods
-    for(const s of[.3,.55,.8]){x.fillStyle='rgba(40,20,8,.85)';x.fillRect(0,h*s,w,5);for(let i=6;i<w-14;){const a=6+q()*13,b=12+q()*h*.15;x.fillStyle=`hsl(${q()<.75?10+q()*45|0:120+q()*110|0},${20+q()*35|0}%,${10+q()*34|0}%)`;x.fillRect(i,h*s-b,a,b);i+=a+1+q()*9;}}
+    for(const s of[.3,.55,.8]){x.fillStyle='rgba(40,20,8,.85)';x.fillRect(0,h*s,w,5);for(let i=8;i<w-16;){const t=q(),a=t<.6?5+q()*3:9+q()*11,b=t<.6?20+q()*13:9+q()*15,y=h*s-b,H=q()<.75?10+q()*45|0:120+q()*110|0,L=12+q()*26|0,g=x.createLinearGradient(i,0,i+a,0);g.addColorStop(0,`hsl(${H},40%,${L*.45}%)`);g.addColorStop(.35,`hsl(${H},38%,${L*1.7}%)`);g.addColorStop(1,`hsl(${H},45%,${L*.4}%)`);x.fillStyle=g;
+      if(t<.6){x.beginPath();x.moveTo(i,h*s);x.lineTo(i,y+b*.42);x.quadraticCurveTo(i+a*.3,y+b*.32,i+a*.34,y+b*.2);x.lineTo(i+a*.34,y);x.lineTo(i+a*.66,y);x.lineTo(i+a*.66,y+b*.2);x.quadraticCurveTo(i+a*.7,y+b*.32,i+a,y+b*.42);x.lineTo(i+a,h*s);x.fill();x.fillStyle='rgba(235,220,190,.55)';x.fillRect(i,y+b*.58,a,b*.2);}else{x.fillRect(i,y,a,b);x.fillStyle='rgba(240,228,200,.5)';x.fillRect(i+a*.15,y+b*.25,a*.7,b*.3);}i+=a+1+q()*(q()<.2?18:4);}}
+    {const g=x.createRadialGradient(w/2,h*.05,4,w/2,h*.2,w*.8);g.addColorStop(0,'rgba(255,240,205,.30)');g.addColorStop(1,'rgba(20,8,0,.42)');x.fillStyle=g;x.fillRect(0,0,w,h);}
     x.fillStyle='rgba(12,8,6,.95)';for(const i of[0,w/2-3,w-6])x.fillRect(i,0,6,h);x.fillRect(0,0,w,7);x.fillRect(0,h-22,w,22);};
   slot('shop1',192,192,shop(5));slot('shop2',192,192,shop(77));slot('shop3',192,192,shop(131));
   const poster=(bg,a,t,s)=>(w,h)=>{x.fillStyle=bg;x.fillRect(0,0,w,h);x.fillStyle=a;x.beginPath();x.arc(w/2,h*.42,w*.3,0,6.3);x.fill();x.fillStyle=bg;x.fillRect(w*.2,h*.46,w*.6,h*.04);x.fillRect(w*.2,h*.53,w*.6,h*.03);x.fillStyle='#f4ead6';x.font='800 27px Arial';x.textAlign='center';x.fillText(t,w/2,h*.83);x.font='600 13px Arial';x.fillText(s,w/2,h*.92);};
@@ -132,7 +139,7 @@ vec3 streaks(vec3 P,float w){vec3 s=vec3(0.0);vec2 a=P.xz-cameraPosition.xz;floa
 const RIPPLE=`vec2 rip(vec2 p,float t){vec2 i=floor(p),f=fract(p)-0.5;float h=ch(i),k=fract(t+h);vec2 o=f-(vec2(ch(i+3.1),ch(i+9.7))-0.5)*0.5;float d=length(o);float r=k*0.42;return o/(d+0.001)*sin((d-r)*62.0)*smoothstep(0.07,0.0,abs(d-r))*(1.0-k);}\n`;
 function wetMat(tx,o){ // wet ground (or water): partly transparent, below it lies the mirrored city
   const m=new THREE.MeshStandardMaterial({map:tx&&tx.map,normalMap:tx&&tx.normalMap,roughnessMap:tx&&tx.roughnessMap,color:o.color||0xffffff,roughness:o.rough||1,metalness:0,transparent:true,depthWrite:true});
-  const pud=o.pud||'0.515';
+  const pud=o.pud||'0.515';m.defines.NORIM='';
   m.onBeforeCompile=sh=>{lmShader(sh);Object.assign(sh.uniforms,REFL,{uWet:{value:T.wet}});let f=sh.fragmentShader;
     f=f.replace('#include <common>','#include <common>\nuniform sampler2D uWet;\n'+CITY_HASH+STREAK+RIPPLE);
     if(o.water)f=f.replace('#include <normal_fragment_maps>',`vec2 wv=vec2(0.0);for(int i=0;i<4;i++){float e=float(i);vec2 d=vec2(cos(e*2.1+0.4),sin(e*2.1+0.4));float k=1.1+e*0.9;wv+=d*cos(dot(vLP.xz,d)*k+uTime*(0.7+e*0.35))*0.035;}
@@ -144,10 +151,10 @@ function wetMat(tx,o){ // wet ground (or water): partly transparent, below it li
       vec2 wv=vec2(0.0);{float ds=length(vViewPosition);if(ds<22.0)wv=(rip(vLP.xz*2.6,uTime*1.5)+rip(vLP.xz*3.7+4.0,uTime*1.8)+rip(vLP.xz*5.1+8.0,uTime*1.3))*0.16*opn*(1.0-ds/22.0);}
       normal=normalize(mix(normal,normalize(vNormal),wet*0.96)+(viewMatrix*vec4(wv.x,0.0,wv.y,0.0)).xyz*(0.35+wet));`);
     f=f.replace('#include <opaque_fragment>',`vec3 Vd=normalize(cameraPosition-vLP);float F=pow(1.0-clamp(Vd.y+(wv.x+wv.y)*0.35,0.0,1.0),3.0);
-      float stone=${o.water?'1.0':'(1.0-smoothstep(0.35,0.75,roughnessFactor))'};float mir=${o.water?'0.12+0.66*F':'mix(0.17*F*stone*opn,0.16+0.78*F,wet)'};
+      float stone=${o.water?'1.0':'(1.0-smoothstep(0.35,0.75,roughnessFactor))'};float mir=${o.water?'0.12+0.66*F':'mix(0.075*F*stone*opn,0.16+0.78*F,wet)'};
       float dst=length(cameraPosition-vLP);mir*=exp(-dst*0.006);
       outgoingLight+=streaks(vLP+vec3(wv.x,0.0,wv.y)*(0.8+dst*0.05),mix(1.0,0.45,wet))*(0.25+0.75*F)*${o.water?'1.0':'1.25*mix(0.25+1.1*stone,1.0,wet)*(0.12+0.88*opn)'}*exp(-dst*0.012)/(1.0-mir);
-      diffuseColor.a=1.0-mir;\n#include <opaque_fragment>`);
+      outgoingLight+=uRim*0.16*pow(1.0-clamp(Vd.y,0.0,1.0),2.0)*(1.0-wet);diffuseColor.a=1.0-mir;\n#include <opaque_fragment>`);
     sh.fragmentShader=f;};
   m.customProgramCacheKey=()=>'wet'+(o.water?1:0)+pud;return m;
 }
@@ -177,16 +184,19 @@ function mirrorMat(kind,map,mask,dark){
     vertexShader:`varying vec2 vMapUv;varying vec3 vC,vP;varying float vD;void main(){vMapUv=uv;vC=color;vec4 w=modelMatrix*vec4(position,1.0);vP=w.xyz;vec4 m=viewMatrix*w;vD=-m.z;gl_Position=projectionMatrix*m;}`,
     fragmentShader:`uniform sampler2D map,mask,uLM;uniform float uDark,uLS,uTime,uDen;uniform vec3 uFog;varying vec2 vMapUv;varying vec3 vC,vP;varying float vD;\n`+CITY_HASH+`void main(){if(vP.y>0.0)discard;vec3 c;
       ${kind==='fac'?`vec3 L=texture2D(uLM,vP.xz/uLS+0.5).rgb*exp(-max(-vP.y-4.0,0.0)*0.28);c=vC*texture2D(map,vMapUv).rgb*(vec3(0.05,0.06,0.085)+L*0.8);`+WINDOW+`if(wLit)c+=wCol*wK*1.1*texture2D(mask,vMapUv).r;`
-      :kind==='sign'?`c=texture2D(map,vMapUv).rgb*vC;`:kind==='glow'?`c=vC;`:`vec3 L=texture2D(uLM,vP.xz/uLS+0.5).rgb;c=vC*(vec3(0.045,0.055,0.08)+L*0.6);`}
+      :kind==='sign'?`c=texture2D(map,vMapUv).rgb*vC;`:kind==='glow'?`c=min(vC,vec3(1.7));`:`vec3 L=texture2D(uLM,vP.xz/uLS+0.5).rgb;c=vC*(vec3(0.045,0.055,0.08)+L*0.6);`}
       float f=1.0-exp(-uDen*uDen*vD*vD);gl_FragColor=vec4(mix(c,uFog,f),1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`});
 }
 function cityMats(){
   if(CM)return CM;const tx=cityTextures(),at=signAtlas(),vc=o=>Object.assign({vertexColors:true},o);
-  CM={fac:facadeMat(tx,.6),wall:std(T.concrete,vc({roughness:.8})),brick:std(tx.brick,vc({roughness:.85})),corr:std(tx.corr,vc({metalness:.25,roughness:.8})),wood:std(T.wood,vc({roughness:.75})),
+  CM={fac:facadeMat(tx,.6),wall:std(T.concrete,vc({roughness:.8})),brick:std(tx.brick,vc({roughness:.85})),corr:std(tx.corr,vc({metalness:.1,roughness:1.05,normalScale:new THREE.Vector2(.7,.7)})),wood:std(T.wood,vc({roughness:.75})),
     paint:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.34,metalness:.35}),glass:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.06,metalness:.6}),
     glow:new THREE.MeshBasicMaterial({vertexColors:true}),sign:new THREE.MeshBasicMaterial({map:at,vertexColors:true}),
     setts:wetMat(tx.setts,{}),slab:wetMat(T.asphalt,{color:0xa8a8b0,pud:'0.535'}),water:wetMat(null,{water:true,color:0x05080b,rough:.08}),
     mFac:mirrorMat('fac',tx.fac.map,tx.fac.roughnessMap,.6),mWall:mirrorMat('wall'),mGlow:mirrorMat('glow'),mSign:mirrorMat('sign',at),
+    mSky:new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{uTop:{value:new V3()},uBot:{value:new V3()},uCl:{value:new V3()},uSun:{value:sunDir},n:{value:T.wet}},vertexShader:`varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+vec3(cameraPosition.x,0.0,cameraPosition.z),1.0);}`, // the sky seen in the puddles
+      fragmentShader:`uniform vec3 uTop,uBot,uCl,uSun;uniform sampler2D n;varying vec3 vP;void main(){vec3 d=normalize(vP);d.y=-d.y;float y=max(d.y,0.0);vec2 q=d.xz/(y+0.12)*0.09;float c=texture2D(n,q).r*0.7+texture2D(n,q*3.1).r*0.3;
+       vec3 k=mix(mix(uBot,uTop,pow(y,0.45)),uCl,smoothstep(0.42,0.68,c)*(0.35+0.65*smoothstep(0.0,0.3,y)));k+=vec3(1.6,1.7,1.9)*smoothstep(0.9993,0.9996,dot(d,uSun))+uCl*3.0*pow(max(dot(d,uSun),0.0),24.0);gl_FragColor=vec4(k,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`}),
     // light cones and halos: additive, one mesh each
     halo:new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexColors:true,vertexShader:`varying vec2 vU;varying vec3 vC;void main(){vU=uv*2.0-1.0;vC=color;vec4 m=viewMatrix*vec4(position,1.0);m.xy+=vU*normal.x;m.z+=normal.x*0.15;gl_Position=projectionMatrix*m;}`, // normal.x = size: they always face the eye
       fragmentShader:`varying vec2 vU;varying vec3 vC;void main(){float d=length(vU);float a=pow(max(1.0-d,0.0),2.6);gl_FragColor=vec4(vC*a,1.0);}`}),

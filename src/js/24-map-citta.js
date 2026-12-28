@@ -6,7 +6,7 @@ MAPS.citta={id:'citta',name:'Porto Vecchio',desc:'Quartiere portuale di notte, s
   spawn:[[0,46],[0,-46],[-49,-3],[34.5,-3],[-40,-46],[40,46]],
   pts:{A:[-49,2],B:[12,0],C:[43.5,-5],extract:[43,-46],hack1:[-39,-49],hack2:[51.2,18],bomb1:[-27.5,-24],bomb2:[21.5,31],boss:[0,-44.5],vip:[-30,2]},
   menu:{r:15,h:4.6,y:4.2},
-  env:{el:29,az:157,sunC:[.62,.74,1],sunI:1.5,hemi:[0x6f86c4,0x3a3436,1.05],fog:[.052,.062,.092],fogD:.0088,exp:.95,gnd:[.02,.022,.03],
+  env:{el:29,az:157,sunC:[.62,.74,1],sunI:1.5,hemi:[0x7186c0,0x3c3638,1.4],fog:[.052,.062,.092],fogD:.0088,exp:.95,gnd:[.02,.022,.03],
     clouds:true,cLit:[.085,.085,.12],cSun:[.42,.46,.6],cShade:[.03,.033,.05],cCov:.02,
     night:{top:[.010,.016,.040],bot:[.060,.066,.100],glow:[.17,.105,.065],stars:.5},weather:'rain',amb:'rain'},
   build(){
@@ -64,36 +64,40 @@ MAPS.citta={id:'citta',name:'Porto Vecchio',desc:'Quartiere portuale di notte, s
     const frame=(S,a,w,h,col=STONE)=>{lb('wall',S,a-w/2-.2,a-w/2,0,h+.2,0,.14,col,2);lb('wall',S,a+w/2,a+w/2+.2,0,h+.2,0,.14,col,2);lb('wall',S,a-w/2,a+w/2,h,h+.2,0,.14,col,2);};
     const shutter=(S,a,w=2.6,h=2.7,col=[.32,.34,.36])=>{frame(S,a,w,h);const [x,z]=P(S,a+w/2,.03);B.corr.quad(x,0,z,0,h,0,-S.rx*w,0,-S.rz*w,col,0,0,h/.9,w/.9);lb('paint',S,a-w/2,a+w/2,h-.3,h,.03,.12,mul(col,.5));};
     const shop=(S,a,w=2.6,h=2.6,k=1)=>{frame(S,a,w,h,[.12,.08,.05]);lb('wood',S,a-w/2,a+w/2,0,.5,.02,.1,[.25,.13,.07],1);lq('sign',S,a-w/2,a+w/2,.5,h,.05,[1.5*k,1.4*k,1.25*k],SIGN[pick(['shop1','shop2','shop3'])]);const [x,z]=P(S,a,.5);lamp(x,1.6,z,[1.9*k,1.15*k,.5*k],8,{nx:S.nx,nz:S.nz});};
-    const door=(S,a,w=1.5,h=2.5,col=[.09,.05,.03])=>{frame(S,a,w,h);lq('wood',S,a-w/2,a+w/2,0,h,.04,mul(col,2.2),[0,0,w,h]);for(const e of[-w/4,w/4])for(const [y0,y1] of[[.2,1.1],[1.3,h-.2]])lb('wood',S,a+e-w*.17,a+e+w*.17,y0,y1,.04,.08,mul(col,2.7),1);lb('paint',S,a-.05,a-.01,1.1,1.25,.08,.14,[.5,.35,.12]);};
+    const door=(S,a,w=1.5,h=2.5,col=pick([[.075,.055,.042],[.035,.075,.055],[.045,.06,.085],[.10,.06,.04]]))=>{frame(S,a,w,h);lq('wood',S,a-w/2,a+w/2,0,h,.04,mul(col,2.2),[0,0,w,h]);for(const e of[-w/4,w/4])for(const [y0,y1] of[[.2,1.1],[1.3,h-.2]])lb('wood',S,a+e-w*.17,a+e+w*.17,y0,y1,.04,.08,mul(col,2.7),1);lb('paint',S,a-.05,a-.01,1.1,1.25,.08,.14,[.5,.35,.12]);};
     const awning=(S,a,w,y,c1,c2=[.55,.52,.45])=>{const n=Math.round(w/.4),q=w/n;for(let i=0;i<n;i++){const c=i%2?c1:c2,e=a-w/2+i*q,[x,z]=P(S,e,1.35),[u,v]=P(S,e+q,1.35),up=[-S.nx*1.35,.55,-S.nz*1.35];B.wall.quad(x,y,z,S.rx*q,0,S.rz*q,...up,c,0,0,.1,.4);B.wall.quad(u,y,v,-S.rx*q,0,-S.rz*q,...up,mul(c,.6),0,0,.1,.4);lq('wall',S,e,e+q,y-.24,y,1.35,c,[0,0,.1,.1]);const [bx,bz]=P(S,e+q,1.34);B.wall.quad(bx,y-.24,bz,-S.rx*q,0,-S.rz*q,0,.24,0,mul(c,.6),0,0,.1,.1);}
       for(const e of[a-w/2+.03,a+w/2-.03]){const [x,z]=P(S,e,0),[u,v]=P(S,e,1.33);bar('paint',[x,y-.1,z],[u,y,v],.03,IRON);}};
     const poster=(S,a,y=1.1)=>{lq('sign',S,a-.45,a+.45,y,y+1.2,.02,[.10,.10,.11],SIGN[pick(['post1','post2','post3'])]);};
     // ---- props
     if(!CG.car){const ex=(pts,w,b=.09)=>{const s=new THREE.Shape();pts.forEach((p,i)=>i?s.lineTo(...p):s.moveTo(...p));const g=new THREE.ExtrudeGeometry(s,{depth:w-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b*.7,bevelSegments:2,steps:1});g.translate(0,0,-(w-2*b)/2);g.computeVertexNormals();return g;};
-      CG.car=ex([[-2.02,.3],[-2.08,.6],[-2,.82],[-1.25,.9],[.95,.9],[1.85,.78],[2.02,.6],[2,.3]],1.76);CG.cab=ex([[-1.62,.92],[-1.12,1.33],[.28,1.36],[.98,.92]],1.5,.12);CG.top=ex([[-1.12,1.36],[-1,1.42],[.2,1.44],[.34,1.38]],1.4,.08);
-      CG.van=ex([[-2.45,.38],[-2.48,2.05],[-2.35,2.2],[1.15,2.2],[1.75,1.32],[2.38,1.12],[2.46,.8],[2.44,.38]],1.95,.11);
+      const arch=(cx,r,y=.3)=>{const l=[];for(let i=0;i<=8;i++){const a=PI*i/8;l.push([cx+Math.cos(a)*r,y+Math.sin(a)*r]);}return l;}; // wheel arches, from the front backwards
+      CG.car=ex([[-2.0,.32],[-2.08,.5],[-2.06,.72],[-1.98,.86],[-1.5,.93],[.98,.92],[1.7,.83],[2.0,.7],[2.06,.5],[2.0,.3],...arch(1.3,.42),...arch(-1.28,.42)],1.76,.07);CG.cab=ex([[-1.66,.9],[-1.2,1.3],[-1.05,1.38],[.2,1.4],[.34,1.34],[1.02,.9]],1.46,.1);
+      const win=(...l)=>{const s=new THREE.Shape();l.forEach((p,i)=>i?s.lineTo(...p):s.moveTo(...p));return s;},wg=(l,w)=>{const g=new THREE.ExtrudeGeometry(l,{depth:w,bevelEnabled:false});g.translate(0,0,-w/2);return g;};
+      CG.win=wg([win([-.27,.96],[-.27,1.29],[.2,1.3],[.8,.96]),win([-.37,.96],[-.37,1.29],[-1.02,1.27],[-1.42,.96])],1.482);
+      CG.vwin=wg([win([.55,1.35],[.55,1.95],[1.1,1.95],[1.5,1.35])],2.0);
+      CG.van=ex([[-2.45,.38],[-2.48,2.05],[-2.35,2.2],[1.15,2.2],[1.75,1.32],[2.38,1.12],[2.46,.8],[2.44,.38],...arch(1.55,.43,.36),...arch(-1.5,.43,.36)],1.95,.09);
       CG.hull=(()=>{const s=new THREE.Shape();s.moveTo(-2.6,-.62);s.quadraticCurveTo(-2.7,0,-2.2,.62);s.lineTo(1,.72);s.quadraticCurveTo(2.5,.55,3.1,0);s.quadraticCurveTo(2.5,-.55,1,-.72);s.lineTo(-2.2,-.62);const g=new THREE.ExtrudeGeometry(s,{depth:.55,bevelEnabled:true,bevelThickness:.25,bevelSize:-.22,bevelSegments:2});g.rotateX(-PI/2);return g;})();}
     const CCOL=[[.22,.018,.015],[.02,.045,.12],[.28,.28,.29],[.012,.013,.016],[.26,.19,.06],[.03,.09,.06],[.33,.30,.24]];
     const car=(x,z,ax,o={})=>{const van=o.van,L=van?5:4.2,W=van?2:1.85,ry=(ax==='x'?0:PI/2)+(o.flip?PI:0)+(R()-.5)*.07,c=o.c||pick(CCOL),m=(px,py,pz,...r)=>{const v=new V3(px,py,pz).applyAxisAngle(new V3(0,1,0),ry);return [x+v.x,v.y,z+v.z,ry,...r];},bx=(b,px,py,pz,sx,sy,sz,col)=>B[b].geo(UB,cmat(...m(px,py,pz,sx,sy,sz)),col);
-      if(van){B.paint.geo(CG.van,cmat(...m(0,0,0)),c);bx('glass',1.47,1.78,0,.05,1,1.62,DARK);{const g=UB;B.glass.geo(g,cmat(...m(1.5,1.78,0,.06,1.02,1.66,0,.6)),[.03,.035,.04]);}for(const s of[-1,1]){bx('glass',.85,1.62,s*.98,.85,.55,.02,[.03,.035,.04]);bx('paint',-.7,1.3,s*.985,2.3,.05,.02,mul(c,.4));}}
-      else{B.paint.geo(CG.car,cmat(...m(0,0,0)),c);B.glass.geo(CG.cab,cmat(...m(0,0,0)),[.03,.035,.04]);B.paint.geo(CG.top,cmat(...m(0,0,0)),c);for(const s of[-1,1])bx('paint',-.42,1.13,s*.73,.07,.46,.05,c);}
+      if(van){B.paint.geo(CG.van,cmat(...m(0,0,0)),c);bx('glass',1.47,1.78,0,.05,1,1.62,DARK);{const g=UB;B.glass.geo(g,cmat(...m(1.5,1.78,0,.06,1.02,1.66,0,.6)),[.03,.035,.04]);}B.glass.geo(CG.vwin,cmat(...m(0,0,0)),[.03,.035,.04]);for(const s of[-1,1]){bx('paint',-.7,1.3,s*.985,2.3,.04,.02,mul(c,.4));bx('paint',.45,1.2,s*.985,.025,1.5,.015,mul(c,.3));bx('paint',-1.9,1.25,s*.985,.025,1.6,.015,mul(c,.3));bx('paint',1.45,1.42,s*1.08,.1,.26,.16,DARK);}}
+      else{B.paint.geo(CG.car,cmat(...m(0,0,0)),c);B.paint.geo(CG.cab,cmat(...m(0,0,0)),c);B.glass.geo(CG.win,cmat(...m(0,0,0)),[.03,.035,.04]);B.glass.geo(UB,cmat(...m(.735,1.135,0,.78,.03,1.26,0,-.572)),[.03,.035,.04]);B.glass.geo(UB,cmat(...m(-1.46,1.12,0,.52,.03,1.2,0,.716)),[.03,.035,.04]);for(const s of[-1,1]){bx('paint',-.32,.68,s*.885,.018,.46,.012,mul(c,.3));bx('paint',.72,.68,s*.885,.018,.42,.012,mul(c,.3));bx('paint',-.5,.8,s*.892,.16,.03,.02,[.3,.3,.3]);bx('paint',.62,1.0,s*.86,.12,.12,.2,c);bx('paint',0,.36,s*.86,1.7,.1,.06,DARK);}}
       const fx=van?1.55:1.3,bk=van?-1.5:-1.28,hw=van?.86:.78;for(const wx of[fx,bk])for(const s of[-1,1]){B.paint.geo(WHEEL,cmat(...m(wx,.33,s*hw,1.06,1.06,1,PI/2)),[.012,.012,.013]);B.paint.geo(WHEEL,cmat(...m(wx,.33,s*(hw+.05),.55,.6,.55,PI/2)),[.3,.3,.31]);}
       const e=van?2.47:2.03;for(const s of[-1,1]){bx('glow',e,van?.85:.64,s*.62,.06,.13,.3,o.on?[5,4.6,3.8]:[.16,.16,.17]);bx('glow',-e-.02,van?1:.68,s*.7,.06,.16,.2,o.on||o.tail?[2.6,.1,.05]:[.12,.008,.006]);}
       bx('paint',e+.02,.42,0,.08,.16,1.5,DARK);bx('paint',-e-.03,.42,0,.08,.16,1.5,DARK);bx('paint',-e-.06,.62,0,.03,.12,.46,[.5,.5,.46]);
       const sx=ax==='x'?L:W,sz=ax==='x'?W:L;if(van)solid(x-sx/2,0,z-sz/2,x+sx/2,2.2,z+sz/2,'metal');else{solid(x-sx/2,0,z-sz/2,x+sx/2,.92,z+sz/2,'metal');const q=o.flip?1:-1,cx=ax==='x'?x+q*.35:x,cz=ax==='x'?z:z-q*.35;solid(cx-(ax==='x'?1.05:.75),.9,cz-(ax==='x'?.75:1.05),cx+(ax==='x'?1.05:.75),1.42,cz+(ax==='x'?.75:1.05),'metal');}
       contact(x,z,sx,sz);if(o.on){const v=new V3(1,0,0).applyAxisAngle(new V3(0,1,0),ry);lamp(x+v.x*(e+.6),.8,z+v.z*(e+.6),[3.4,3.1,2.6],15,{nx:v.x,nz:v.z});for(const s of[-1,1]){const w=new V3(e+.1,.64,s*.62).applyAxisAngle(new V3(0,1,0),ry);halo(x+w.x,.66,z+w.z,1.3,[.5,.46,.38]);}}};
     const WHEEL=new THREE.CylinderGeometry(.33,.33,.22,14);
-    const dumpster=(x,z,ax,c=[.03,.14,.07])=>{const w=ax==='x'?1.9:1.1,d=ax==='x'?1.1:1.9;block('paint',x-w/2,.12,z-d/2,x+w/2,1.12,z+d/2,c,1,'','metal');B.paint.cbox(x,1.12,z,w+.08,.07,d+.08,mul(c,.5));B.paint.cbox(x,1.19,z,w*.9,.08,d*.75,mul(c,.7));for(let i=-2;i<=2;i++)ax==='x'?B.paint.cbox(x+i*.38,.2,z,.05,.85,d+.05,mul(c,.7)):B.paint.cbox(x,.2,z+i*.38,w+.05,.85,.05,mul(c,.7));for(const i of[-1,1])for(const j of[-1,1])cyl('paint',x+i*w*.36,0,z+j*d*.36,.08,.08,.14,DARK,8);contact(x,z,w,d);};
+    const dumpster=(x,z,ax,c=[.018,.065,.036])=>{const w=ax==='x'?1.9:1.1,d=ax==='x'?1.1:1.9;block('paint',x-w/2,.12,z-d/2,x+w/2,1.12,z+d/2,c,1,'','metal');B.paint.cbox(x,1.12,z,w+.08,.07,d+.08,mul(c,.5));B.paint.cbox(x,1.19,z,w*.9,.08,d*.75,mul(c,.7));for(let i=-2;i<=2;i++)ax==='x'?B.paint.cbox(x+i*.38,.2,z,.05,.85,d+.05,mul(c,.7)):B.paint.cbox(x,.2,z+i*.38,w+.05,.85,.05,mul(c,.7));for(const i of[-1,1])for(const j of[-1,1])cyl('paint',x+i*w*.36,0,z+j*d*.36,.08,.08,.14,DARK,8);contact(x,z,w,d);};
     const planter=(x,z,w=2.2,d=.9)=>{block('wall',x-w/2,0,z-d/2,x+w/2,.62,z+d/2,STONE,1.5);B.wall.cbox(x,.62,z,w+.1,.08,d+.1,mul(STONE,1.15),1.5);for(let i=0;i<w*2.4;i++)B.wall.geo(BUSH,cmat(x+(R()-.5)*(w-.4),.86+R()*.1,z+(R()-.5)*(d-.4),R()*6,.3+R()*.12,.3+R()*.14,.3+R()*.1),[.03+R()*.03,.10+R()*.05,.035]);const m=colliders[colliders.length-1];m.max.y=1.08;contact(x,z,w,d);};
     const sandbags=(x,z,ax,n=5,rows=4)=>{const w=n*.56;for(let r=0;r<rows;r++)for(let i=0;i<n-(r%2);i++){const a=-w/2+.28+i*.56+(r%2)*.28,q=.40+R()*.06;B.wall.geo(BAG,cmat(ax==='x'?x+a:x+(R()-.5)*.05,.13+r*.235,ax==='x'?z+(R()-.5)*.05:z+a,(ax==='x'?0:PI/2)+(R()-.5)*.12,.3,.145,.2),[q*.72,q*.6,q*.4]);}
       const hw=ax==='x'?w/2:.24,hd=ax==='x'?.24:w/2;solid(x-hw,0,z-hd,x+hw,rows*.235+.02,z+hd,'dirt');contact(x,z,hw*2,hd*2);};
     const BAG=(()=>{const g=new THREE.SphereGeometry(1,7,5),p=g.attributes.position;for(let i=0;i<p.count;i++){const f=v=>Math.sign(v)*Math.pow(Math.abs(v),.55);p.setXYZ(i,f(p.getX(i)),f(p.getY(i)),f(p.getZ(i)));}g.computeVertexNormals();return g;})();
-    const jersey=(x,z,ax,n=1)=>{for(let i=0;i<n;i++){const a=(i-(n-1)/2)*2.05,cx=ax==='x'?x+a:x,cz=ax==='x'?z:z+a,c=(i%2)?[.5,.06,.04]:[.55,.55,.53];const w=ax==='x'?2:.55,d=ax==='x'?.55:2,w2=ax==='x'?2:.24,d2=ax==='x'?.24:2;B.wall.cbox(cx,0,cz,w,.3,d,c,2);B.wall.cbox(cx,.3,cz,w2,.6,d2,c,2);}
+    const jersey=(x,z,ax,n=1)=>{for(let i=0;i<n;i++){const a=(i-(n-1)/2)*2.05,cx=ax==='x'?x+a:x,cz=ax==='x'?z:z+a,c=(i%2)?[.36,.065,.045]:[.5,.5,.48];const w=ax==='x'?2:.55,d=ax==='x'?.55:2,w2=ax==='x'?2:.24,d2=ax==='x'?.24:2;B.wall.cbox(cx,0,cz,w,.3,d,c,2);B.wall.cbox(cx,.3,cz,w2,.6,d2,c,2);}
       const L=n*2.05;solid(x-(ax==='x'?L/2:.28),0,z-(ax==='x'?.28:L/2),x+(ax==='x'?L/2:.28),.9,z+(ax==='x'?.28:L/2));};
     const bench=(x,z,ax)=>{const w=ax==='x'?1.8:.55,d=ax==='x'?.55:1.8;B.wood.cbox(x,.42,z,w,.07,d,[.5,.3,.18],1);for(const s of[-1,1])ax==='x'?B.paint.cbox(x+s*.7,0,z,.07,.42,.5,IRON):B.paint.cbox(x,0,z+s*.7,.5,.42,.07,IRON);solid(x-w/2,0,z-d/2,x+w/2,.49,z+d/2,'wood');};
     const table=(x,z,um)=>{cyl('paint',x,.72,z,.42,.42,.04,[.5,.5,.5],14);cyl('paint',x,0,z,.05,.04,.72,IRON,6);cyl('paint',x,0,z,.25,.2,.04,IRON,10);for(const s of[0,2.1,4.2]){const a=s+R(),cx=x+Math.cos(a)*.75,cz=z+Math.sin(a)*.75;B.paint.cbox(cx,.44,cz,.38,.03,.38,[.25,.05,.04]);for(const i of[-1,1])for(const j of[-1,1])B.paint.cbox(cx+i*.16,0,cz+j*.16,.025,.44,.025,IRON);}
       solid(x-.4,0,z-.4,x+.4,.76,z+.4,'metal');if(um){cyl('paint',x,.7,z,.025,.025,1.9,IRON,6);B.wall.geo(new THREE.ConeGeometry(1.5,.5,8,1,true),cmat(x,2.75,z),um);B.wall.geo(new THREE.ConeGeometry(1.5,.5,8,1,true),cmat(x,2.745,z,0,-1,1,1),mul(um,.5));}};
-    const boat=(x,z,ry,c)=>{B.wood.geo(CG.hull,cmat(x,-1.45,z,ry,1,1.15,1),c);B.wood.cbox(x,-.75,z,.3,.05,1.1,[.4,.25,.15],1);};
+    const boat=(x,z,ry,c)=>{B.paint.geo(CG.hull,cmat(x,-1.5,z,ry,1,1.15,1),c);B.wood.geo(CG.hull,cmat(x,-1.18,z,ry,.86,.9,.8),[.42,.33,.26]);B.wood.cbox(x,-.75,z,.3,.05,1.1,[.4,.25,.15],1);};
     const festoon=(a,b,sag,n,c)=>{const v=t=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t)-sag*4*t*(1-t),lerp(a[2],b[2],t)];for(let i=0;i<n;i++){bar('iron',v(i/n),v((i+1)/n),.018,DARK);if(i){const p=v(i/n);B.glow.cbox(p[0],p[1]-.17,p[2],.09,.13,.09,c);halo(p[0],p[1]-.1,p[2],.55,mul(c,.06));}}};
     const laundry=(x0,x1,y,z)=>{bar('paint',[x0,y,z],[x1,y,z],.012,[.3,.3,.3]);for(let x=x0+.7;x<x1-.8;x+=.75+R()*.5){const w=.4+R()*.35,h=.5+R()*.6,c=pick([[.6,.6,.6],[.35,.1,.08],[.12,.2,.35],[.55,.5,.38]]);B.wall.quad(x,y-h,z,w,0,0,0,h,0,c,0,0,.2,.2);B.wall.quad(x+w,y-h,z,-w,0,0,0,h,0,c,0,0,.2,.2);}};
 
@@ -101,7 +105,7 @@ MAPS.citta={id:'citta',name:'Porto Vecchio',desc:'Quartiere portuale di notte, s
     const flr=(mat,x0,z0,x1,z1,y,ts,surf)=>{const b=new CBatch();b.quad(x0,y,z1,x1-x0,0,0,0,0,z0-z1,[1,1,1],x0/ts,-z1/ts,x1/ts,-z0/ts);const m=b.mesh(mat,false,true);m.renderOrder=-1;m.userData.surface=surf;solids.push(m);return m;};
     flr(C.setts,-260,-260,24,260,0,2.4,'concrete');flr(C.slab,31,-260,54.7,260,0,3000,'concrete');
     flr(C.water,24,-80,31,130,-1.4,3,'water');flr(C.water,54.7,-300,420,300,-1.4,3,'water');
-    for(const [x,s] of[[24,1],[31,-1],[54.7,1]])s>0?B.quay.quad(x,-1.9,130,0,0,-260,0,1.9,0,[.4,.36,.33],0,0,130,1):B.quay.quad(x,-1.9,-130,0,0,260,0,1.9,0,[.4,.36,.33],0,0,130,1);
+    for(const [x,s] of[[24.44,1],[30.56,-1],[54.76,1]])s>0?B.quay.quad(x,-1.9,130,0,0,-260,0,1.9,0,[.4,.36,.33],0,0,130,1):B.quay.quad(x,-1.9,-130,0,0,260,0,1.9,0,[.4,.36,.33],0,0,130,1);
     // canal: low walls, bridges at every cross street
     const BR=[[-44,3],[-21,1.8],[0,4],[21,1.8],[44,3]];
     {let z=-54;for(const [c,w] of [...BR,[56,2]]){for(const x of[24.18,30.82]){block('wall',x-.18,0,z,x+.18,.82,c-w,STONE,2);B.wall.box(x-.24,.82,z,x+.24,.94,c-w,mul(STONE,1.2),2);colliders[colliders.length-1].max.y=.94;}ply(24.36,z,30.64,c-w);z=c+w;}
@@ -127,7 +131,7 @@ MAPS.citta={id:'citta',name:'Porto Vecchio',desc:'Quartiere portuale di notte, s
     const S1=arcade(-44,18,-24,36,2,OCRA,{hip:true}),N1=arcade(-44,-36,-30,-18,2,ROSA,{hip:true});
     shop(S1,3);door(S1,6.6);shop(S1,10);shutter(S1,14.4);shutter(N1,3.2);shop(N1,7);door(N1,10.4);shop(N1,14.5);sign('tabacchi',S1,10,2.95,.5,{d:.2,k:1.2,r:7});sign('farm',N1,7,2.95,.5,{d:.2,k:1.1,r:7});
     {const S=side(-44,-36,-30,-18,'s');door(S,9);sign('croce',S,11.6,2.3,1.1,{r:9});poster(S,6);poster(S,7);}
-    {const S=side(-44,18,-24,36,'n');shutter(S,5);door(S,9.5);poster(S,12);poster(S,13);wlamp(S,15);const e=side(-44,18,-24,36,'e');shutter(e,4);door(e,8.5);wlamp(e,11);shutter(e,14.5);const q=side(-44,18,-24,36,'s');shop(q,4);awning(q,4,3.2,2.85,[.06,.2,.12]);door(q,8);shutter(q,12);wlamp(q,10);sign('sala',q,4,3.15,.62);}
+    {const S=side(-44,18,-24,36,'n');shutter(S,5);door(S,9.5);poster(S,12);poster(S,13);wlamp(S,15);const e=side(-44,18,-24,36,'e');shutter(e,4);door(e,8.5);wlamp(e,11);wlamp(e,2);shutter(e,14.5);const q=side(-44,18,-24,36,'s');shop(q,4);awning(q,4,3.2,2.85,[.06,.2,.12]);door(q,8);shutter(q,12);wlamp(q,10);sign('sala',q,4,3.15,.62);}
     {const S=side(-44,-36,-30,-18,'e');shutter(S,4);door(S,8);wlamp(S,12);poster(S,15);const q=side(-44,-36,-30,-18,'n');shop(q,4);awning(q,4,3.2,2.85,[.3,.05,.04]);door(q,8);wlamp(q,6);}
     // west block with the bar in the middle (open on both sides)
     bld(-43,-13,-26,13,2,CREMA,{open:true,bal:.35});solid(-43,0,-13,-26,3.8,-5);solid(-43,0,5,-26,3.8,13);
@@ -137,7 +141,7 @@ MAPS.citta={id:'citta',name:'Porto Vecchio',desc:'Quartiere portuale di notte, s
     for(const x of[-42.85,-26.15]){wal('wall','z',x,.3,-5,5,0,3.8,[[-4.5,-1.6,.9,2.5],[-1.05,1.05,0,2.5],[1.6,4.5,.9,2.5]],[.16,.07,.05]);for(const z of[-4.5,-3.05,-1.6,1.6,3.05,4.5])B.wood.cbox(x,.9,z,.12,1.6,.07,[.25,.13,.08],1);for(const z of[-3.05,3.05])B.wood.cbox(x,2.0,z,.1,.06,2.9,[.25,.13,.08],1);}
     for(let i=0;i<17;i++)for(let j=0;j<10;j++)B.paint.quad(-43+i,.014,-4+j,1,0,0,0,0,-1,(i+j)%2?[.30,.27,.22]:[.05,.045,.045]);
     B.wall.quad(-43,3.78,-5,17,0,0,0,0,10,[.4,.3,.2],0,0,6,3);
-    block('wood',-39.5,0,-3.7,-31,1.08,-2.95,[.42,.2,.11],1,'','wood');B.paint.box(-39.6,1.08,-3.8,-30.9,1.14,-2.85,[.12,.1,.09]);
+    block('wood',-39.5,0,-3.7,-31,1.08,-2.95,[.38,.25,.17],1,'','wood');B.paint.box(-39.6,1.08,-3.8,-30.9,1.14,-2.85,[.12,.1,.09]);
     for(let r=0;r<3;r++){B.wood.box(-39.5,1.2+r*.62,-4.98,-31,1.25+r*.62,-4.62,[.4,.22,.12],1);for(let x=-39.3;x<-31.2;x+=.17+R()*.1){const h=.24+R()*.2,c=pick([[.05,.25,.08],[.35,.16,.03],[.4,.4,.38],[.3,.03,.03],[.04,.12,.3]]);B.glass.cbox(x,1.25+r*.62,-4.8,.08,h,.08,c);}B.glow.box(-39.4,1.17+r*.62,-4.99,-31.1,1.2+r*.62,-4.96,[2.4,1.1,.4]);}
     for(const x of[-38.5,-36.5,-34.5,-32.3]){cyl('paint',x,.7,-2.4,.19,.19,.06,[.3,.04,.03],12);cyl('paint',x,0,-2.4,.03,.03,.7,[.4,.4,.4],6);}
     for(const [x,z] of[[-39.5,3.6],[-35.6,3.6],[-28.6,3.7]])table(x,z);
@@ -150,8 +154,8 @@ MAPS.citta={id:'citta',name:'Porto Vecchio',desc:'Quartiere portuale di notte, s
     bld(-19,18,-6,36,2,ROSA,{hip:true,bal:.3});
     {const n=side(-19,18,-6,36,'n'),e=side(-19,18,-6,36,'e'),w=side(-19,18,-6,36,'w'),s=side(-19,18,-6,36,'s');shop(n,3.4,3);shop(n,9.4,3);door(n,6.4);sign('lanterna',n,6.5,2.85,.8,{r:13});awning(n,3.4,3.4,2.75,[.3,.16,.03]);awning(n,9.4,3.4,2.75,[.3,.16,.03]);
       shutter(e,3.5);shop(e,8);awning(e,8,3.2,2.85,[.05,.18,.12]);door(e,12);shutter(e,15);wlamp(e,5.8);wlamp(e,13.5);vsign('vpizza',e,10.3,4.2,2.6);door(w,5);shutter(w,10);wlamp(w,7.4);poster(w,13);door(s,4);shutter(s,9);wlamp(s,6.5);}
-    const terrace=(x0,z0,x1,z1,open,tint)=>{solid(x0,0,z0,x1,3.3,z1);for(const s of 'nsew'){const S=side(x0,z0,x1,z1,s);lq('wall',S,0,S.len,0,3.3,0,tint,[0,0,S.len/3,1.1]);lb('wall',S,0,S.len,0,.55,0,.09,mul(STONE,.6),2);}
-      for(let i=0;i<x1-x0;i++)for(let j=0;j<z1-z0;j++)B.wall.quad(x0+i,3.3,z0+j+1,Math.min(1,x1-x0-i),0,0,0,0,-1,(i+j)%2?[.30,.13,.08]:[.26,.115,.075],0,0,.4,.4);
+    const terrace=(x0,z0,x1,z1,open,tint)=>{solid(x0,0,z0,x1,3.3,z1).userData.collider.low=true;for(const s of 'nsew'){const S=side(x0,z0,x1,z1,s);lq('wall',S,0,S.len,0,3.3,0,tint,[0,0,S.len/3,1.1]);lb('wall',S,0,S.len,0,.55,0,.09,mul(STONE,.6),2);}
+      for(let i=0;i<x1-x0;i++)for(let j=0;j<z1-z0;j++)B.wall.quad(x0+i,3.3,z0+j+1,Math.min(1,x1-x0-i),0,0,0,0,-1,(i+j)%2?[.20,.125,.095]:[.165,.11,.09],0,0,.4,.4);
       for(const [a,b,c,d] of open){block('wall',a,3.3,b,c,4.12,d,mul(tint,1.05),2);B.wall.box(a-.05,4.12,b-.05,c+.05,4.22,d+.05,STONE,2);colliders[colliders.length-1].max.y=4.22;}};
     const stairs=(x0,x1,z,dir,rail)=>{for(let k=0;k<11;k++){const a=z+dir*(10-k)*.42,b=a+dir*.42;block('wall',x0,0,Math.min(a,b),x1,(k+1)*.3,Math.max(a,b),mul(STONE,.95),2,'d');B.wall.box(x0,(k+1)*.3-.05,Math.min(a,b)-(dir<0?0:0),x1,(k+1)*.3+.004,Math.max(a,b)+.03,mul(STONE,1.3),2);
         block('wall',rail,0,Math.min(a,b),rail+.16,(k+1)*.3+.85,Math.max(a,b),mul(STONE,.85),2,'d');}};
@@ -165,13 +169,13 @@ MAPS.citta={id:'citta',name:'Porto Vecchio',desc:'Quartiere portuale di notte, s
     bld(-23.4,-36,-6,-24,2,TERRA,{hip:true,bal:.3});
     {const s=side(-25,-24,-6,-18,'s');shutter(s,3);shop(s,7,3);awning(s,7,3.4,2.6,[.05,.13,.3]);door(s,10.2);shutter(s,13.4);shop(s,16.8);wlamp(s,4.9,2.3);wlamp(s,15.2,2.3);const e=side(-23.4,-36,-6,-18,'e');shop(e,4);shutter(e,9);door(e,12.4);wlamp(e,6.6);wlamp(e,14.4);awning(e,4,3.2,2.75,[.3,.16,.03]);
       const w=side(-23.4,-36,-6,-24,'w'),n=side(-23.4,-36,-6,-24,'n'),t=side(-23.4,-36,-6,-24,'s');for(const a of[4,9.6,14])lb('wood',t,a-.5,a+.5,3.3,5.3,0,.06,[.25,.13,.08],1);door(n,5);shutter(n,9);shop(n,13.5);wlamp(n,7);wlamp(n,11.4);door(w,3,1.2);wlamp(w,1.6);}
-    sandbags(-15,-19,'x',4,4);sandbags(-9,-19.2,'x',3,4);planter(-20.5,-21,1.6,.6);
+    sandbags(-15,-19,'x',4,4);sandbags(-9,-19.2,'x',3,4);{const t=side(-23.4,-36,-6,-24,'s'),u=side(6,24,18,36,'n');for(const [s,a] of[[t,6.8],[t,15.4],[u,5.6]])wlamp(s,a,5.7);}planter(-20.5,-21,1.6,.6);
     bld(6,-36,18,-18,2,BLU,{bal:.08});
     {const s=side(6,-36,18,-18,'s'),w=side(6,-36,18,-18,'w'),e=side(6,-36,18,-18,'e'),n=side(6,-36,18,-18,'n');sign('aurora',s,6,4.3,1.35,{d:1.75,r:17,i:1.15,k:2.6});lb('paint',s,1.2,10.8,3.35,4.15,0,1.7,[.05,.05,.06]);lq('sign',s,1.4,10.6,3.42,4.08,1.72,[1.15,1.1,1],SIGN.film);for(let i=0;i<22;i++)for(const y of[3.33,4.12])lb('glow',s,1.35+i*.43,1.43+i*.43,y,y+.07,1.7,1.77,[4.5,2.8,1]);
       for(let i=0;i<8;i++)for(let j=0;j<3;j++)lb('glow',s,1.8+i*1.15,1.95+i*1.15,3.33,3.36,.3+j*.5,.45+j*.5,[4,3,1.8]);shop(s,2.7,2.2);shop(s,9.3,2.2);door(s,5.1);door(s,6.9);poster(s,.7);poster(s,11.3);
       lb('glow',s,.3,.4,3.4,10,.05,.13,[.5,2,3.2]);lb('glow',s,11.6,11.7,3.4,10,.05,.13,[.5,2,3.2]);shutter(w,4);door(w,8);shutter(w,12.5);wlamp(w,6);wlamp(w,15);shutter(e,5);door(e,9);wlamp(e,7);wlamp(e,14);poster(e,11);door(n,3);shutter(n,8);wlamp(n,5.4);poster(n,10.6);}
     // warehouse on the quay: two storeys high inside, doors on every side, gallery with stairs
-    {const G=[.26,.30,.31],X0=37,X1=49,Z0=-14,Z1=14,H=7.4,I=(a,b)=>[[a[0],a[1],0,3.2],[b[0],b[1],0,2.85]];
+    {const G=[.12,.185,.20],X0=37,X1=49,Z0=-14,Z1=14,H=7.4,I=(a,b)=>[[a[0],a[1],0,3.2],[b[0],b[1],0,2.85]];
       wal('corr','z',X0+.12,.24,Z0,Z1,0,3.7,I([-10.8,-7.4],[7.4,10.4]),G,2.2);wal('corr','z',X0+.12,.24,Z0,Z1,3.7,H,[[4,6.6,4.2,5.7],[8,10.6,4.2,5.7]],G,2.2);
       wal('corr','z',X1-.12,.24,Z0,Z1,0,3.7,[[-6.6,-3.2,0,3.2],[6.4,9.8,0,3.2]],G,2.2);wal('corr','z',X1-.12,.24,Z0,Z1,3.7,H,[],G,2.2);
       wal('corr','x',Z0+.12,.24,X0,X1,0,H,[[41.2,44.8,0,3.4]],G,2.2);wal('corr','x',Z1-.12,.24,X0,X1,0,H,[[42.2,45.6,0,3.4]],G,2.2);
@@ -220,17 +224,17 @@ MAPS.citta={id:'citta',name:'Porto Vecchio',desc:'Quartiere portuale di notte, s
     { // fountain: basin, column, bronze anchor
       const x=-1,z=0;B.wall.geo(new THREE.CylinderGeometry(3.45,3.6,.22,8),cmat(x,.11,z,PI/8),mul(STONE,.9));B.wall.geo(new THREE.CylinderGeometry(3.1,3.2,.62,8,1,true),cmat(x,.42,z,PI/8),STONE);B.wall.geo(new THREE.CylinderGeometry(2.75,2.75,.62,8,1,true),cmat(x,.42,z,PI/8,-1,1,1),mul(STONE,.7));B.wall.geo(new THREE.RingGeometry(2.7,3.25,8),cmat(x,.74,z,0,1,1,1,-PI/2,PI/8),mul(STONE,1.3));
       B.glass.geo(new THREE.CircleGeometry(2.8,8),cmat(x,.58,z,0,1,1,1,-PI/2,PI/8),[.03,.07,.08]);cyl('wall',x,.4,z,1.2,.95,.9,STONE,8);cyl('wall',x,1.3,z,.62,.5,2.2,mul(STONE,1.1),8);B.wall.cbox(x,3.5,z,1.35,.22,1.35,mul(STONE,1.2),2);cyl('wall',x,1.25,z,1.55,1.75,.2,mul(STONE,1.1),16);
-      const br=[.09,.105,.075];bar('paint',[x,3.7,z],[x,6.1,z],.17,br);bar('paint',[x-.75,5.65,z],[x+.75,5.65,z],.12,br);B.paint.geo(new THREE.TorusGeometry(.26,.06,8,18),cmat(x,6.35,z),br);B.paint.geo(new THREE.TorusGeometry(1.05,.11,8,20,PI),cmat(x,4.85,z,0,1,1,1,0,PI),br);for(const s of[-1,1])B.paint.geo(new THREE.ConeGeometry(.24,.55,4),cmat(x+s*1.05,4.98,z,0,1,1,.5,0,-s*.25),br);
+      const br=[.075,.075,.055];bar('paint',[x,3.7,z],[x,6.1,z],.17,br);bar('paint',[x-.75,5.65,z],[x+.75,5.65,z],.12,br);B.paint.geo(new THREE.TorusGeometry(.26,.06,8,18),cmat(x,6.35,z),br);B.paint.geo(new THREE.TorusGeometry(1.05,.11,8,20,PI),cmat(x,4.85,z,0,1,1,1,0,PI),br);for(const s of[-1,1])B.paint.geo(new THREE.ConeGeometry(.24,.55,4),cmat(x+s*1.05,4.98,z,0,1,1,.5,0,-s*.25),br);
       for(const [w,d] of[[6.4,2.9],[2.9,6.4],[5.1,5.1]])solid(x-w/2,0,z-d/2,x+w/2,.76,z+d/2);solid(x-.75,.7,z-.75,x+.75,3.7,z+.75);for(const [i,j] of[[1.9,0],[-1.9,0],[0,1.9],[0,-1.9]]){B.glow.cbox(x+i,.5,z+j,.22,.08,.22,[1.2,3,3.4]);halo(x+i,.8,z+j,1.3,[.05,.16,.19]);}lamp(x,1.6,z,[.3,.9,1.0],8);contact(x,z,7,7);this.jets=[x,z];}
     for(const [x,z] of[[-12,-14],[-12,14],[10,-14.5],[10,14.5],[21.8,-7],[21.8,7],[-7.5,-6.5],[-7.5,6.5],[21.8,-30],[21.8,26],[21.8,41],[21.8,-41]])street(x,z);
-    for(const [x,z] of[[33,-5.5],[33,5.5],[33,-26],[33,26],[52.6,-28],[52.6,0],[52.6,28],[34,-50],[34,50],[52.6,48],[52.6,-50]])street(x,z,COLD,5.2);
+    for(const [x,z] of[[33,-5.5],[33,5.5],[33,-26],[33,26],[52.6,-28],[52.6,0],[52.6,28],[34,-50],[34,50],[52.6,48],[52.6,-50],[46.4,-41.5],[38.4,-40.5],[47,45]])street(x,z,COLD,5.2);
     for(const [x,z] of[[-30,42],[-12,41],[9.5,44],[-27,-40],[-12,-39],[10.5,-39.5],[-46,42],[-46,-41]])street(x,z);
     festoon([-26,6.6,-12],[-1,4.9,0],1.1,16,[3.6,2,.7]);festoon([-26,6.6,12],[-1,4.9,0],1.1,16,[3.6,2,.7]);festoon([6,6.8,-18],[-1,4.9,0],.9,13,[3.6,2,.7]);festoon([6,6.4,18],[-1,4.9,0],.9,13,[3.6,2,.7]);
     laundry(-24,-19,6.4,22);laundry(-24,-19,7.3,30);laundry(-30,-25,6.2,-33);laundry(-30,-23.4,7.6,-28);
     for(const [x,z] of[[-10.5,-9.2],[-10.5,9.2],[7,-9.4],[7,9.4]])planter(x,z);planter(-19.5,-12.5,.9,2.2);planter(-19.5,12.5,.9,2.2);planter(19.6,-4.8,.9,1.8);planter(19.6,4.8,.9,1.8);
     for(const [x,z,u] of[[-22.6,-3.4,[.35,.05,.05]],[-22.4,3.6,[.35,.05,.05]],[-20,-6.4,[.4,.36,.28]],[-19.8,6.8,[.4,.36,.28]]])table(x,z,u);
     for(const [x,z,c,g] of[[-15.2,-8.6,[.05,.16,.3],0],[-15.2,8.8,[.3,.12,.03],1]]){ // market stalls
-      block('wood',x-1.3,0,z-.55,x+1.3,.92,z+.55,[.42,.26,.16],1,'','wood');for(const i of[-1.35,1.35])for(const j of[-.9,.9])B.paint.cbox(x+i,0,z+j,.05,2.35,.05,IRON);for(const s of[-1,1]){B.wall.quad(x-s*1.6,2.35,z+s*1.1,s*3.2,0,0,0,.45,-s*1.1,c,0,0,1,.4);B.wall.quad(x+s*1.6,2.35,z+s*1.1,-s*3.2,0,0,0,.45,-s*1.1,mul(c,.5),0,0,1,.4);}
+      block('wood',x-1.3,0,z-.55,x+1.3,.92,z+.55,[.44,.36,.30],1,'','wood');for(const i of[-1.35,1.35])for(const j of[-.9,.9])B.paint.cbox(x+i,0,z+j,.05,2.35,.05,IRON);for(const s of[-1,1]){B.wall.quad(x-s*1.6,2.35,z+s*1.1,s*3.2,0,0,0,.45,-s*1.1,c,0,0,1,.4);B.wall.quad(x+s*1.6,2.35,z+s*1.1,-s*3.2,0,0,0,.45,-s*1.1,mul(c,.5),0,0,1,.4);}
       for(let i=0;i<9;i++)B.wood.cbox(x-1+((i%5)*.5),.92,z-.25+((i/5)|0)*.45,.42,.16,.38,mul(pick([[.8,.3,.1],[.3,.5,.12],[.8,.6,.15],[.5,.45,.4]]),.6),1);B.glow.cbox(x,2.2,z,.12,.14,.12,[4,2.4,.9]);halo(x,2.2,z,1,[.28,.17,.06]);lamp(x,2.1,z,[1.9,1.1,.45],7);}
     { // news kiosk
       const x=17,z=-11.5;solid(x-1.3,0,z-1.3,x+1.3,2.7,z+1.3,'metal');B.paint.cbox(x,0,z,2.6,2.6,2.6,[.03,.09,.07]);B.paint.cbox(x,2.6,z,3.2,.14,3.2,[.02,.06,.045]);B.paint.geo(new THREE.ConeGeometry(2,.8,4),cmat(x,3.1,z,PI/4),[.02,.06,.045]);for(const s of 'sew'){const S=side(x-1.3,z-1.3,x+1.3,z+1.3,s);lq('sign',S,.3,2.3,.9,2.3,.02,[1,.95,.85],SIGN.shop2);}lamp(x-1.8,1.8,z,[1.4,.9,.45],7,{nx:-1,nz:0});lamp(x,1.8,z+1.8,[1.4,.9,.45],7,{nx:0,nz:1});contact(x,z,2.6,2.6);}
@@ -246,14 +250,16 @@ MAPS.citta={id:'citta',name:'Porto Vecchio',desc:'Quartiere portuale di notte, s
     [[48.4,-18,1],[45.2,24,1],[33.6,36,1],[-23,20.5,1],[-29,-34.6,1],[18.8,-20,1],[38.6,-23,0],[52.4,34,0],[-20,-15.8,1]].forEach(b=>addBarrel(b[0],b[1],!!b[2]));
     // supply posts (bunkers) painted as customs booths
     const n0=bunkers.length;[[-21,47,'+x'],[-22,-47.5,'+x'],[44,38,'-x'],[44,-33,'+x']].forEach(b=>bunker(...b));
+    {const k=C.mSky.uniforms;k.uTop.value.set(...ENV.night.top);k.uBot.value.set(...ENV.night.bot);k.uCl.value.set(...ENV.cLit).multiplyScalar(1.5);const m=new THREE.Mesh(new THREE.SphereGeometry(900,24,8,0,6.2832,PI/2,PI/2),C.mSky);m.frustumCulled=false;m.userData.keep=true;world.add(m);}
     C.post=C.post||[std(T.concrete,{color:0x8d8672}),new THREE.MeshStandardMaterial({color:0x8a2a12,roughness:.5,metalness:.3})];
-    for(const b of bunkers.slice(n0)){for(const m of b.pieces)if(m.material===M.concrete)m.material=C.post[0];b.pieces.push(deco(boxGeo(8.5,.22,6.5),C.post[1],b.x,3.24,b.z));lamp(b.outX,2.6,b.outZ,[.5,1.8,.8],8);lamp(b.x,2.8,b.z,[2,1.4,.8],7);}
+    for(const b of bunkers.slice(n0)){for(const m of b.pieces){m.castShadow=m===b.roof;if(m.material===M.concrete)m.material=C.post[0];}b.pieces.push(deco(boxGeo(8.5,.22,6.5),C.post[1],b.x,3.24,b.z));lamp(b.outX,2.6,b.outZ,[.5,1.8,.8],8);lamp(b.x,2.8,b.z,[2,1.4,.8],7);}
 
     // ================================================================ ASSEMBLE
     const ms={};for(const k in B)ms[k]=B[k].mesh(k==='iron'?C.paint:k==='quay'?C.brick:C[k],!['glow','sign','glass','iron','quay'].includes(k),k!=='glow'&&k!=='sign');
     for(const [k,m] of[['fac','mFac'],['wall','mWall'],['brick','mWall'],['corr','mWall'],['paint','mWall'],['glow','mGlow'],['sign','mSign']]){const q=new THREE.Mesh(ms[k].geometry,C[m]);q.scale.y=-1;q.updateMatrix();q.matrixAutoUpdate=false;q.frustumCulled=false;q.userData.keep=true;world.add(q);} // the city upside down, seen through the wet ground
     const h=HA.mesh(C.halo),c=CO.mesh(C.cone);h.renderOrder=c.renderOrder=3;h.receiveShadow=c.receiveShadow=false;
-    cityLight(lights);
+    for(const b of breakables)for(const m of b.meshes)if(!m.userData.isSolid)m.castShadow=false; // fewer shadow draws
+    cityLight(lights);LMU.uRim.value.setRGB(.13,.17,.26);
   },
   tick(dt){ // fountain jets, only when somebody can see them
     const [x,z]=this.jets;if(Math.hypot(eyeW.x-x,eyeW.z-z)>34)return;this.jt=(this.jt||0)+dt*(TOUCH?18:42);while(this.jt>1){this.jt--;const a=((Math.random()*8)|0)*PI4,r=1.6;smoke.add(x+Math.cos(a)*r,1.45,z+Math.sin(a)*r,Math.cos(a)*.9,rand(.9,1.5),Math.sin(a)*.9,.55,.05,.16,.5,.75,.8,.5,9,0);}
