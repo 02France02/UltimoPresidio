@@ -53,16 +53,17 @@ const KIT=(()=>{
         im.data[k]=im.data[k+1]=im.data[k+2]=e*t*255*(.7+.5*fbm(u,v,3,5,5,617));im.data[k+3]=255;}
       x.putImageData(im,0,0);return toTex(c);}),
   };
+  const flat=(o)=>std(T.metal,{metalness:0,...o}); // even plain surfaces carry the same maps: materials with the same set of maps share one shader program (each costs hundreds of ms to compile)
   const mat={
     paint:(hex,o={})=>once('paint'+hex+(o.metalness??''),()=>std(tex.plate(),{color:hex,metalness:.25,...o})),        // painted steel
-    corr:(hex)=>once('corr'+hex,()=>std(tex.corr(),{color:hex,metalness:.2,side:THREE.DoubleSide})),                 // corrugated sheets
+    corr:(hex,two)=>once('corr'+hex+(two||''),()=>std(tex.corr(),{color:hex,metalness:.2,side:two?THREE.DoubleSide:THREE.FrontSide})), // corrugated sheets
     conc:(hex)=>once('conc'+hex,()=>std(T.concrete,{color:hex})),
     metal:(hex,m=.5,r=.8)=>once('met'+hex,()=>std(T.metal,{color:hex,metalness:m,roughness:r})),
-    plain:(hex,r=.8,o={})=>once('pl'+hex,()=>new THREE.MeshStandardMaterial({color:hex,roughness:r,...o})),          // cloth, rubber, plastic
+    plain:(hex,r=.8,o={})=>once('pl'+hex,()=>flat({color:hex,roughness:r*1.7,...o})),          // cloth, rubber, plastic
     grate:()=>once('grate',()=>std(tex.grate(),{color:0x6a6e72,metalness:.6})),
     chain:()=>once('chain',()=>new THREE.MeshStandardMaterial({color:0x777d83,map:tex.chain(),transparent:true,roughness:.6,metalness:.6,side:THREE.DoubleSide,depthWrite:false})),
-    glass:()=>once('glass',()=>new THREE.MeshStandardMaterial({color:0x0b1116,roughness:.08,metalness:.6})),
-    emis:(r,g,b,i=4)=>once('em'+[r,g,b,i],()=>new THREE.MeshStandardMaterial({color:0x181818,emissive:new THREE.Color(r,g,b),emissiveIntensity:i})),
+    glass:()=>once('glass',()=>flat({color:0x0d141a,roughness:.16,metalness:.6})),
+    emis:(r,g,b,i=4)=>once('em'+[r,g,b,i],()=>flat({color:0x181818,emissive:new THREE.Color(r,g,b),emissiveIntensity:i})),
     glow:(r,g,b,a=.5)=>once('gl'+[r,g,b,a],()=>new THREE.MeshBasicMaterial({color:new THREE.Color(r,g,b),map:tex.glow(),transparent:true,opacity:a,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3})),
     screen:()=>once('mscr',()=>new THREE.MeshBasicMaterial({map:tex.screen(),color:new THREE.Color(1.5,1.5,1.5)})),
     rubber:()=>mat.plain(0x16171a,.92),
@@ -80,13 +81,12 @@ const KIT=(()=>{
         sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vKp,vKn;uniform sampler2D uKn;uniform vec3 uKc,uKd,uKa[3],uKb[3];uniform vec4 uKp;uniform float uKdim,uKr;float kT,kIn,kR;')
           .replace('#include <map_fragment>',`#include <map_fragment>
             kIn=0.0;for(int i=0;i<3;i++){vec3 a=step(uKa[i],vKp)*step(vKp,uKb[i]);kIn=max(kIn,a.x*a.y*a.z);}
-            float kN=texture2D(uKn,vKp.xz/9.0+vKp.y*0.03).r*0.55+texture2D(uKn,vec2(vKp.x+vKp.z,vKp.y+vKp.x*0.3)/2.7).r*0.45;
-            float kS=texture2D(uKn,vec2((vKp.x+vKp.z)/1.3,vKp.y/14.0)).r;
+            vec4 kA=texture2D(uKn,vKp.xz/9.0+vKp.y*0.03),kB=texture2D(uKn,vec2(vKp.x+vKp.z,vKp.y+vKp.x*0.3)/2.7),kC=texture2D(uKn,vec2(vKp.x-vKp.z,vKp.y*0.7+vKp.x*0.2)/6.1);
+            float kN=kA.r*0.55+kB.r*0.45,kS=kC.b,kF=kB.g*0.6+kB.a*0.4;
             kT=smoothstep(0.55,0.80,vKn.y+(kN-0.5)*1.1+uKp.x*0.5-0.35)*step(0.01,uKp.x)*(1.0-kIn);
             float kL=(1.0-smoothstep(0.0,uKp.z,vKp.y+(kN-0.5)*uKp.z*1.4))*uKp.y;
             diffuseColor.rgb*=mix(1.0,0.72+0.45*kS,min(1.0,uKp.y+0.25))*mix(0.62,1.0,smoothstep(-0.05,0.55,vKp.y));
-            float kF=texture2D(uKn,vec2(vKp.x*1.3+vKp.z,vKp.y*1.1-vKp.z*.2)/1.1).r;
-            kR=step(0.1,metalness)*uKr*smoothstep(0.60,0.68,texture2D(uKn,vec2(vKp.x-vKp.z,vKp.y*0.7+vKp.x*0.2)/6.1).r*0.50+kF*0.25+texture2D(uKn,vec2(vKp.x+vKp.z,vKp.y)*2.3).r*0.10+kS*0.20+0.05*(1.0-smoothstep(0.0,1.2,vKp.y)));
+            kR=step(0.1,metalness)*uKr*smoothstep(0.565,0.63,kC.r*0.58+kF*0.32+kS*0.12+0.05*(1.0-smoothstep(0.0,1.2,vKp.y)));
             diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.115,0.046,0.022)*(0.35+1.3*kF),kR);
             diffuseColor.rgb=mix(diffuseColor.rgb,uKd,kL*(1.0-0.6*kIn));
             diffuseColor.rgb=mix(diffuseColor.rgb,uKc*(0.88+0.24*kN),kT);`)
@@ -96,7 +96,7 @@ const KIT=(()=>{
           .replace('#include <aomap_fragment>','#include <aomap_fragment>\n{float kq=mix(1.0,uKdim,kIn);reflectedLight.indirectDiffuse*=kq;reflectedLight.indirectSpecular*=kq*kq;}');
         pre.call(m,sh,r);}; // after: its additions stay closer to the original lines, so snow and dust go over them
       c.customProgramCacheKey=()=>'kit'+pk;return c;});
-    world.traverse(m=>{const q=m.material;if(m.isMesh&&!m.userData.raw&&q.isMeshStandardMaterial&&!q.transparent)m.material=conv(q,m.userData.out);});
+    world.traverse(m=>{const q=m.material;if(m.isMesh&&!m.userData.raw&&q.isMeshStandardMaterial&&!q.transparent&&q.map)m.material=conv(q,m.userData.out);});
   }
   // Ground of a map (snow, sand): sampled in world space, so heaps and drifts match the plane. o: {scale (m per tile), col2, amt}
   const ground=(id,t,o)=>once('gr'+id,()=>{const m=std(t,o.mat||{}),U={uGn:{value:T.wet},uGc:{value:new THREE.Color(...o.col2)},uGa:{value:o.amt??.5}};m.normalScale.setScalar(o.ns??1);
@@ -129,7 +129,7 @@ const KIT=(()=>{
     const nx=o.nx||clamp(Math.round(w*1.5),12,22),nz=o.nz||clamp(Math.round(d*1.5),12,22),g=new THREE.PlaneGeometry(w,d,nx,nz);g.rotateX(-Math.PI/2);const p=g.attributes.position,s=(R()*900)|0;
     for(let i=0;i<p.count;i++){let u=p.getX(i)/w*2,v=p.getZ(i)/d*2;const X=p.getX(i),Z=p.getZ(i);
       let e;if(o.side){const t=o.side[1]==='x'?u*(o.side[0]==='+'?1:-1):v*(o.side[0]==='+'?1:-1),l=o.side[1]==='x'?v:u;e=Math.pow(clamp((t+1)/2,0,1),2)*smooth(0,.55,1-Math.abs(l));}
-      else{const q=Math.min(w,d)/2;e=smooth(0,1,1-Math.hypot(Math.max(0,Math.abs(X)-w/2+q),Math.max(0,Math.abs(Z)-d/2+q))/q);}
+      else{const q=Math.min(w,d)/2;e=Math.pow(clamp(1-(Math.hypot(Math.max(0,Math.abs(X)-w/2+q),Math.max(0,Math.abs(Z)-d/2+q))/q)**2,0,1),1.6);}
       p.setY(i,e*h*(.55+.9*vnoise(X*.55+50,Z*.55+50,4096,4096,s))-.02*(1-smooth(0,.03,e)));}
     g.computeVertexNormals();return add(g,m,x,.005,z,{ry:o.ry||0,cast:o.cast!==false});}
   const cap=(m,x,y,z,w,d,h=.14)=>add(rbox(w,h*2,d,Math.min(h*.95,.3)),m,x,y,z,{cast:false}); // layer (snow, sand) lying on a flat top
@@ -147,12 +147,12 @@ const KIT=(()=>{
     {const ax=pos[3]-pos[0],az=pos[5]-pos[2],bx_=pos[6]-pos[0],bz=pos[8]-pos[2];g.setIndex(az*bx_-ax*bz>0?idx:idx.reverse());}
     return add(g,m,0,0,0,{cast:false,ro:1});}
   // worn slab (road, concrete yard, cleared patch): the ground eats its edges and part of its surface. o: {scale, col, cov 0..1 how much is left}
-  const slabMat=(id,t,o)=>once('slab'+id,()=>{const m=std(t,{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,}),U={uGn:{value:T.wet}};m.normalScale.setScalar(o.ns??.6);if(o.col)m.color.setRGB(...o.col);
-    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);const k=(1/o.scale).toFixed(5);
-      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGp;varying vec2 vGu;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGu=uv;vGp=(modelMatrix*vec4(position,1.0)).xyz;vMapUv=vNormalMapUv=vRoughnessMapUv=vGp.xz*'+k+';');
-      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vGp;varying vec2 vGu;uniform sampler2D uGn;')
-        .replace('#include <map_fragment>','#include <map_fragment>\nfloat q1=texture2D(uGn,vGp.xz/13.0).r*0.6+texture2D(uGn,vGp.zx/3.7).r*0.4;float qd=min(vGu.x,vGu.y);diffuseColor.a*=smoothstep(0.0,0.35,qd-(q1-0.25)*1.6)*smoothstep('+(o.cov>=1?'-1.0,-0.9':(.66-o.cov*.36).toFixed(3)+','+(.72-o.cov*.30).toFixed(3))+',q1);diffuseColor.rgb*=0.75+0.5*q1;');};
-    m.customProgramCacheKey=()=>'slab'+id;return m;});
+  const slabMat=(id,t,o)=>once('slab'+id,()=>{const m=std(t,{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,}),U={uGn:{value:T.wet},uGk:{value:new THREE.Vector3(1/o.scale,o.cov>=1?-1:.66-o.cov*.36,o.cov>=1?-.9:.72-o.cov*.30)}};m.normalScale.setScalar(o.ns??.6);if(o.col)m.color.setRGB(...o.col);
+    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGp;varying vec2 vGu;uniform vec3 uGk;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGu=uv;vGp=(modelMatrix*vec4(position,1.0)).xyz;vMapUv=vNormalMapUv=vRoughnessMapUv=vGp.xz*uGk.x;');
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vGp;varying vec2 vGu;uniform sampler2D uGn;uniform vec3 uGk;')
+        .replace('#include <map_fragment>','#include <map_fragment>\nfloat q1=texture2D(uGn,vGp.xz/13.0).r*0.6+texture2D(uGn,vGp.zx/3.7).r*0.4;float qd=min(vGu.x,vGu.y);diffuseColor.a*=smoothstep(0.0,0.35,qd-(q1-0.25)*1.6)*smoothstep(uGk.y,uGk.z,q1);diffuseColor.rgb*=0.75+0.5*q1;');};
+    m.customProgramCacheKey=()=>'slab';return m;});
   function slab(m,x,z,w,d,o={}){const g=new THREE.PlaneGeometry(w,d,2,2),u=g.attributes.uv;for(let i=0;i<9;i++)u.setXY(i,(1-Math.abs(u.getX(i)*2-1))*w/2,(1-Math.abs(u.getY(i)*2-1))*d/2);return add(g,m,x,o.y||.008,z,{rx:-Math.PI/2,rz:o.ry||0,cast:false});} // uv = metres from the edge
   function board(m,x,y,z,w,h){const o=add(new THREE.PlaneGeometry(w,h),m,x,y+h/2,z,{cast:false});o.renderOrder=3;return anim(o,q=>{q.rotation.y=Math.atan2(camera.matrixWorld.elements[12]-x,camera.matrixWorld.elements[14]-z);});} // upright plane that always faces the eye
   const flame=()=>once('flame',()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{uT:tU,uN:{value:T.wet}},vertexShader:'varying vec2 vU;varying float vS;void main(){vU=uv;vS=modelMatrix[3][0];gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
@@ -295,7 +295,7 @@ const KIT=(()=>{
     group(x,0,z,X?0:Math.PI/2,()=>{box(f,0,.78,0,L,.26,2.5,{solid:true});box(M.wood,0,1.04,0,L,.08,2.7,{solid:true,surface:'wood'});for(const q of[-3.6,3.6]){box(f,q,.4,0,2.6,.34,1.7);for(const e of[-.85,.85])for(const s of[-1,1])add(cylGeo(.44,.12,{seg:16}),f,q+e,.52,s*.72,{rx:Math.PI/2});}for(const s of[-1,1]){box(f,s*(L/2+.3),.82,0,.6,.16,.2);for(const e of[-.8,.8])add(cylGeo(.2,.08,{seg:10}),f,s*(L/2+.5),.92,e,{rz:Math.PI/2});}
       if(!o.open){for(let i=0;i<6;i++)for(const s of[-1,1])box(f,-L/2+.6+i*2,1.12,s*1.3,.1,.9,.08);return;}
       const h=2.5,y=1.12,sd=(L-3)/2;for(const s of[-1,1]){for(const e of[-1,1]){box(p,e*(1.5+sd/2),y,s*1.32,sd,h,.1,{ts:2,solid:true});for(let i=0;i<4;i++)box(p,e*(1.7+i*1.2),y,s*1.4,.1,h,.08,{cast:false});}box(p,s*(L/2-.05),y,0,.1,h,2.6,{ts:2,solid:true});box(p,2.6,y+.05,s*1.48,2.8,h-.15,.07,{ts:2,solid:true});box(f,1,y+h-.08,s*1.5,6,.1,.08);}
-      const g=new THREE.CylinderGeometry(1.75,1.75,L+.2,10,1,true,-.88,1.76);g.rotateZ(Math.PI/2);g.rotateX(-Math.PI/2);uvMul(g,2,4);add(g,mat.corr(0x8c8f90),0,y+h-1.12,0,{solid:true});for(const s of[-1,1])add(new THREE.CircleGeometry(1.74,10,Math.PI/2-.88,1.76),p,s*(L/2-.03),y+h-1.12,0,{ry:s*Math.PI/2});});
+      const g=new THREE.CylinderGeometry(1.75,1.75,L+.2,10,1,true,-.88,1.76);g.rotateZ(Math.PI/2);g.rotateX(-Math.PI/2);uvMul(g,2,4);add(g,mat.corr(0x8c8f90,1),0,y+h-1.12,0,{solid:true});for(const s of[-1,1])add(new THREE.CircleGeometry(1.74,10,Math.PI/2-.88,1.76),p,s*(L/2-.03),y+h-1.12,0,{ry:s*Math.PI/2});});
     C(0,0,0,L+.6,1.12,2.7);if(o.open){const sd=(L-3)/2;for(const s of[-1,1]){for(const e of[-1,1])C(e*(1.5+sd/2),1.12,s*1.32,sd,2.5,.14);C(s*(L/2-.05),1.12,0,.14,2.5,2.6);}C(0,3.6,0,L,.3,2.7);}
     contact(x,z,X?L:2.6,X?2.6:L);}
   function rock(m,x,z,s,o={}){const g=s<.3?new THREE.SphereGeometry(1,6,4):new THREE.SphereGeometry(1,11,8),p=g.attributes.position,k=(R()*9e3)|0,sy=o.sy||.85;for(let i=0;i<p.count;i++){const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i),q=.5+.95*vnoise(X*1.6+9+Y*.7,Y*1.9+Z*1.3+9,64,64,k)+.18*vnoise(X*5+20,Z*5+Y*3+20,256,256,k+3);p.setXYZ(i,X*q*s,Y*q*s*sy,Z*q*s);}uvMul(g,s*3,s*1.6);g.computeVertexNormals();
@@ -308,6 +308,8 @@ const KIT=(()=>{
     col(x,0,z,.24,h,.24);if(o.pool)glow(o.pool,x+dx*2,z+dz*2,o.r||6);if(o.halo)halo(o.halo,x+dx*1.6,h+.02,z+dz*1.6,2.4);}
   return {once,add,box,sol,cyl,cylGeo,rbox,uvMul,col,obb,round,group,anim,line,cable,tex,mat,dress,ground,terrain,ridged,heap,cap,capAll,brand,tint,slab,slabMat,board,flame,plume,loft,shed,monitor,ribbon,curve,glow,halo,sign,rail,deck,stairs,ladder,bagGeo,bags,fence,limits,reserve,pipe,elbow,valve,tank,drum,wheel,truck,jeep,forklift,pallet,sacks,tyres,weeds,spool,rails,wagon,rock,mast,lamp};
 })();
+// height of the floor one can stand on at ground level: roofs, bridges and catwalks above do not count (groundAt would answer with the roof)
+function floorAt(x,z){let g=0;for(const c of colliders)if(c.min.y<1.6&&x>c.min.x&&x<c.max.x&&z>c.min.z&&z<c.max.z&&c.max.y>g)g=c.max.y;return g;}
 // Breakables, bunkers and barrels must be able to disappear one by one, but a mesh each costs hundreds of draw calls. They are drawn here as one mesh per
 // material: when a piece is destroyed (or comes back) its triangles are collapsed (or restored). The original meshes stay, invisible, for raycasts and debris.
 function batchDynamic(){

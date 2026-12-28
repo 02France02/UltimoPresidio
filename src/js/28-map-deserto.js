@@ -116,6 +116,7 @@ MAPS.deserto={id:'deserto',name:'Raffineria',desc:'Impianto petrolifero nel dese
       for(let i=0;i<5;i++)box(fr,-112+i*14,0,-104,1,16,1);for(let i=0;i<4;i++)pipe(pipes[i],[-114,12+i,-104+(i%2)*1.5],[-54,12+i,-104+(i%2)*1.5],.5,{fl:0});
       const fx=26,fz=-172;K.mast(fr,fx,fz,62,5);cyl(steel,fx,0,fz,.8,66,{seg:10});K.board(K.flame(),fx,65,fz,15,24);K.board(K.plume(.05,.043,.038,.8),fx,70,fz-3,130,130);
       for(let i=0;i<5;i++){const x=150,z=-200+i*95;K.mast(fr,x,z,34,5);box(fr,x,30,z,.6,.6,16);box(fr,x,25,z,.6,.6,12);if(i)for(const s of[-7,7])K.cable(fr,[x,30,z-95+s],[x,30,z+s],4,.06);}}
+    for(const x of[-29.5,-22.5]){box(mt.emis(1,.82,.55,4),x,3.3,38,.3,.06,2,{cast:false});const l=new THREE.PointLight(0xffd9a0,22,9,1.8);l.position.set(x,2.9,38);world.add(l);} // every map has two lights: a different number would recompile all the materials
     K.dress('deserto',{col:[.60,.36,.165],dirt:[.50,.30,.14],top:.04,low:.45,lowH:.75,rust:.85,rough:.95,rooms:[[-33.1,-.1,33.4,-18.9,3.42,42.6]],dim:1.15});
   }
 };

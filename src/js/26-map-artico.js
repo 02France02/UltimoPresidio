@@ -3,7 +3,7 @@ MAPS.artico={id:'artico',name:'Base Artica',desc:'Avamposto di ricerca tra i ghi
   spawn:[[0,50],[0,-50],[-49,8],[52,-3],[-31,48],[35,-50]],
   pts:{A:[-28,6],B:[0,0],C:[34,-14],extract:[30,46],hack1:[25,8],hack2:[-20.5,-20],bomb1:[37,-40],bomb2:[-49,-22],boss:[0,0],vip:[34,23]},
   env:{el:9,az:236,turb:3.2,ray:1.5,mie:.004,mieG:.86,sunC:[1,.66,.40],sunI:10,hemi:[0x6f98e0,0x8ea6cc,.5],fog:[.50,.60,.76],fogD:.0014,exp:.5,envI:1,
-    gnd:[.42,.50,.66],cLit:[1.15,.80,.72],cSun:[2.6,1.5,.9],cShade:[.40,.46,.62],cCov:.02,weather:'snow',amb:'arctic'},
+    gnd:[.42,.50,.66],cLit:[1.15,.80,.72],cSun:[2.6,1.5,.9],cShade:[.40,.46,.62],cCov:.02,weather:'snow',amb:'snow'},
   build(){
     const K=KIT,{add,box,cyl,col,line,pipe,sign}=K,mt=K.mat,A=MAP.b;
     const tSnow=K.once('tsnow',()=>buildTex(512,(u,v,o,x,y)=>{ // wind-packed snow: soft ridges, crust, grain
@@ -11,7 +11,7 @@ MAPS.artico={id:'artico',name:'Base Artica',desc:'Avamposto di ricerca tra i ghi
       const cr=smooth(.46,.60,r);o.h=cr*.75+r*.7+n*.35+g*.07;const c=.80+(r-.5)*.10+cr*.05+(n-.5)*.06+(g-.5)*.03;o.r=c*.965;o.g=c*.985;o.b=c*1.01;o.ro=clamp(.80-cr*.16+(g-.5)*.12,.4,1);},2.6));
     const snow=K.ground('snow',tSnow,{scale:5.2,col2:[.78,.86,.97],amt:.75,ns:.8, // sparkle: rare ice crystals that catch the light near the eye
       frag:'vec2 gc=floor(vGp.xz*70.0);float gh=fract(sin(dot(gc,vec2(12.98,78.23)))*43758.5);vec3 gv=normalize(cameraPosition-vGp);float gs=step(0.9975,gh)*step(0.82,fract(gh*917.0+dot(gv,vec3(7.0,5.0,9.0))))*(1.0-smoothstep(2.0,13.0,gD));diffuseColor.rgb+=gs*2.5;'});
-    const white=mt.paint(0xd6dbe0),orange=mt.paint(0xc4511a),navy=mt.paint(0x24384c),steel=M.steel,fr=M.frame,conc=mt.conc(0xb9c0c8),skin=mt.corr(0xaebccb),warm=mt.emis(1,.62,.26,5),ice=K.once('ice',()=>new THREE.MeshStandardMaterial({color:0xcfe6f5,roughness:.12,metalness:.1})),
+    const white=mt.paint(0xd6dbe0),orange=mt.paint(0xc4511a),navy=mt.paint(0x24384c),steel=M.steel,fr=M.frame,conc=mt.conc(0xb9c0c8),skin=mt.corr(0xaebccb),warm=mt.emis(1,.62,.26,5),ice=K.once('ice',()=>std(T.metal,{color:0xcfe6f5,roughness:.2,metalness:.1})),
       canvas=mt.plain(0x7d8478,.95),bag=mt.plain(0x8b8a7a,.97),pool=mt.glow(2.6,1.2,.38,.4),halo=mt.glow(3,1.7,.7,.6),red=M.redLamp;
     M.cont.white=mt.corr(0xe4e9ee);M.cont.org=mt.corr(0xe06a22);
     // ---- ground: a flat square, then hills, fjord and mountains
@@ -19,7 +19,7 @@ MAPS.artico={id:'artico',name:'Base Artica',desc:'Avamposto di ricerca tra i ghi
     const fj=(x,z)=>smooth(.50,.80,(x-z*.12)/Math.hypot(x,z));
     K.terrain({h:(x,z,d)=>{const f=fj(x,z),r=Math.hypot(x,z),m=K.ridged(x,z,31,560),far=smooth(560,900,r),land=.1+smooth(0,60,d)*(2+5*vnoise(x/40+90,z/40+90,4096,4096,5))+smooth(30,620,d)*Math.pow(m,2.1)*420;
         return lerp(land,lerp(-1-smooth(6,30,d)*8,Math.pow(m,1.7)*430-20,far),f);},col:[.78,.85,.97],rock:[.10,.115,.15],r1:1700,na:200,nr:52,slope:[.50,.74]});
-    {const w=new THREE.Mesh(new THREE.PlaneGeometry(1800,2600),K.once('sea',()=>new THREE.MeshStandardMaterial({color:0x0a1c2b,roughness:.16,metalness:.2,normalMap:T.concrete.normalMap,normalScale:new THREE.Vector2(.25,.25)})));w.geometry.attributes.uv.array.forEach((v,i,a)=>a[i]=v*160);w.rotation.x=-Math.PI/2;w.position.set(A+900,-1.1,0);w.userData.keep=true;world.add(w);
+    {const w=new THREE.Mesh(new THREE.PlaneGeometry(1800,2600),K.once('sea',()=>std(T.metal,{color:0x0c2030,roughness:.3,metalness:.2,normalMap:T.concrete.normalMap,normalScale:new THREE.Vector2(.25,.25)})));w.geometry.attributes.uv.array.forEach((v,i,a)=>a[i]=v*160);w.rotation.x=-Math.PI/2;w.position.set(A+900,-1.1,0);w.userData.keep=true;world.add(w);
       const fl=mt.plain(0xdfe8f2,.8);for(let i=0;i<70;i++){const x=A+34+R()*330,z=(R()-.5)*x*1.5,s=2+R()*9;add(new THREE.CylinderGeometry(s,s*.92,.9,5+(R()*4|0)),fl,x,-.95,z,{ry:R()*6,cast:false}).scale.z=.5+R()*.6;}}
     // border: concrete and sheet walls towards the land, only a fence towards the fjord
     K.limits();
@@ -65,7 +65,7 @@ MAPS.artico={id:'artico',name:'Base Artica',desc:'Avamposto di ricerca tra i ghi
     K.forklift(hx-7,hz+11,.5);K.sacks(canvas,hx+8.5,hz+13.5,0,5);
     // ---- helipad with sandbag nests
     add(new THREE.CircleGeometry(8.6,40),mt.conc(0x5b6168),0,.012,0,{rx:-Math.PI/2,cast:false,raw:true}).userData.surface='concrete';
-    {const yl=K.once('padp',()=>new THREE.MeshStandardMaterial({color:0xd8a01e,roughness:.8}));add(new THREE.RingGeometry(7.4,7.8,48),yl,0,.02,0,{rx:-Math.PI/2,cast:false,raw:true});for(const s of[-1,1])box(yl,s*1.7,.018,0,.7,.005,5,{cast:false,raw:true});box(yl,0,.018,0,3,.005,.7,{cast:false,raw:true});
+    {const yl=K.once('padp',()=>std(T.metal,{color:0xd8a01e,roughness:1.4}));add(new THREE.RingGeometry(7.4,7.8,48),yl,0,.02,0,{rx:-Math.PI/2,cast:false,raw:true});for(const s of[-1,1])box(yl,s*1.7,.018,0,.7,.005,5,{cast:false,raw:true});box(yl,0,.018,0,3,.005,.7,{cast:false,raw:true});
       for(let i=0;i<12;i++){const a=i/12*6.283;cyl(warm,Math.cos(a)*8.9,0,Math.sin(a)*8.9,.07,.12,{seg:8,cast:false});}}
     K.bags(bag,-3,12.2,5,'x');K.bags(bag,6.2,11.4,4,'x');K.bags(bag,3,-12.4,5,'x');K.bags(bag,-7,-11.6,4,'x');K.bags(bag,11.6,-4,4,'z');K.bags(bag,-12,5,4,'z');
     // ---- centre lane
@@ -127,7 +127,7 @@ MAPS.artico={id:'artico',name:'Base Artica',desc:'Avamposto di ricerca tra i ghi
     const tr=K.once('trk',()=>new THREE.MeshStandardMaterial({color:0x8494ab,alphaMap:K.tex.tread(),transparent:true,opacity:.62,roughness:.9,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
     for(const c of[[[-4,54],[-3,40],[2,30],[4,17],[14,13],[19,2],[17,-12],[14,-30],[2,-44]],[[-3,40],[-14,34],[-24,29],[-28.6,18],[-29,12.6]],[[14,13],[24,12],[28,30],[36,40],[52,44]],[[-29,-25],[-28,-31],[-14,-39],[0,-46],[30,-52]],[[-48,46],[-52,20],[-46,-1],[-46,-30],[-30,-40]]])K.ribbon(tr,K.curve(c,46),2.2);
     // ---- skyline: giant radome, masts, dish
-    { const rx=62,rz=-168,by=16;cyl(conc,rx,-8,rz,13,by+10,{seg:24,ts:5});add(new THREE.IcosahedronGeometry(22,3),K.once('dome',()=>new THREE.MeshStandardMaterial({color:0xe9edf2,roughness:.55,flatShading:true})),rx,by+18,rz);
+    { const rx=62,rz=-168,by=16;cyl(conc,rx,-8,rz,13,by+10,{seg:24,ts:5});const dg=new THREE.IcosahedronGeometry(22,3);dg.deleteAttribute('normal');dg.computeVertexNormals();add(dg,mt.plain(0xe9edf2,.6),rx,by+18,rz);
       add(new THREE.TorusGeometry(14.5,.8,6,32),orange,rx,by+2.4,rz,{rx:Math.PI/2});add(new THREE.SphereGeometry(.7,8,6),red,rx,by+40.6,rz,{cast:false});
       box(white,rx-30,2,rz+6,26,9,12,{c:.6,ts:4});for(let i=0;i<7;i++)box(warm,rx-40+i*3.4,7,rz+12.1,1.8,1.2,.2,{cast:false});
       for(const [x,z,h] of[[-70,-150,62],[-96,-128,48],[-120,40,54]]){K.mast(fr,x,z,h,4,2);add(new THREE.SphereGeometry(.6,8,6),red,x,h+3,z,{cast:false});}
