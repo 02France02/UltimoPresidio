@@ -21,49 +21,75 @@ function buildTex(N,fn,ns){
   return {map:toTex(cC,true),normalMap:toTex(cN),roughnessMap:toTex(cR)};
 }
 const T = {};
-T.asphalt = buildTex(512,(u,v,o,x,y)=>{
-  const n=fbm(u,v,5,6,6,11),g=hash(x,y,3),g2=vnoise(u*170,v*170,170,170,5);
-  const c=Math.abs(fbm(u,v,4,5,5,29)-.5),crack=1-smooth(0,.011,c),stone=g>.93?1:0;
-  o.h=g2*.55+g*.25+n*.2+stone*.25-crack*.9;
-  const col=.31+(n-.5)*.15+(g2-.5)*.10+stone*.15-crack*.2;
-  o.r=col*1.02;o.g=col;o.b=col*.97;o.ro=clamp(.9-stone*.25+(n-.5)*.15,.5,1);
-},2.0);
-T.concrete = buildTex(512,(u,v,o,x,y)=>{
-  const n=fbm(u,v,6,4,4,41),st=fbm(u,v,4,3,3,53),streak=fbm(u,v,4,26,2,67),pore=vnoise(u*150,v*150,150,150,71);
-  const p=pore>.8?(pore-.8)*5:0,seam=Math.min(Math.min(u,1-u),Math.min(v,1-v)),sm=1-smooth(0,.008,seam);
-  o.h=n*.6+hash(x,y,9)*.08-p*.6-sm*.8;
-  const col=.58+(n-.5)*.22-Math.max(0,st-.5)*.4-Math.max(0,streak-.55)*.35-p*.15-sm*.2;
-  o.r=col*1.03;o.g=col;o.b=col*.94;o.ro=clamp(.84+(n-.5)*.25,.5,1);
-},2.4);
-function corrugated(pr,pg,pb,seed){return buildTex(512,(u,v,o,x,y)=>{
-  const t=(u*8)%1,rib=smooth(.08,.3,t)-smooth(.58,.8,t);
-  const n=fbm(u,v,5,5,5,seed),streak=fbm(u,v,4,30,2,seed+7),fine=hash(x,y,seed);
-  const rust=smooth(.60,.72,n*.78+streak*.34),dirt=Math.max(0,streak-.5)*.7;
-  o.h=rib+rust*fine*.2;
-  const sh=.86+(n-.5)*.22-dirt*.5;
-  o.r=lerp(pr*sh,.34+fine*.1,rust);o.g=lerp(pg*sh,.16+fine*.05,rust);o.b=lerp(pb*sh,.075,rust);
-  o.ro=lerp(.40+dirt*.45,.95,rust);
-},4.0);}
-T.cont=[corrugated(.10,.24,.46,300),corrugated(.52,.13,.08,320),corrugated(.14,.32,.21,340),corrugated(.74,.52,.12,360)];
-T.hangar=corrugated(.62,.63,.62,380);
-T.wood = buildTex(512,(u,v,o,x,y)=>{
-  const frame=(u<.09||u>.91||v<.09||v>.91);let pl,gu,gv,edge;
-  if(frame){const hz=(v<.09||v>.91);gu=hz?v:u;gv=hz?u:v;pl=hz?7:8;edge=1;}
-  else{pl=Math.floor(u*5);const t=(u*5)%1;edge=smooth(0,.05,Math.min(t,1-t));gu=u;gv=v;}
-  const grain=fbm(gu,gv,4,64,3,100+pl*13),tone=hash(pl,7,5);
-  o.h=(frame?.75:.35)*edge+grain*.25;
-  const c=(.72+grain*.42)*(.85+tone*.25)*(frame?1.05:.92)*(.4+.6*edge);
-  o.r=.62*c;o.g=.45*c;o.b=.27*c;o.ro=.8+grain*.15;
-},3.0);
-T.metal = buildTex(256,(u,v,o,x,y)=>{
-  const n=fbm(u,v,5,6,6,201),sc=fbm(u,v,3,3,90,222),f=hash(x,y,31),s=sc>.62?1:0;
-  o.h=n*.3+s*.4+f*.1;const c=.86+(n-.5)*.2-s*.08;o.r=o.g=o.b=c;o.ro=clamp(.5+(n-.5)*.6+s*.25,.15,1);
-},1.2);
-T.grain = buildTex(128,(u,v,o,x,y)=>{const f=hash(x,y,77),n=fbm(u,v,4,8,8,88);o.h=f*.6+n*.4;o.r=o.g=o.b=.9;o.ro=clamp(.42+(f-.5)*.25+(n-.5)*.35,.2,.9);},1.1);
+/* The surfaces are painted by the video card: bakeTex(size, glsl, relief) runs `void tex(vec2 u,out vec3 c,out float h,out float r)` (u 0..1 repeating; c sRGB colour, h height, r roughness)
+   and gives {map,normalMap,roughnessMap}. Noise comes from uN (periodic): r soft clouds, g the same with another seed, b vertical streaks, a fine grain.
+   Everything is painted again if the browser loses the graphics context. */
+const TEX_N=TOUCH?512:1024,bakes=[];
+const mkRT=(N,o)=>{const t=new THREE.WebGLRenderTarget(N,N,Object.assign({depthBuffer:false,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,anisotropy:maxAniso},o||{}));return t;};
+let bakeN=0;const bakeM=new THREE.Scene();
+const paint=(mats,fn)=>{for(const m of mats)bakeM.add(new THREE.Mesh(fsTri.geometry,m));bakes.push(fn);};
+function flushBakes(){ // all the programs are requested together (the driver builds them in parallel), then the pictures are drawn
+  renderer.setRenderTarget(nzRT);renderer.compile(bakeM,fsCam);bakeM.clear();for(;bakeN<bakes.length;bakeN++)bakes[bakeN]();renderer.setRenderTarget(null);}
+const NZ=TOUCH?256:512,nzRT=mkRT(NZ,{type:THREE.HalfFloatType,anisotropy:1}),nz8=mkRT(NZ,{anisotropy:1});T.wet=nz8.texture;cloudMat.uniforms.uNz.value=T.wet; // fine for painting, 8 bit (cheaper to read) for the materials
+const nzMat=fsMat({},`
+  float hs(vec2 p,uint s){uvec3 v=uvec3(uint(int(p.x)),uint(int(p.y)),s)*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;v^=v>>16u;v.x+=v.y*v.z;v.y+=v.z*v.x;return float((v.x^v.y)>>8u)/16777216.0;}
+  float vn(vec2 p,vec2 q,uint s){vec2 i=floor(p),f=p-i,j=mod(i+1.0,q);i=mod(i,q);f=f*f*(3.0-2.0*f);return mix(mix(hs(i,s),hs(vec2(j.x,i.y),s),f.x),mix(hs(vec2(i.x,j.y),s),hs(j,s),f.x),f.y);}
+  float fb(vec2 u,vec2 q,uint s){float a=0.0,m=0.5,t=0.0;for(int i=0;i<5;i++){a+=m*vn(u*q,q,s+uint(i)*19u);t+=m;m*=0.5;q*=2.0;}return a/t;}
+  void main(){gl_FragColor=vec4(fb(vUv,vec2(4.0),11u),fb(vUv,vec2(6.0),53u),fb(vUv,vec2(26.0,2.0),67u),vn(vUv*128.0,vec2(128.0),5u)*0.6+vn(vUv*256.0,vec2(256.0),9u)*0.4);}`);paint([nzMat],()=>{fsDraw(nzMat,nzRT);fsDraw(nzMat,nz8);});
+const nrmMat=fsMat({uH:{value:null},uS:{value:1},uT:{value:1}},`uniform sampler2D uH;uniform float uS,uT;
+  void main(){float x=texture2D(uH,vUv+vec2(uT,0.0)).r-texture2D(uH,vUv-vec2(uT,0.0)).r,y=texture2D(uH,vUv+vec2(0.0,uT)).r-texture2D(uH,vUv-vec2(0.0,uT)).r;gl_FragColor=vec4(normalize(vec3(-x*uS,-y*uS,1.0))*0.5+0.5,1.0);}`);
+const hgtRT=new Map(); // height maps are only needed while painting: one per size, shared
+const bakeMat=new Map(); // same drawing with other numbers = same program: uC colour, uK two free values
+function bakeTex(N,glsl,relief,col=[1,1,1],kk=[0,0]){
+  const o={map:mkRT(N,{colorSpace:THREE.SRGBColorSpace}),normalMap:mkRT(N,{anisotropy:Math.min(4,maxAniso)}),roughnessMap:mkRT(N,{anisotropy:Math.min(2,maxAniso)})},r={};for(const k in o)r[k]=o[k].texture;
+  let m=bakeMat.get(glsl);if(!m)bakeMat.set(glsl,m=fsMat({uN:{value:nzRT.texture},uOut:{value:0},uC:{value:new V3()},uK:{value:new THREE.Vector2()}},`uniform sampler2D uN;uniform int uOut;uniform vec3 uC;uniform vec2 uK;
+   #define P6 6.2831853
+   ${glsl}
+   void main(){vec3 c;float h,r;tex(vUv,c,h,r);gl_FragColor=uOut==0?vec4(pow(clamp(c,0.0,1.0),vec3(2.2)),1.0):uOut==1?vec4(h,0.0,0.0,1.0):vec4(vec3(clamp(r,0.05,1.0)),1.0);}`));
+  paint([m,nrmMat],()=>{let H=hgtRT.get(N);if(!H)hgtRT.set(N,H=mkRT(N,{type:THREE.HalfFloatType,generateMipmaps:false,minFilter:THREE.LinearFilter,anisotropy:1}));
+    m.uniforms.uC.value.set(...col);m.uniforms.uK.value.set(...kk);m.uniforms.uOut.value=0;fsDraw(m,o.map);m.uniforms.uOut.value=2;fsDraw(m,o.roughnessMap);m.uniforms.uOut.value=1;fsDraw(m,H);
+    nrmMat.uniforms.uH.value=H.texture;nrmMat.uniforms.uS.value=relief*N/512;nrmMat.uniforms.uT.value=1/N;fsDraw(nrmMat,o.normalMap);});
+  return r;
+}
+T.asphalt=bakeTex(TEX_N,`void tex(vec2 u,out vec3 c,out float h,out float r){ // 4.5 m
+  vec4 a=texture2D(uN,u),b=texture2D(uN,u*3.0+0.2),g=texture2D(uN,u*4.0),g2=texture2D(uN,u.yx*7.0);
+  float st=smoothstep(0.55,0.75,g.a),st2=smoothstep(0.62,0.8,g2.a),w=a.r+(b.g-0.5)*0.12,ln=abs(w-0.5),zone=smoothstep(0.50,0.60,texture2D(uN,u+0.37).g);
+  float cr=(1.0-smoothstep(0.0,0.0035,ln))*zone;
+  h=st*0.35+st2*0.3+g.a*0.2-cr*1.1;
+  float v=0.285+(a.g-0.5)*0.07+(b.r-0.5)*0.05+(st-0.4)*0.05+st2*0.045-cr*0.13;
+  c=v*vec3(1.02,1.0,0.965);r=0.93-st2*0.12-(a.g-0.5)*0.2;}`,0.32);
+T.concrete=bakeTex(TEX_N,`void tex(vec2 u,out vec3 c,out float h,out float r){ // one formwork panel, 3 m
+  vec4 a=texture2D(uN,u),b=texture2D(uN,u*3.0+0.4),d=texture2D(uN,u*2.0+0.1);
+  vec2 e=min(u,1.0-u);float seam=1.0-smoothstep(0.0015,0.006,min(e.x,min(e.y,abs(u.y-0.5))));
+  vec2 q=abs(fract(u*vec2(2.0,2.0))-0.5)*vec2(0.5);float t=length(q-vec2(0.0));float hole=1.0-smoothstep(0.009,0.013,t),rim=smoothstep(0.03,0.014,t)*(1.0-hole);
+  float pore=smoothstep(0.74,0.86,b.a)*smoothstep(0.45,0.6,d.g),run=smoothstep(0.52,0.72,a.b)*smoothstep(0.2,1.0,u.y);
+  float ln=abs(a.r+(b.g-0.5)*0.10-0.47),cr=(1.0-smoothstep(0.0,0.003,ln))*smoothstep(0.56,0.64,a.g);
+  h=b.r*0.35+d.r*0.4-seam*0.5-hole*1.2-pore*0.35-cr*0.35+rim*0.05;
+  float v=0.56+(a.r-0.5)*0.16+(d.g-0.5)*0.10+(b.a-0.5)*0.035-run*0.10-seam*0.13-hole*0.3-pore*0.10-cr*0.16+rim*0.02;
+  c=v*mix(vec3(1.03,1.0,0.945),vec3(1.0,0.97,0.90),run);r=0.9+(a.g-0.5)*0.2-run*0.08;}`,2.2);
+const corrGL=`void tex(vec2 u,out vec3 c,out float h,out float r){
+  vec4 a=texture2D(uN,u),b=texture2D(uN,u*3.0+0.3);float t=fract(u.x*uK.x),rib=smoothstep(0.10,0.24,t)-smoothstep(0.60,0.74,t);
+  float chip=smoothstep(0.66,0.70,b.a*0.45+b.r*0.35+a.g*0.25),run=smoothstep(0.50,0.78,a.b);
+  h=rib*uK.y+b.r*0.10-chip*0.06;
+  float s=0.93+(a.r-0.5)*0.16-run*0.13+(b.a-0.5)*0.04+rib*0.05;
+  c=mix(uC*s,vec3(0.30,0.17,0.10)*(0.7+b.a*0.5),chip*0.85);r=mix(0.46+run*0.22+(a.g-0.5)*0.25,0.95,chip);}`;
+T.cont=[[.13,.27,.44],[.50,.15,.10],[.17,.32,.24],[.72,.50,.15]].map(c=>bakeTex(512,corrGL,2.4,c,[6,2.2]));
+T.hangar=bakeTex(512,corrGL,2.2,[.56,.58,.58],[10,1.3]);
+T.wood=bakeTex(512,`void tex(vec2 u,out vec3 c,out float h,out float r){
+  bool hz=u.y<0.09||u.y>0.91,fr=hz||u.x<0.09||u.x>0.91;vec2 g=hz?u.yx:u;float pl=hz?7.0+step(0.5,u.y):(fr?9.0+step(0.5,u.x):floor(u.x*5.0));
+  float t=fract(u.x*5.0),ed=fr?min(min(abs(u.x-0.09),abs(u.x-0.91)),min(abs(u.y-0.09),abs(u.y-0.91)))*5.0:min(min(t,1.0-t),min(min(u.x-0.09,0.91-u.x),min(u.y-0.09,0.91-u.y))*5.0);
+  float e=smoothstep(0.0,0.07,ed);vec4 a=texture2D(uN,vec2(g.x*2.0+pl*0.31,g.y*0.5+pl*0.17)),b=texture2D(uN,vec2(g.x*5.0+pl*0.13,g.y*0.7)),d=texture2D(uN,u+0.2);
+  float gr=a.b*0.65+b.b*0.35,tone=fract(sin(pl*12.9898)*43758.5);
+  vec2 q=fr?vec2(abs(fract(u.x*5.0)-0.5),min(abs(u.y-0.045),abs(u.y-0.955))*5.0):vec2(9.0);if(!hz)q=vec2(9.0);float nail=1.0-smoothstep(0.05,0.08,length(q));
+  h=(fr?0.9:0.4)*e+gr*0.35-nail*0.2;
+  float v=(0.60+(gr-0.5)*0.75)*(0.82+tone*0.28)*(0.45+0.55*e)*(0.88+(d.r-0.5)*0.55);
+  c=mix(v*vec3(0.80,0.63,0.43),vec3(0.16,0.14,0.13),nail);r=0.86+(gr-0.5)*0.2;}`,2.4);
+T.metal=bakeTex(256,`void tex(vec2 u,out vec3 c,out float h,out float r){vec4 a=texture2D(uN,u),b=texture2D(uN,u*3.0+0.1),d=texture2D(uN,u.yx*2.0+0.3);
+  float s=smoothstep(0.66,0.74,d.b)*smoothstep(0.5,0.6,b.g);h=a.r*0.35+b.a*0.06-s*0.12;float v=0.88+(a.r-0.5)*0.18+(b.a-0.5)*0.05+s*0.08;c=vec3(v);r=0.52+(a.g-0.5)*0.55-s*0.15;}`,1.0);
+T.grain=bakeTex(128,`void tex(vec2 u,out vec3 c,out float h,out float r){vec4 a=texture2D(uN,u*2.0),b=texture2D(uN,u);h=b.a*0.6+a.r*0.4;c=vec3(0.9);r=0.42+(b.a-0.5)*0.25+(a.r-0.5)*0.35;}`,1.1);
 for(const k of ['normalMap','roughnessMap'])T.grain[k].repeat.set(6,6);
-T.wet = (()=>{const N=256,c=cnv(N),x=c.getContext('2d'),im=x.createImageData(N,N);
-  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=(j*N+i)*4,v=fbm(i/N,j/N,5,4,4,777)*255;im.data[k]=im.data[k+1]=im.data[k+2]=v;im.data[k+3]=255;}
-  x.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;})();
+flushBakes();
+canvas.addEventListener('webglcontextrestored',()=>{for(const f of bakes)f();renderer.setRenderTarget(null);applyEnv(MAP.env);});
 function radialTex(stops,srgb=true){const c=cnv(128),x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);
   stops.forEach(([p,col])=>g.addColorStop(p,col));x.fillStyle=g;x.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t;}
 T.flash=radialTex([[0,'rgba(255,255,255,1)'],[.22,'rgba(255,225,150,.85)'],[.55,'rgba(255,140,40,.28)'],[1,'rgba(255,100,0,0)']]);

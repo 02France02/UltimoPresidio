@@ -1,8 +1,8 @@
 /* ================================================================== MAIN LOOP */
 const clock=new THREE.Clock();let time=0,fpsA=60;
 function frame(){
-  const dt=Math.min(clock.getDelta(),.05);fpsA=lerp(fpsA,1/Math.max(dt,.001),.05);
-  step(dt);if(VR.on){vrUiUpdate(dt);vrHud(dt);renderer.render(scene,camera);}else composer.render(); // no post-processing in VR
+  const raw=clock.getDelta(),dt=Math.min(raw,.05);fpsA=lerp(fpsA,1/Math.max(dt,.001),.05);
+  step(dt);if(VR.on){vrUiUpdate(dt);vrHud(dt);preFrame();renderer.render(scene,camera);}else{autoRes(raw);composer.render();} // no post-processing in VR
 }
 function step(dt){
   time+=dt;camera.getWorldPosition(eyeW);
@@ -33,16 +33,18 @@ function step(dt){
   if(st!=='paused'||MP.on){
     updateWeather(dt);
     smoke.update(dt);fire.update(dt);
-    const us=VR.on?700:renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360));smoke.mat.uniforms.uScale.value=fire.mat.uniforms.uScale.value=us;
+    updateFires(dt);for(const q of shocks)q.t+=dt;
+    for(const q of rings){if(q.t>.5)continue;q.t+=dt;const k=Math.min(1,q.t/.5);q.m.scale.setScalar(q.r*2*(.15+.85*(1-(1-k)*(1-k))));q.m.material.uniforms.uK.value=k;if(q.t>.5)q.m.visible=false;}
     for(const f of flashes){f.t+=dt;const k=1-f.t/f.dur;f.l.intensity=k>0?f.peak*k*k:0;}
     for(const tr of tracers){if(!tr.on)continue;tr.t+=dt;const h=Math.min(tr.dist,tr.t*260),tl=Math.max(0,h-9);
       if(tr.t>=tr.dur+.035){tr.on=false;tr.m.visible=false;continue;}
       tr.m.position.lerpVectors(tr.from,tr.to,(h+tl)/2/tr.dist);tr.m.scale.set(1,1,Math.max(.05,h-tl));tr.m.lookAt(tr.to);}
     for(const s of shells){if(s.t>3){s.m.visible=false;continue;}s.t+=dt;s.v.y-=12*dt;s.m.position.addScaledVector(s.v,dt);s.m.rotation.x+=s.w.x*dt;s.m.rotation.y+=s.w.y*dt;
       if(s.m.position.y<.012){s.m.position.y=.012;if(s.b<3){s.v.y*=-.35;s.v.x*=.5;s.v.z*=.5;s.w.multiplyScalar(.4);SND.shell(0);s.b++;}else{s.v.set(0,0,0);s.w.set(0,0,0);}}}
-    for(const p of debris){if(p.t>7)continue;p.t+=dt;p.v.y-=14*dt;const m=p.m,f=m.scale.y*.5;m.position.addScaledVector(p.v,dt);m.rotation.x+=p.w.x*dt;m.rotation.y+=p.w.y*dt;
+    for(const p of debris){if(p.t>7)continue;p.t+=dt;p.v.y-=14*dt;const m=p.m,f=m.scale.y*.2;
+      if(p.t<p.smk&&Math.random()<dt*30)smoke.add(m.position.x,m.position.y,m.position.z,0,.4,0,rand(.6,1.2),.12,.5,.16,.15,.14,.4,0,1,1);m.position.addScaledVector(p.v,dt);m.rotation.x+=p.w.x*dt;m.rotation.y+=p.w.y*dt;
       if(m.position.y<f){m.position.y=f;if(p.v.y<-1.5){p.v.y*=-.3;p.v.x*=.6;p.v.z*=.6;p.w.multiplyScalar(.5);}else{p.v.set(0,0,0);p.w.set(0,0,0);}}
-      if(p.t>6)m.scale.multiplyScalar(1-dt*3);if(p.t>7)m.visible=false;}
+      if(p.t>6)m.scale.multiplyScalar(1-dt*4);if(p.t>7)m.visible=false;}
     M.eyeSeek.emissiveIntensity=6+8*Math.abs(Math.sin(time*9));
     cloudMat.uniforms.uTime.value=time;
     game.dmgFx=damp(game.dmgFx,0,2.2,dt);

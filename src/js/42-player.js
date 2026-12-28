@@ -96,7 +96,7 @@ function updatePlayer(dt){
   const eye=lerp(1.66,1.05,P.crouchT)-P.dip+Math.abs(Math.sin(P.bobT))*.035*Math.min(1,hs/4.5)*(P.onGround?1:0);
   camera.position.set(P.pos.x,P.pos.y+eye,P.pos.z);
   const sh=P.shake;
-  camera.rotation.set(P.pitch+P.recP+(Math.random()-.5)*sh*.05,P.yaw+P.recY+(Math.random()-.5)*sh*.05,(Math.random()-.5)*sh*.04);
+  camera.rotation.set(P.pitch+P.recP+shk(0)*sh*.05,P.yaw+P.recY+shk(1)*sh*.05,shk(2)*sh*.05);
   chest.set(P.pos.x,P.pos.y+eye-.35,P.pos.z);
   const tf=W[curW].adsFov,fov=lerp(SET.fov,tf,adsT)+sprintT*5+P.adrK*4+(P.slideT>0?5:0);if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix();}
   camera.updateMatrixWorld(true);
