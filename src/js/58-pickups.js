@@ -7,8 +7,8 @@ const DROPW=['wshotgun','wshield','wgren','wsmg','wcarbine','wmagnum','wlmg','ws
 const wBeam=M.beam.clone();wBeam.opacity=.05; // thin enough to see the weapon inside
 function spawnPickup(kind,x,z,keep,exact){
   if(!exact){x=clamp(x,-MAP.lim,MAP.lim);z=clamp(z,-MAP.lim,MAP.lim);
-    for(let i=0;i<14&&groundAt(x,z)>1.25;i++){const dx=player.pos.x-x,dz=player.pos.z-z,l=Math.hypot(dx,dz)||1;x+=dx/l*1.2;z+=dz/l*1.2;}
-    if(groundAt(x,z)>1.25)return;}
+    for(let i=0;i<14&&floorAt(x,z)>1.25;i++){const dx=player.pos.x-x,dz=player.pos.z-z,l=Math.hypot(dx,dz)||1;x+=dx/l*1.2;z+=dz/l*1.2;}
+    if(floorAt(x,z)>1.25)return;}
   const g=new THREE.Group(),fl=new THREE.Group();g.add(fl);let fh=0;
   const mk=(geo,mat,px,py,pz,parent=fl)=>{const m=new THREE.Mesh(geo,mat);m.position.set(px,py,pz);m.castShadow=true;parent.add(m);return m;};
   if(kind==='med'||kind==='ammo'){const med=kind==='med';
@@ -38,7 +38,7 @@ function spawnPickup(kind,x,z,keep,exact){
     mk(B(.3,.3,.02),M.steel,0,.05,.125);
     const bm=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,7,16,1,true),M.beam);bm.position.y=3.5;g.add(bm);
   }
-  g.position.set(x,exact?0:groundAt(x,z),z);g.rotation.y=Math.random()*3;scene.add(g);
+  g.position.set(x,exact?0:floorAt(x,z),z);g.rotation.y=Math.random()*3;scene.add(g);
   const rec={id:++pkId,kind,g,fl,fh,t:0,keep:!!keep,life:keep?(kind==='armor'?1e9:75):45};pickups.push(rec);return rec;
 }
 function pickupCan(k){return k[0]==='w'?(inv.includes(WK[k])?W[WK[k]].reserve<W[WK[k]].resMax:freeSlot()>=0):k==='med'?player.hp<player.maxHp:k==='shield'?player.shield<shieldMax():k==='adren'?true:k==='armor'?player.armor<3:ownedW().some(w=>w.reserve<w.resMax);}
