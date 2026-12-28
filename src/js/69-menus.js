@@ -47,7 +47,7 @@ const SCREENS={
     const S=game.sel,ml=soloModes();if(!ml.includes(S.mode))S.mode='coop';if(!MAPS[S.map])S.map='deposito';menuMap(S.map);const M_=MODES[S.mode],mp=MAPS[S.map];
     return '<div class="col scroll"><div class="ml md">'+ml.map(k=>btn('mode:'+k,'<span><b>'+esc(MODES[k].name)+'</b><small>'+esc(MODES[k].desc)+'</small></span>',k===S.mode?'on':'')).join('')+'</div>'
       +'<div class="maps">'+Object.values(MAPS).map(m=>'<button data-a="map:'+m.id+'" class="mapc'+(m.id===S.map?' on':'')+'" style="'+thumb(m)+'"><b>'+esc(m.name)+'</b></button>').join('')+'</div></div>'
-      +'<div class="col pn det"><div class="scroll"><small class="kick">'+esc(M_.name)+'</small><h3>'+esc(mp.name)+'</h3><div class="brf"><p>'+esc(mp.desc)+'</p><canvas class="plan" width="220" height="220" data-pts="'+S.mode+'"></canvas></div>'
+      +'<div class="col pn det"><div class="scroll"><small class="kick">'+esc(M_.name)+'</small><h3>'+esc(mp.name)+'</h3><div class="brf"><p>'+esc(mp.desc)+'<small class="mdd">'+esc(M_.desc)+'</small></p><canvas class="plan" width="220" height="220" data-pts="'+S.mode+'"></canvas></div>'
       +seg('diff','Difficoltà')+(M_.noTime?'':seg('dur','Durata',durS))+(M_.noFoes?'':seg('foes','Nemici',o=>({both:'Tutti',drones:'Droni',soldiers:'Soldati'})[o.value]))+'</div>'
       +'<div class="act"><span class="rew">'+esc(CLASSES[PROF.cls].name)+', livello '+clsLevel(PROF.cls).l+'</span>'+btn('go','Inizia','btn')+'</div></div>';
   },
