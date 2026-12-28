@@ -4,7 +4,7 @@ const bx=(w,h,d)=>{const k=w+','+h+','+d;return gc[k]||(gc[k]=B(w,h,d));};
 // Ground units. Every kind: label, score, hp, speed, range [min,max] it likes to keep, dmg, bspd (bolt speed), burst [min,max], burstDt, cd [min,max], acc (spread), sight,
 // mag/rl (rounds before a reload, seconds), cov (uses covers), rush (runs at the target when closer than this), nade (throws grenades),
 // build(team) -> {g,...} (g = root group, feet at y 0, facing +z), hit [[height,radius,multiplier],...], r/h body radius and height,
-// optional: gun(n,dt,dist) own way of shooting, upd(n,dt) own behaviour, anim(n,dt) also called on the guests' copies (reads n.fl), die(n,dt) own death, armor(n,dmg,dir,head,by) -> damage that gets through, metal (sparks, no blood).
+// optional: still (scenery: no name tag), gun(n,dt,dist) own way of shooting, upd(n,dt) own behaviour, anim(n,dt) also called on the guests' copies (reads n.fl), die(n,dt) own death, armor(n,dmg,dir,head,by) -> damage that gets through, metal (sparks, no blood).
 const ET={
   fante:{label:'Fante',score:120,hp:100,speed:3.4,range:[11,24],dmg:6,bspd:BSPD,burst:[3,5],burstDt:.1,cd:[1.1,2.3],acc:1,sight:62,mag:24,rl:2.3,cov:true,nade:true,build:team=>mkSoldier('fante',team),anim:infAnim,hit:SOLD_HIT,r:.42,h:1.8},
 };
@@ -22,7 +22,7 @@ function spawnSoldier(kind='fante',o={}){ // o: {team:'e'|'a', x, z, y (standing
   const n=mkUnit(kind,team),K=n.K;
   Object.assign(n,{id:++npcId,hp:K.hp*(1+game.wave*.04)*(team==='e'?dm().hp:1.6)*(o.hpK||1),fireT:rand(1,2.2),burst:0,burstT:0,los:false,losT:rand(.3),dir:Math.random()<.5?-1:1,dirT:rand(2,5),range:rand(K.range[0],K.range[1]),eye:new V3(),lk:new V3(),hold:!!o.hold,goal:o.goal||null,owner:o.owner||0,name:o.name||'',
     mode:'free',cov:null,covT:0,up:false,upT:0,want:K.range[1],flank:Math.random()<.4?(Math.random()<.5?-1:1)*rand(.8,1.4):0,thk:rand(.4),openT:0,tg:null,tgT:0,seeT:9,mag:K.mag||30,rlT:0,thrT:0,sup:0,path:null,pi:0,px:x,pz:z,pT:.8,stuck:0,cr:0,pit:0,r:K.r});
-  n.maxHp=n.hp;n.obj.position.set(x,o.y||0,z);if(team==='a'||o.name){const nm=o.name||CODEN[n.id%CODEN.length];if(!K.noTag)nameTag(n,nm);if(o.name)mpEv(['nm',n.id,nm]);}
+  n.maxHp=n.hp;n.obj.position.set(x,o.y||0,z);if((team==='a'&&!K.still)||o.name){const nm=o.name||CODEN[n.id%CODEN.length];if(!K.noTag)nameTag(n,nm);if(o.name)mpEv(['nm',n.id,nm]);}
   npcs.push(n);if(K.init)K.init(n,o);return n;
 }
 NETA.nm=(id,name)=>{const n=npcs.find(q=>q.id===id);if(n&&typeof name==='string')nameTag(n,name.slice(0,16));};
@@ -93,7 +93,7 @@ let nadeT=0;
 function think(n,seen,dist){
   const K=n.K,p=n.obj.position;if(n.hold||n.blindT>0){n.mode='hold';return;}if(n.mode==='hold')n.mode='free';
   // where it belongs: the goal of the mode, or the player for the allies
-  let ax=0,az=0,ar=0;if(n.goal){ax=n.goal[0];az=n.goal[1];ar=4.3;}else if(n.team==='a'){const l=leaderOf(n);if(l){ax=l.x;az=l.z;ar=9;}}
+  let ax=0,az=0,ar=0;if(n.goal){ax=n.goal[0];az=n.goal[1];ar=Math.max(1.6,(n.gr||4.5)-.3);}else if(n.team==='a'){const l=leaderOf(n);if(l){ax=l.x;az=l.z;ar=9;}}
   if(ar){const out=Math.hypot(p.x-ax,p.z-az)>ar+1;
     if(n.mode==='go'&&n.dest&&Math.hypot(n.dest[0]-ax,n.dest[1]-az)<ar+1.5)return;
     if(out){const c=seen&&K.cov?pickCover(n,Math.min(dist,18),ax,az,ar):null;if(c)goTo(n,c.x,c.z,c);else{const s=openSpot(ax,az,ar*.7);goTo(n,s[0],s[1]);}return;}
@@ -152,7 +152,7 @@ function soldierAI(n,dt){
     const back=dist<K.range[0]*.7,ahead=!n.los||dist>(K.cov?n.want:n.range)+3;
     if(ahead&&!(n.goal||n.team==='a')){const v=navDir(p.x,p.z,TGT.pos.x,TGT.pos.z,.42);if(v){wx=v.x*sp;wz=v.z*sp;}}
     else if(back){wx=-dx/dist*sp*.75;wz=-dz/dist*sp*.75;}else{wx=-dz/dist*n.dir*sp*.5;wz=dx/dist*n.dir*sp*.5;}
-    if(n.goal){const gx=n.goal[0]-p.x,gz=n.goal[1]-p.z,g=Math.hypot(gx,gz);if(g>3){wx=gx/g*sp*.6;wz=gz/g*sp*.6;}}}
+    if(n.goal){const gx=n.goal[0]-p.x,gz=n.goal[1]-p.z,g=Math.hypot(gx,gz);if(g>Math.max(1.4,(n.gr||4)*.7)){wx=gx/g*sp*.6;wz=gz/g*sp*.6;}}}
   else if(n.mode==='cov'&&n.cov){const c=n.cov,tx=(n.up?c.px:c.x)-p.x,tz=(n.up?c.pz:c.z)-p.z,d=Math.hypot(tx,tz);if(d>.08){const v=Math.min(2.6,d*6);wx=tx/d*v;wz=tz/d*v;}}
   if(blind){wx*=.2;wz*=.2;}
   // giving way to the player: no soldier inside your camera
@@ -216,5 +216,6 @@ function updateSoldier(n,dt){
   if(n.dying>0){(n.K.die||soldierDeath)(n,dt);return;}
   // n.blindT (seconds of blindness) is counted down by 57-grenades.js
   if(n.fall){const p=n.obj.position;p.y-=7*dt;n.K.anim(n,dt);if(p.y>0)return;p.y=0;n.fall=false;} // roping down from the gunship
+  if(n.sl){walkStep(n,dt,n.vel.x,n.vel.z);n.fl=0;if(n.K.anim)n.K.anim(n,dt);return;} // sentry not alerted yet: the mission moves it
   if(n.K.upd)n.K.upd(n,dt);else soldierAI(n,dt);
 }

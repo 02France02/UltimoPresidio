@@ -95,7 +95,7 @@ function fillTurret(P){return a=>{const D=0x202328,G=0x3a3f46;
   a('gun',cb(.24,.2,.42,.05,.85,.85),P.vest,SF.plate,0,.02,.02);a('gun',cb(.13,.05,.02,.01),P.glow,SF.glow,0,.06,.235);a('gun',cb(.1,.18,.2,.02),D,SF.armor,-.17,-.02,.0);a('gun',cb(.03,.1,.3,.008),P.acc,SF.plate,.115,.02,.02);
   a('bar',cylZ(.05,.05,.12,10),D,SF.armor);for(const s of[-1,1])a('bar',cylZ(.018,.018,.42,8),0x111214,SF.gun,s*.03,-.0,.22);a('bar',cylZ(.045,.045,.05,10),D,SF.gun,0,0,.42);
 };}
-ET.torretta={label:'Torretta',score:160,hp:230,speed:0,range:[0,1],dmg:5,bspd:75,sight:42,metal:true,noDrop:true,noTag:true,r:.42,h:1.15,hit:[[.98,.27,1],[.55,.26,.7]],
+ET.torretta={label:'Torretta',score:160,hp:230,speed:0,range:[0,1],dmg:5,bspd:75,sight:42,metal:true,noDrop:true,noTag:true,still:true,r:.42,h:1.15,hit:[[.98,.27,1],[.55,.26,.7]],
   build:team=>Object.assign(mkRig(rigGeo('turret'+team+(MAP?MAP.id:''),TBON,fillTurret(palOf(team)),1.1,.6)),{hk:0,fk:0}),
   init(n){n.hold=true;if(n.team==='a')n.maxHp=n.hp=n.K.hp;},
   armor(n,dmg,dir,head,by){return dir&&facing(n,dir)<-.4?dmg*2.2:dmg;},
