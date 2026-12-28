@@ -44,8 +44,8 @@ const PROF=(()=>{
   let o=null,raw=null;try{raw=localStorage.getItem('up_prof');o=JSON.parse(raw);}catch(e){try{localStorage.setItem('up_prof_bad',raw);}catch(_){}} // unreadable: keep a copy, start again
   if(!o||typeof o!=='object'||Array.isArray(o))o={}; // when the format changes: convert here from o.v to PROF_V
   const ob=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},n=(v,a,b,d)=>Number.isFinite(v)?clamp(Math.floor(v),a,b):d,pick=(v,keys,f)=>{const r={};for(const k in ob(v))if(keys(k)){const q=f(v[k]);if(q)r[k]=q;}return r;};
-  const isW=k=>IDX[k]!==undefined,isC=k=>Object.hasOwn(CLASSES,k),word=v=>typeof v==='string'&&/^[a-z0-9_]{1,20}$/i.test(v)?v:'';
-  return {v:PROF_V,xp:n(o.xp,0,1e6,0),lvl:n(o.lvl,1,LVL_MAX,1),cr:n(o.cr,0,1e7,300),own:Array.isArray(o.own)?[...new Set(o.own.filter(isW))]:[],
+  const isW=k=>Object.hasOwn(IDX,k),isC=k=>Object.hasOwn(CLASSES,k),word=v=>typeof v==='string'&&/^[a-z0-9_]{1,20}$/i.test(v)?v:'';
+  return {v:PROF_V,xp:n(o.xp,0,1e6,0),lvl:n(o.lvl,1,LVL_MAX,1),cr:n(o.cr,0,1e7,300),own:[...new Set(['rifle','pistol','knife','gren'].concat(Array.isArray(o.own)?o.own.filter(isW):[]))],
     upg:pick(o.upg,isW,u=>pick(u,k=>UPG.some(q=>q[0]===k),v=>n(v,0,UPG_MAX,0))),att:pick(o.att,isW,a=>pick(a,word,word)),attOwn:Array.isArray(o.attOwn)?o.attOwn.filter(v=>typeof v==='string'&&v.length<48).slice(0,400):[],
     cls:isC(o.cls)?o.cls:'assalto',clsXp:pick(o.clsXp,isC,v=>n(v,0,1e6,0)),kits:pick(o.kits,isC,k=>Array.isArray(k)&&k.length===4?k.map(v=>isW(v)?v:null):0),
     done:pick(o.done,word,v=>n(v,0,3,0)),stats:pick(o.stats,word,v=>n(v,0,1e9,0)),wk:pick(o.wk,isW,v=>n(v,0,1e9,0)),med:pick(o.med,k=>Object.hasOwn(MEDALS,k),v=>n(v,0,1e9,0))};
@@ -56,7 +56,7 @@ addEventListener('pagehide',()=>{if(savT!==time)profSave();});
 const stat=(k,n=1)=>{PROF.stats[k]=(PROF.stats[k]||0)+n;};
 const clsOpen=c=>PROF.lvl>=CLASSES[c].lv;
 function clsLevel(c){let x=PROF.clsXp[c]||0,l=1;while(l<CLVL_MAX&&x>=clsNeed(l)){x-=clsNeed(l);l++;}return {l,k:l<CLVL_MAX?x/clsNeed(l):1};}
-function grant(){for(const c in CLASSES)if(clsOpen(c))for(const id of CLASSES[c].kit)if(IDX[id]!==undefined&&!PROF.own.includes(id))PROF.own.push(id);} // an open class brings its own weapons
+function grant(){for(const c in CLASSES)if(clsOpen(c))for(const id of CLASSES[c].kit.slice(0,3))if(IDX[id]!==undefined&&!PROF.own.includes(id))PROF.own.push(id);} // an open class brings its own weapons; the gear of slot 4 is bought (everybody has the frag grenades)
 grant();if(!clsOpen(PROF.cls))PROF.cls='assalto';
 const unlocksAt=l=>[...Object.values(CLASSES).filter(c=>c.lv===l).map(c=>'Classe '+c.name),...W.filter(w=>wLvl(w)===l&&!PROF.own.includes(w.id)).map(w=>w.name+' in armeria')];
 
@@ -140,7 +140,7 @@ function useSkill(){
 function skillSend(k){const p=player.pos;if(isGuest())mpToHost(['sk',k]);else skillWorld(k,me(),p.x,p.z,p.y,player.yaw);}
 NETH.sk=(from,k)=>{const r=MP.remotes.get(from);if(!r||!r.alive||!['cassa','scan','torretta','ombra','luce'].includes(k))return;
   if(k!=='luce'){if(time-(r.skT??-99)<20)return;r.skT=time;}skillWorld(k,from,r.pos.x,r.pos.z,r.pos.y,r.yaw);};
-NETA.sk=(k,by,x,z)=>{if(typeof k==='string'&&Number.isFinite(x)&&Number.isFinite(z))skillShow(k,by,x,z);};
+NETA.ska=(k,by,x,z)=>{if(typeof k==='string'&&Number.isFinite(x)&&Number.isFinite(z))skillShow(k,by,x,z);};
 let skAmmo=0,skClock=0;const crates=[],turrets=[],scanned=new Map();let scanT=0,scanC=0;
 function skillWorld(k,by,x,z,y,yaw){ // host / single player
   if(k==='torretta'||k==='cassa'){ // a free spot in front of the player
@@ -149,7 +149,7 @@ function skillWorld(k,by,x,z,y,yaw){ // host / single player
     const old=turrets.findIndex(t=>t.by===by);if(old>=0)turretOff(old);
     const n=spawnSoldier(ET.torretta?'torretta':'fante',{team:'a',x,z,hold:true,name:'Torretta'});n.owner=by;n.yaw=yaw+Math.PI;n.fireT=.6;turrets.push({n,by,end:skClock+35});
   }
-  mpEv(['sk',k,by,r2(x),r2(z)]);skillShow(k,by,x,z);
+  mpEv(['ska',k,by,r2(x),r2(z)]);skillShow(k,by,x,z);
 }
 function turretOff(i){const {n}=turrets[i];turrets.splice(i,1);if(npcs.includes(n)&&n.alive){sparks(n.obj.position,14,3);removeSoldier(n);}} // removed, not killed: no points for the enemy
 function skillShow(k,by,x,z){
