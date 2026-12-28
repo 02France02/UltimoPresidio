@@ -33,6 +33,7 @@ MAPS.artico={id:'artico',name:'Base Artica',desc:'Avamposto di ricerca tra i ghi
     {const n=18;let p=[hw/2,wh];for(let i=1;i<=n;i++){const a=i/n*Math.PI,q=[Math.cos(a)*hw/2,wh+Math.sin(a)*ah],l=Math.hypot(q[0]-p[0],q[1]-p[1]),mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2,r=Math.atan2(q[1]-p[1],q[0]-p[0]);
         add(boxGeo(l+.05,.14,hl+1,2),skin,hx+mx,my+.07,hz,{rz:r,solid:true});add(boxGeo(l+.12,.08,hl+1.1,2),skin,hx+mx*1.012,my+.2,hz,{rz:r,out:true});col(hx+mx,Math.min(p[1],q[1]),hz,Math.abs(q[0]-p[0])+.05,Math.abs(q[1]-p[1])+.2,hl+1);
         for(let k=0;k<=6;k++)box(k%6?fr:orange,hx+mx*(k%6?.985:1.012),my-(k%6?.22:.02),hz-hl/2+k*hl/6+(k===0?-.35:k===6?.35:0),l+.1,.24,k%6?.16:.34,{rz:r,cast:k%6===0});p=q;}
+      for(const s of[-1,1])box(orange,hx+s*hw/2,wh-.12,hz,.34,.34,hl+1,{out:true});
       for(let k=1;k<6;k++)for(const s of[-1,1])box(fr,hx+s*(hw/2-.2),0,hz-hl/2+k*hl/6,.18,wh,.2);
       // gables: sheet strips up to the vault, around the doors
       const gable=(z,dw,dh)=>{for(let x=-hw/2+.5;x<hw/2;x++){const y1=arch(Math.abs(x)-.45),d=Math.abs(x)<dw/2,y0=d?dh:0;if(y1-y0>.1){box(skin,hx+x,y0,z,1,y1-y0,.16,{ts:2,solid:true});}}
@@ -112,8 +113,8 @@ MAPS.artico={id:'artico',name:'Base Artica',desc:'Avamposto di ricerca tra i ghi
     bank(20,-27,7,'x');bank(29.5,-26,7,'x');bank(38,-27,6,'x');bank(24,-34,7,'x');bank(33,-33.4,7,'x');bank(-22,-34,7,'x');bank(-33,-33,8,'x');bank(-40,-44,7,'x');bank(-13,45,7,'z');bank(13,44,7,'z');bank(-38,26,8,'x');bank(-25,24.5,6,'x');bank(40,-3,5,'z',1.1);bank(-48,20,6,'z');bank(-24,-44,7,'x');bank(8,-45,6,'x');
     K.bags(bag,24.5,-22.6,3,'x');K.bags(bag,-14,-14,3.6,'z');K.bags(bag,38,2.5,3,'x');
     // ---- fuel farm
-    for(const [x,z] of[[30,-41],[42,-46]]){K.drum(white,x,z,'x',1.5,7,2.1);box(orange,x,2.05,z,1.2,.1,3.06,{});sign('CARBURANTE',x,2.2,z+1.56,0,3,.6,{bg:'#c4511a',fg:'#fff'});}
-    pipe(steel,[33.5,.5,-41],[33.5,.5,-46],.12);pipe(steel,[33.5,.5,-46],[37.8,.5,-46],.12);K.valve(orange,33.5,.95,-43.5);
+    for(const [x,z] of[[30,-41],[42,-46]]){K.drum(white,x,z,'x',1.5,7,2.1);{const q=K.cylGeo(1.525,.8,{seg:20,open:true});q.rotateZ(Math.PI/2);add(q,orange,x+2.6,2.1,z,{cast:false});}sign('CARBURANTE',x,2.2,z+1.56,0,3,.6,{bg:'#c4511a',fg:'#fff'});}
+    pipe(steel,[33.5,.5,-41],[33.5,.5,-46],.12);pipe(steel,[33.5,.5,-46],[38.9,.5,-46],.12);K.valve(orange,33.5,.95,-43.5);
     box(mt.paint(0x5d6b45),-49,0,-28,3.4,1.9,1.9,{c:.08,solid:true});col(-49,0,-28,3.4,1.9,1.9);box(fr,-49.5,1.9,-28,1.2,.3,1);cyl(fr,-48,1.9,-28,.09,1.1);sign('GRUPPO 1',-49,1.2,-27.03,0,1.6,.4,{stripe:true});
     K.drum(orange,-50.5,-15,'z',1.05,4,1.5);K.jeep(-12.5,-44,.25,{col:0xdfe3e6});K.truck(-9,15.6-1,Math.PI/2+.12,{col:0xc4511a,load:'tarp',lcol:0x6b7a80,len:5.6});
     K.sacks(canvas,17.5,14,0,4);K.sacks(canvas,40.5,16,0,4);K.sacks(canvas,-47,1.5,0,4);K.tyres(-20,21,3);K.pallet(-21.4,22.4,.3);
