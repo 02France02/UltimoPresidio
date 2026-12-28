@@ -120,7 +120,7 @@ function vipFigure(){
 function vipPose(s,kneel,w,dt,amp=0){s.cr=damp(s.cr,kneel?1:0,dt?7:1e3,dt||1);s.br+=dt;const c=s.cr,sw=Math.sin(w)*amp;
   s.hip.position.y=lerp(.9,.5,c)-Math.abs(sw)*.03;s.legs.forEach((l,i)=>{const q=i?-sw:sw;l.rotation.x=lerp(q,i?-1.45:-.15,c);l.k.rotation.x=lerp(Math.max(0,(i?1:-1)*Math.cos(w)*amp)*1.2,i?1.5:1.75,c);});
   s.t.rotation.x=lerp(.06+amp*.12,.34,c)+Math.sin(s.br*1.8)*.015;s.arms.forEach((a,i)=>{a.rotation.x=lerp((i?1:-1)*Math.sin(w)*amp*.9,-1.9,c);a.rotation.z=lerp((i?1:-1)*.06,(i?-1:1)*.35,c);});}
-ET.vip={label:'Dott.ssa Sarti',score:0,hp:260,speed:4,range:[0,1],dmg:0,bspd:1,burst:[0,0],burstDt:1,cd:[9,9],acc:1,sight:0,still:true,r:.4,h:1.7,hit:[[1.5,.16,1],[1,.3,1],[.4,.25,1]],
+ET.vip={label:'Dott.ssa Sarti',score:0,hp:480,speed:4,range:[0,1],dmg:0,bspd:1,burst:[0,0],burstDt:1,cd:[9,9],acc:1,sight:0,still:true,r:.4,h:1.7,hit:[[1.5,.16,1],[1,.3,1],[.4,.25,1]],
   build:()=>vipFigure(),
   anim(n,dt){const v=Math.hypot(n.vel.x,n.vel.z);n.walk+=v*dt*3.1;vipPose(n.s,v<.3&&n.fl===1,n.walk,dt,Math.min(.65,v*.2));},
   upd(n,dt){const p=n.obj.position,g=n.goal;let v=0;
