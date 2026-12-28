@@ -361,3 +361,4 @@ function vrUiUpdate(dt){
 $('vrbtn').onclick=$('vrbtn2').onclick=enterVR;
 if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok){show('vrbtn',true);show('vrbtn2',true);}}).catch(()=>{});
 
+window.__hud={composer,aimT,killFeed,banner,feed,updateMarkers,WICON,GICON,SET,uiCv,vrCv,vmCv,vrMsg,portrait,vrAttach,radioS,medalS}; // test hooks, like __game in 95-boot.js
