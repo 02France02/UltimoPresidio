@@ -119,3 +119,11 @@ function waveQueue(n,foes,k){ // -> list of kinds, the last one enters first. Bo
   if(boss)q.push(boss);return q;
 }
 const bossBar=()=>{const u=npcs.find(n=>n.alive&&n.K.boss&&n.team!=='a')||drones.find(d=>d.alive&&d.D.boss);return u?[(u.K||u.D).label,Math.max(0,Math.round(u.hp/u.maxHp*100)/100)]:null;}; // for game.ob.boss
+// the shapes are built once per map and kept: one every few frames at the start of the match, so that no spawn makes the game stutter
+const warmL=[];let warmT=0,warmId='';
+function warmUnits(dt){
+  if(warmId!==MAP.id){warmId=MAP.id;warmL.length=0;for(const k in KGUN)for(const v of[1,2])warmL.push(['sold:'+k+'e'+MAP.id+v,k==='corazzato'?JBON:SBON,()=>fillSoldier(k,palOf('e'),v,false),1.7,.95]);
+    for(const v of[1,2])warmL.push(['sold:fantea'+MAP.id+v,SBON,()=>fillSoldier('fante',palOf('a'),v,true),1.7,.95]);warmL.push(['hounde'+MAP.id,HBON,()=>fillHound(palOf('e')),1.1,.5]);}
+  if(!warmL.length||(warmT-=dt)>0)return;warmT=.12;const [k,b,f,r,m]=warmL.shift();if(!RIGS[k])rigGeo(k,b,f(),r,m);
+}
+{const s=mkRig(rigGeo('warm',TBON,fillTurret(PAL_E.deposito),1,0));s.g.position.y=-80;s.mesh.frustumCulled=false;let k=0;s.mesh.onAfterRender=()=>{if(++k>3)setTimeout(()=>{scene.remove(s.g);freeRig(s);});};scene.add(s.g);} // compiles the shader while the page is loading

@@ -214,7 +214,7 @@ function throwAt(n,at){ // hand grenade: lands, waits a moment, explodes
 }
 function updateSoldier(n,dt){
   if(n.dying>0){(n.K.die||soldierDeath)(n,dt);return;}
-  if(n.blindT>0)n.blindT-=dt;
+  // n.blindT (seconds of blindness) is counted down by 57-grenades.js
   if(n.fall){const p=n.obj.position;p.y-=7*dt;n.K.anim(n,dt);if(p.y>0)return;p.y=0;n.fall=false;} // roping down from the gunship
   if(n.K.upd)n.K.upd(n,dt);else soldierAI(n,dt);
 }

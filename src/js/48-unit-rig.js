@@ -14,9 +14,11 @@ UM.onBeforeCompile=sh=>{
     .replace('#include <metalnessmap_fragment>','float metalnessFactor=vS.y;')
     .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vColor.rgb*vS.z*5.5;');
 };
+UM.clone=function(){const m=new THREE.MeshStandardMaterial().copy(this);m.onBeforeCompile=this.onBeforeCompile;return m;}; // copy() drops the shader patch (tinted avatars)
 const SF={cloth:[.95,0,0,0],camo:[.93,0,0,1],plate:[.62,.12,0,.2],hard:[.55,.25,0,0],gun:[.42,.65,0,0],steel:[.34,.9,0,0],armor:[.5,.55,0,0],skin:[.7,0,0,0],rubber:[.88,0,0,0],glass:[.12,.5,0,0],glow:[.5,0,1,0],hot:[.5,0,2.4,0],soft:[.5,0,.28,0]};
 // solid with rounded cross section along y. ring: [y, half width, half depth, z offset, x offset]; e: 2 = ellipse, 4+ = squarish
 function loft(rings,n=10,e=2.4){
+  if(TOUCH)n=Math.max(6,Math.round(n*.7));
   const pos=[],idx=[],q=2/e;
   const pt3=(r,i)=>{const a=i/n*6.28319+.31416,c=Math.cos(a),s=Math.sin(a);pos.push((r[4]||0)+r[1]*Math.sign(c)*Math.abs(c)**q,r[0],(r[3]||0)+r[2]*Math.sign(s)*Math.abs(s)**q);};
   for(const r of rings)for(let i=0;i<n;i++)pt3(r,i);
@@ -27,6 +29,7 @@ function loft(rings,n=10,e=2.4){
 }
 // box with bevelled edges and flat faces: catches the light like machined plate. tx/tz: size of the top compared with the bottom; sz: top shifted along z
 function cb(w,h,d,b=Math.min(w,h,d)*.2,tx=1,tz=1,sz=0){
+  if(Math.max(w,h,d)<(TOUCH?.24:.12)){const g=new THREE.BoxGeometry(w,h,d),P=g.attributes.position;if(tx!==1||tz!==1||sz){for(let i=0;i<P.count;i++)if(P.getY(i)>0){P.setX(i,P.getX(i)*tx);P.setZ(i,P.getZ(i)*tz+sz);}g.computeVertexNormals();}return g;} // small parts: the bevel would not be seen
   const X=w/2,Y=h/2,Z=d/2,ring=(y,k)=>{const f=(y+Y)/h,x=(X-k)*lerp(1,tx,f),z=(Z-k)*lerp(1,tz,f),o=sz*f,c=Math.min(b,x*.9,z*.9);return [[x,y,-z+c+o],[x,y,z-c+o],[x-c,y,z+o],[-x+c,y,z+o],[-x,y,z-c+o],[-x,y,-z+c+o],[-x+c,y,-z+o],[x-c,y,-z+o]];};
   const R=[ring(-Y,b),ring(-Y+b,0),ring(Y-b,0),ring(Y,b)],pos=[],t=(...p)=>{for(const v of p)pos.push(...v);};
   for(let k=0;k<3;k++)for(let i=0;i<8;i++){const j=(i+1)%8;t(R[k][i],R[k+1][i],R[k][j],R[k][j],R[k+1][i],R[k+1][j]);}

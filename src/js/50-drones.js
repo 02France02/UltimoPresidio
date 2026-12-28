@@ -85,7 +85,6 @@ function updateDrone(d,dt){
     if(p.y<.4||d.dying>3.5||insideCollider(p)){removeDrone(d);explode(p.clone(),d.type==='heavy'?5.5:3.2,d.type==='heavy'?24:10,d);}
     return;
   }
-  if(d.blindT>0)d.blindT-=dt;
   if(D.upd){D.upd(d,dt);if(D.anim)D.anim(d,dt);return;} // special drones bring their own behaviour
   pickTarget(p.x,p.z);
   const toP=_t1.copy(TGT.chest).sub(p),distP=toP.length();

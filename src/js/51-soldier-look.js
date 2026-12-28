@@ -109,7 +109,7 @@ function fillSoldier(kind,P,v,ally){return a=>{
   GUNS[KGUN[kind]||'rifle'].f(a,P);
 };}
 function mkSoldier(kind,team){ // -> pose state `s`: {g, b (bones), cr, aim, rl, ...}
-  const v=(Math.random()*4)|0,key='sold:'+kind+team+(MAP?MAP.id:'')+v;
+  const v=Math.random()<.5?1:2,key='sold:'+kind+team+(MAP?MAP.id:'')+v;
   const s=mkRig(rigGeo(key,kind==='corazzato'?JBON:SBON,fillSoldier(kind,palOf(team),v,team==='a'),1.7,.95));
   return Object.assign(s,{gun:GUNS[KGUN[kind]||'rifle'],kind,cr:0,aim:1,pit:0,rl:0,thr:0,hy:0,br:Math.random()*6,fk:0,hk:0,hd:1,shU:1});
 }
