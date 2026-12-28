@@ -273,7 +273,7 @@ function buildKnife(){
   k.p('stl',.018,[[-.120,-.013],[-.120,.012],[-.134,.008],[-.134,-.009]],.003);
   // hammer grip: the blade goes up through the fist, leaning forward and to the left
   const q=wGroup(g),kn=wGroup(q);kn.scale.set(1,1,1/.72);kn.rotation.set(Math.PI/2,.75,0,'YXZ');kn.position.set(-.002,.052,-.012);k.mesh(kn);
-  const h=wGroup(q);kHand(new WKit(),'fist',0,0,0,{dir:new V3(.36,-.95,.60),vz:1}).mesh(h);q.rotation.set(-.62,.15,.42);
+  const h=wGroup(g);kHand(new WKit(),'fist',0,0,0,{dir:new V3(.36,-.95,.60),vz:1}).mesh(h);q.rotation.set(-.62,.15,.42);h.rotation.copy(q.rotation);
   return wDone({g,rh:h,mz:.2,hipP:[.150,-.120,-.36],adsP:[.150,-.120,-.36],hipRot:.05});
 }
 // thrown weapons share the hand; the body changes
@@ -397,6 +397,8 @@ function weaponIcon(i,o={}){ // o: {w,h,yaw,pitch,fit}. Returns a canvas (canvas
     wStudio={s,cam:new THREE.OrthographicCamera(-1,1,1,-1,.01,20)};}
   const {s,cam}=wStudio,G=new THREE.Group(),inner=w.g.clone(true);inner.visible=true;inner.position.set(0,0,0);inner.rotation.set(0,0,0);
   const hide=[w.rh,w.lh];w.g.children.forEach((c,j)=>{if(hide.includes(c))inner.children[j].visible=false;else if(w.hideAds&&w.hideAds.includes(c))inner.children[j].visible=true;});inner.traverse(m=>{if(m.isMesh)m.receiveShadow=false;});
+  if(w.melee){const a=inner.children[0],b=a.children[0];a.rotation.set(0,0,0);b.rotation.set(0,0,0);b.scale.set(1,1,1);} // the knife lies flat
+  if(w.shield){const s=shieldG.clone();s.visible=true;s.rotation.set(0,Math.PI/2,0);s.scale.set(.42,.42,.6);s.position.set(.12,-.01,.16);s.traverse(m=>{if(m.isGroup&&m!==s)m.visible=false;});inner.add(s);}
   G.add(inner);inner.rotation.y=Math.PI/2+(o.yaw??.18);const T2=new THREE.Group();T2.add(G);G.rotation.x=o.pitch??.14;if(w.grenade)G.rotation.z=.25;s.add(T2);T2.updateMatrixWorld(true); // side view, muzzle to the left
   const bx3=new THREE.Box3(),tmp=new THREE.Box3();inner.traverseVisible(m=>{if(m.isMesh&&m.parent!==mFlash){m.geometry.computeBoundingBox();tmp.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld);bx3.union(tmp);}});
   const c=bx3.getCenter(new V3()),z=bx3.getSize(new V3()),k=Math.max(z.x/PW,z.y/PH)*(o.fit||1.06)/2;cam.left=-PW*k;cam.right=PW*k;cam.top=PH*k;cam.bottom=-PH*k;cam.position.set(c.x,c.y,c.z+5);cam.updateProjectionMatrix();
