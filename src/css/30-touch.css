@@ -1,23 +1,47 @@
-  /* touch controls */
+  /* touch controls: right thumb around the fire button, left thumb free for the joystick, weapons at the bottom centre */
   body.touch{touch-action:none}
   #touch{position:fixed;inset:0;z-index:5;touch-action:none;-webkit-touch-callout:none}
   #tzone{position:absolute;inset:0}
-  .tb{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.45);color:#fff;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;user-select:none;-webkit-user-select:none;touch-action:none;text-shadow:0 1px 3px #000}
-  .tb.on{background:rgba(255,184,102,.45);border-color:#ffb866}
-  #tb_fire{right:24px;bottom:24px;width:92px;height:92px;font-size:14px;background:rgba(255,80,60,.25);border-color:rgba(255,120,100,.7)}
-  #tb_aim{right:132px;bottom:56px;width:68px;height:68px}
-  #tb_jump{right:30px;bottom:128px;width:56px;height:56px}
-  #tb_crouch{right:132px;bottom:132px;width:52px;height:52px}
-  #tb_reload{right:208px;bottom:70px;width:52px;height:52px}
-  #tb_take{right:208px;bottom:134px;width:60px;height:60px;background:rgba(255,184,102,.25);border-color:#ffb866}
-  #tb_pause{top:14px;right:14px;width:40px;height:40px;font-size:15px}
-  #wbs{position:absolute;top:62px;right:14px;display:flex;gap:6px}
-  .wb{position:static;width:44px;height:44px;border-radius:8px;font-size:15px}
-  #jbase{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.3);display:none;pointer-events:none}
-  #jknob{position:absolute;left:32px;top:32px;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.35)}
-  body.touch #br{top:112px;bottom:auto;right:14px}
-  body.touch #ammo{font-size:32px}
-  body.touch #feed{top:10px;right:70px}
+  .tb{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(9,14,18,.42);box-shadow:inset 0 0 0 2px rgba(255,255,255,.5),0 0 0 1px rgba(0,0,0,.35);color:#fff;font-family:var(--hf);font-size:12px;font-weight:700;user-select:none;-webkit-user-select:none;touch-action:none;text-shadow:0 1px 3px #000;-webkit-tap-highlight-color:transparent}
+  .tb svg{width:50%;height:50%;fill:#fff;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.8));pointer-events:none}.tb .i2{display:none}
+  .tb.on{background:rgba(255,184,102,.5);box-shadow:inset 0 0 0 2px #ffb866}
+  #tb_fire{right:calc(44px + var(--sr));bottom:calc(36px + var(--sb));width:88px;height:88px;background:rgba(190,44,26,.42);box-shadow:inset 0 0 0 3px rgba(255,130,110,.85),0 0 0 1px rgba(0,0,0,.35)}#tb_fire svg{width:54%;height:54%}
+  #tb_aim{right:calc(80px + var(--sr));bottom:calc(150px + var(--sb));width:64px;height:64px}
+  #tb_aim.sh .i1,#tb_crouch.sl .i1{display:none}#tb_aim.sh .i2,#tb_crouch.sl .i2{display:block}
+  #tb_jump{right:calc(12px + var(--sr));bottom:calc(128px + var(--sb));width:56px;height:56px}
+  #tb_crouch{right:calc(8px + var(--sr));bottom:calc(6px + var(--sb));width:50px;height:50px}
+  #tb_reload{right:calc(144px + var(--sr));bottom:calc(16px + var(--sb));width:50px;height:50px}#tb_reload.hot{box-shadow:inset 0 0 0 2px #ff7a5a;animation:hot .6s infinite alternate}@keyframes hot{to{background:rgba(255,90,50,.5)}}
+  #tb_gren{right:calc(154px + var(--sr));bottom:calc(78px + var(--sb));width:52px;height:52px}#tb_gren svg{width:30px;height:28px}
+  #tb_skill{right:calc(152px + var(--sr));bottom:calc(140px + var(--sb));width:58px;height:58px}
+  #tb_gren span,#tb_skill span{display:contents}
+  .tb em{position:absolute;font-style:normal;pointer-events:none}#tb_gren em{right:-3px;top:-4px;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:#fff;color:#10151a;font-size:14px;text-shadow:none}#tb_gren.no{opacity:.4}
+  #tb_skill em{font-size:20px}#tb_skill .rg{pointer-events:none}#tb_skill.wait svg{opacity:.25}#tb_skill.rdy{box-shadow:inset 0 0 0 2px rgba(95,224,255,.5),0 0 14px rgba(95,224,255,.5)}#tb_skill.act{background:rgba(95,224,255,.45)}
+  #tb_take{right:calc(222px + var(--sr));bottom:calc(112px + var(--sb));width:54px;height:54px;background:rgba(255,184,102,.4);box-shadow:inset 0 0 0 2px #ffb866}
+  #tb_pause{top:calc(8px + var(--st));right:calc(10px + var(--sr));width:40px;height:40px}
+  #wbs{position:absolute;left:50%;bottom:calc(8px + var(--sb));margin-left:-103px;display:flex;gap:6px}
+  .wb{position:static;width:47px;height:40px;border-radius:5px}.wb svg{width:42px;height:16px}
+  #jbase{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(9,14,18,.3);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4);display:none;pointer-events:none}
+  #jbase i{position:absolute;left:52px;top:-15px;border:8px solid transparent;border-top:0;border-bottom:10px solid rgba(255,255,255,.55)}#jbase.run{box-shadow:inset 0 0 0 2px #ffb866}#jbase.run i{border-bottom-color:#ffb866}
+  #jknob{position:absolute;left:32px;top:32px;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.5);box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+  /* HUD on phones */
+  body.touch #tl{left:calc(10px + var(--sl));top:calc(8px + var(--st));width:178px}body.touch #mapbox{width:104px;height:104px}
+  body.touch #objp{margin-top:6px;padding:4px 9px 5px}body.touch #obt{font-size:13px}body.touch #obs{font-size:12px}body.touch #obbar{margin-top:4px;height:5px}
+  body.touch #tc{top:calc(4px + var(--st));gap:3px}body.touch #comp{width:310px;height:24px}
+  body.touch #top>div{padding:2px 9px;height:19px;gap:5px}body.touch #top{font-size:12px}body.touch #top b{font-size:15px}
+  body.touch #sbar{padding:2px 8px}body.touch .ts{font-size:12px;gap:6px}body.touch .ts b{font-size:17px;min-width:24px}body.touch .ts .ibar{width:42px;height:5px}
+  body.touch #zones div{width:20px;height:20px}body.touch #zones div b{font-size:12px}body.touch #bossb{width:270px;margin-top:0}body.touch #bossb>div:first-child{font-size:12px;margin-bottom:1px}body.touch #bossb .ibar{height:6px}
+  body.touch #kf{right:calc(58px + var(--sr));top:calc(8px + var(--st));font-size:12px}body.touch #kf div{padding:2px 7px;gap:6px}body.touch #kf svg{height:12px}
+  body.touch #feed{right:calc(12px + var(--sr));top:calc(80px + var(--st));font-size:12px}
+  body.touch #radio{position:static;zoom:1;width:330px;margin:2px 0 0;padding:4px 10px 4px 4px;gap:8px}body.touch #radpic{width:40px;height:40px}body.touch #radwho{font-size:12px}body.touch #radtxt{font-size:13px;margin:0}
+  body.touch #banner{top:28%}body.touch #banner h2{font-size:25px;padding:0 40px}body.touch #banner p{font-size:12px;margin-top:3px}
+  body.touch #hint{top:58%;font-size:13px}body.touch #medal{top:63%;flex-direction:row;justify-content:center;gap:7px}body.touch #medi svg{width:32px;height:32px}body.touch #medn{font-size:13px;margin:0}body.touch #medx{font-size:12px}
+  body.touch #xp{left:calc(50% + 34px)}body.touch #xpn{font-size:20px}body.touch #xpl{font-size:12px}
+  body.touch #bl{left:calc(50% - 103px);bottom:calc(53px + var(--sb));width:134px}
+  body.touch #hbox{box-sizing:border-box;height:32px;padding:3px 7px;gap:5px;background:rgba(7,11,15,.55)}body.touch #hpic{display:none}body.touch #hpnum{font-size:22px;min-width:33px}body.touch #hbox .bars{gap:3px;flex:1}body.touch #hbox .ibar{width:100%;transform:none}body.touch #hbox .hp{height:8px}body.touch #hbox .sh{height:4px}body.touch #hbox .rs{height:4px}body.touch .sbar2{gap:5px}body.touch #shnum{font-size:12px;min-width:16px}
+  body.touch #arrow{margin-bottom:2px;min-height:0;font-size:11px;gap:8px}body.touch #armor{gap:2px;letter-spacing:0}body.touch #adrow span{display:none}
+  body.touch #br{right:auto;left:calc(50% + 34px);bottom:calc(53px + var(--sb));width:69px}body.touch #br .sk,body.touch #slots,body.touch #wic,body.touch #wname{display:none}
+  body.touch #wbox{box-sizing:border-box;width:100%;height:32px;padding:2px 6px;background:var(--ink)}body.touch #wmain,body.touch #ammo{justify-content:center;gap:4px}body.touch #ain{font-size:24px;line-height:28px;min-width:0}body.touch #ammo small{font-size:14px}
+  @media (max-width:760px){body.touch .ts span{display:none}body.touch #comp{width:236px;height:18px}body.touch #tl{width:158px}body.touch #radio{width:290px}}
   body.touch .donly{display:none}
   #rot{display:none;position:fixed;inset:0;z-index:50;background:#000;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:18px;letter-spacing:.1em;text-transform:uppercase}
   @media (orientation:portrait){body.touch #rot{display:flex}}

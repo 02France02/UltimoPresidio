@@ -1,23 +1,48 @@
 <canvas id="c"></canvas>
 
 <div id="hud" class="hidden">
-  <canvas id="radar" width="150" height="150"></canvas>
-  <div id="top"><div><span id="lw">Ondata</span><b id="wave">1</b></div><div><span id="ll">Ostili</span><b id="left">0</b></div><div><span id="ls">Punti</span><b id="score">0</b></div><div>Tempo<b id="tleft">∞</b></div></div>
-  <div id="cross"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="d"></i></div>
-  <svg id="hit" viewBox="-12 -12 24 24"><path id="hitp" d="M-10-10L-4-4M10-10L4-4M-10 10L-4 4M10 10L4 4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
-  <div id="dmgdir"><div></div></div>
-  <div id="banner"><h2 id="bh"></h2><p id="bp"></p></div>
-  <div id="feed"></div>
-  <div id="hint"></div>
-  <div id="fpsb" class="hidden" style="position:absolute;left:24px;top:176px;font-size:12px;color:#9fe0a0"></div>
-  <div id="bl">
-    <div id="armor"></div>
-    <div class="row"><span id="shnum">0</span><div class="bar"><div id="shfill"></div></div></div>
-    <div class="row hidden" id="rsrow"><span id="rsnum">100%</span><div class="bar"><div id="rsfill"></div></div></div>
-    <div class="row"><span id="hpnum">100</span><div class="bar"><div id="hpfill"></div></div></div>
-    <div class="row hidden" id="adrow"><span id="adlbl">Adrenalina</span><div class="bar"><div id="adfill"></div></div></div>
+  <div id="blood"></div>
+  <div id="hscope"><svg viewBox="-100 -100 200 200"><circle r="99" class="rm"/><path d="M-98 0H-6M6 0H98M0-98V-6M0 6V98" class="ln"/><path d="M-98 0H-40M40 0H98M0 40V98" class="tk"/><path d="M-30-3V3M-20-2V2M-10-2V2M10-2V2M20-2V2M30-3V3M-2 10H2M-3 20H3M-2 30H2" class="ln"/><circle r=".9" class="dt"/></svg></div>
+  <div id="mks"></div>
+  <div id="tl">
+    <div id="mapbox"><canvas id="radar" width="328" height="328"></canvas></div>
+    <div id="objp" class="hidden"><div id="obt"></div><div id="obs"></div><div class="ibar" id="obbar"><i id="obf"></i></div></div>
   </div>
-  <div id="br"><div id="wname"></div><div id="ammo"><span id="ain">30</span> <small id="ares">/ 150</small></div>
-    <div id="slots"><span data-s="0">1 Fucile</span><span data-s="1">2 Pompa</span><span data-s="2">3 Pistola</span><span data-s="3">4 Scudo</span></div></div>
+  <div id="tc">
+    <canvas id="comp" width="880" height="68"></canvas>
+    <div id="sbar" class="hidden">
+      <div class="ts a"><span id="san">Presidio</span><div class="ibar"><i id="saf"></i></div><b id="sa">0</b></div>
+      <div id="smid"><b id="stime"></b><span id="sgoal"></span></div>
+      <div class="ts b"><b id="sb">0</b><div class="ibar"><i id="sbf"></i></div><span id="sbn">Corvo Nero</span></div>
+    </div>
+    <div id="top"><div id="wavec"><span>Ondata</span><b id="wave">1</b></div><div id="leftc"><span>Ostili</span><b id="left">0</b></div><div id="tleftc"><svg viewBox="0 0 16 16"><circle cx="8" cy="8.6" r="5.6"/><path d="M8 5.4V8.6L10 10M6 1.6H10"/></svg><b id="tleft">∞</b></div><div id="scorec"><span id="ls">Punti</span><b id="score">0</b></div></div>
+    <div id="zones" class="hidden"></div>
+    <div id="bossb" class="hidden"><div><span id="bossn"></span><b id="bossp"></b></div><div class="ibar"><i id="bossf"></i></div></div>
+  </div>
+  <div id="kf"></div>
+  <div id="feed"></div>
+  <div id="radio"><canvas id="radpic" width="112" height="112"></canvas><div><b id="radwho"></b><i class="wv"><s></s><s></s><s></s><s></s></i><p id="radtxt"></p></div></div>
+  <div id="cross"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="d"></i><i class="o"></i></div>
+  <svg id="hit" viewBox="-20 -20 40 40"><path id="hitp" d="M-13-13L-5-5M13-13L5-5M-13 13L-5 5M13 13L5 5"/><path id="hits" d="M0-9L7-6V1C7 5 3 8 0 9.500C-3 8-7 5-7 1V-6Z"/></svg>
+  <div id="dmgs"></div>
+  <div id="gwarn"><div><svg viewBox="0 0 24 24"><path d="M9 3H15V5H18L19.500 9L17.800 9.600L16.900 7.300A7 7 0 1 1 9 7.200Z"/></svg><b id="gwd"></b></div></div>
+  <div id="xp"><b id="xpn"></b><span id="xpl"></span></div>
+  <div id="medal"><div id="medi"></div><b id="medn"></b><span id="medx"></span></div>
+  <div id="banner"><h2 id="bh"></h2><p id="bp"></p></div>
+  <div id="hint"></div>
+  <div id="bl">
+    <div class="row" id="arrow"><div id="armor"></div><div id="adrow" class="hidden"><span>Adrenalina</span><div class="ibar"><i id="adfill"></i></div></div></div>
+    <div id="hbox">
+      <svg id="hpic" viewBox="0 0 24 24"><path d="M9 3H15V9H21V15H15V21H9V15H3V9H9Z"/></svg><b id="hpnum">100</b>
+      <div class="bars"><div class="sbar2"><div class="ibar sh"><i id="shfill"></i></div><span id="shnum">0</span></div><div class="ibar hp"><i id="hpfill"></i></div><div class="ibar rs hidden" id="rsrow"><i id="rsfill"></i></div></div>
+    </div>
+  </div>
+  <div id="br">
+    <div id="skw" class="sk hidden"><i class="rg"></i><span id="skic"></span><em id="skcd"></em><kbd id="skk">F</kbd></div>
+    <div id="grw" class="sk"><span id="gric"></span><em id="grn">0</em><kbd id="grk">G</kbd></div>
+    <div id="wbox"><div id="wname"></div><div id="wmain"><span id="wic"></span><div id="ammo"><span id="ain">30</span><small id="ares">150</small></div></div>
+      <div id="slots"><span data-s="0"></span><span data-s="1"></span><span data-s="2"></span><span data-s="3"></span></div></div>
+  </div>
+  <div id="fpsb" class="hidden"></div>
 </div>
 
