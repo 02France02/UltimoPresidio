@@ -18,7 +18,7 @@ function startGame(){if(VR.on)uiClose();
   game.mode=MODES[o.mode]?o.mode:'coop';game.mission=o.mission||null;{const m=MODES[game.mode];if(m.mapFor)o.map=m.mapFor(game.mission);} // a mission brings its own map
   if(MAP.id!==o.map){restoreBunkers(true);loadMap(o.map);}
   resetGame();if(!isGuest()&&!MODES[game.mode].noCrates)placeMapWeapons();
-  game.duration=((MP.on?(MP.room&&MP.room.dur)||0:+$('dur').value)||0)*60;game.timeLeft=game.duration;
+  game.duration=(MODES[game.mode].noTime?0:(MP.on?(MP.room&&MP.room.dur)||0:+$('dur').value)||0)*60;game.timeLeft=game.duration;
   game.foes=MP.on?(MP.room&&MP.room.foes)||'both':$('foes').value;game.diff=MP.on?(MP.room&&MP.room.diff)||'normal':$('diff').value;
   try{for(const id of ['dur','foes','diff','quality'])localStorage.setItem('up_'+id,$(id).value);}catch(_){}
   if(!isGuest())MODES[game.mode].start();

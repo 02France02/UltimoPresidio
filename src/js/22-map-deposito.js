@@ -1,7 +1,7 @@
 /* ================================================================== MAP: DEPOSITO */
 MAPS.deposito={id:'deposito',name:'Deposito 7',desc:'Scalo container al tramonto: corridoi stretti, bunker e molta copertura.',b:50,seed:20261,
   spawn:[[0,42],[0,-44],[-42,0],[42,0],[-30,32],[30,-32]],   // [0] = where the squad starts, the others: far corners (duels, enemy team)
-  pts:{A:[-32,20],B:[0,-1],C:[31,-22],extract:[42,42]},                                           // named places used by modes and missions
+  pts:{A:[-40,20],B:[0,-1],C:[33,-17],extract:[42,43],hack1:[-41,-21],hack2:[22,10],bomb1:[-16,-37],bomb2:[42,-10],boss:[26,-40],vip:[-4,24]},                                         // named places used by modes and missions
   env:{},                                                       // default light: sunset (see ENV0 in 14-sky.js)
   build(){
     groundPlane(M.ground);perimeter();

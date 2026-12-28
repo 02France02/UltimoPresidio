@@ -29,7 +29,7 @@ function step(dt){
     const a=time*.05+2.2,q=MAP.b*.8;camera.position.set(Math.cos(a)*q,9+Math.sin(time*.1)*2,Math.sin(a)*q);camera.rotation.set(0,0,0);camera.lookAt(0,2.5,0);
     if(camera.fov!==60){camera.fov=60;camera.updateProjectionMatrix();}
   }
-  updateMarkers();
+  updateMarkers();updateProps(dt);
   if(st!=='paused'||MP.on){
     updateWeather(dt);
     smoke.update(dt);fire.update(dt);
