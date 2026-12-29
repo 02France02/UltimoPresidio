@@ -120,6 +120,10 @@ const SND={
   clang(){sTone(.12,{type:'square',f0:1800,f1:900,gain:.1});sNoise(.05,{type:'bandpass',f0:3500,q:4,gain:.3});},
   npcShot(dist,pan){const g=1/(1+dist*.06);sNoise(.12,{f0:2600,f1:600,gain:.35*g,pan});sTone(.07,{f0:150,f1:60,gain:.3*g,pan});},
   knife(){sNoise(.14,{type:'bandpass',f0:900,f1:3800,q:1.2,gain:.45,att:.03});},
-  crash(dist){const g=.5/(1+dist*.08);sNoise(.25,{f0:1800,f1:300,gain:g});sNoise(.08,{type:'bandpass',f0:900,q:1.5,gain:g*.8});},
+  brk(k,dist,full){const g=(full?.6:.3)/(1+dist*.07); // something gives way: k = 'wood' 'metal' 'glass' 'stone'
+    if(k==='wood'){for(let i=0;i<(full?4:2);i++)sNoise(.05,{type:'bandpass',f0:rand(700,1500),q:2.5,gain:g*1.3,delay:i*rand(.02,.06)});sNoise(.2,{f0:900,f1:200,gain:g});}
+    else if(k==='glass'){for(let i=0;i<5;i++)sTone(rand(.05,.14),{type:'triangle',f0:rand(2600,6200),gain:g*.16,delay:i*rand(.015,.05)});sNoise(.16,{type:'highpass',f0:3600,gain:g*.7});}
+    else if(k==='metal'){sNoise(.22,{type:'bandpass',f0:rand(500,900),q:3,gain:g*1.3});sTone(.3,{type:'square',f0:rand(170,260),f1:120,gain:g*.12});sTone(.18,{type:'triangle',f0:rand(900,1400),f1:700,gain:g*.14,delay:.03});}
+    else{sNoise(full?.5:.18,{f0:1300,f1:130,gain:g*1.3});for(let i=0;i<(full?4:1);i++)sNoise(.05,{type:'bandpass',f0:rand(300,800),q:1.5,gain:g*.8,delay:.08+i*rand(.05,.11)});}},
 };
 

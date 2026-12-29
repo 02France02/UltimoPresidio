@@ -53,14 +53,14 @@ MAPS.artico={id:'artico',name:'Base Artica',desc:'Avamposto di ricerca tra i ghi
       for(const x of[-10,-6.4,6.4,10])box(M.paint,hx+x,.034,hz+9,.14,.005,16,{cast:false});
       sign('NON SOSTARE SOTTO I CARICHI',hx+7.2,2.2,hz-hl/2+.12,0,3.2,.6,{stripe:true});}
     // transport helicopter being repaired, engine out and blades on the stands
-    K.group(hx,0,hz-2.5,-Math.PI/2,()=>{const p=mt.paint(0x4a5a63),g=mt.glass();
+    K.brk('car',()=>{K.group(hx,0,hz-2.5,-Math.PI/2,()=>{const p=mt.paint(0x4a5a63),g=mt.glass();
       K.loft(p,0,0,0,[[5.0,.3,.3,1.25,.9],[4.6,1.1,.9,1.35,.85],[3.8,1.75,1.55,1.6,.7],[2.6,2.15,2.15,1.85,.6],[1,2.2,2.3,1.92,.55],[-1.6,2.2,2.3,1.95,.55],[-2.8,1.7,1.7,2.2,.65],[-3.8,.9,.95,2.45,.8],[-7.4,.42,.5,2.75,.9]],{n:20});
       K.loft(g,0,0,0,[[4.35,1.05,.45,1.72,.8],[3.85,1.6,.85,1.95,.7],[2.75,2.0,1.1,2.22,.6],[2.55,1.6,.9,2.25,.6]],{solid:false});box(p,3.5,1.6,0,1.9,1.2,.09,{rz:-.25});
       for(const s of[-1,1]){box(g,1.75,1.75,s*1.09,.95,.75,.06,{cast:false});box(mt.plain(0x101214,1),0,1.0,s*1.07,1.6,1.55,.1,{cast:false});box(p,-1.55,1.0,s*1.17,1.5,1.55,.06,{c:.02});line(fr,[.2,.95,s*.9],[-.1,.4,s*1.5],.07);K.wheel(-.1,s*1.6,.36,.22);}
       box(orange,-6.2,2.55,0,.55,.45,.62);box(p,-7.2,2.9,0,1.1,1.9,.12,{rz:.35});add(cylGeo_(.12,.3),fr,-7.35,3.9,.2,{rx:Math.PI/2});for(let i=0;i<4;i++)box(fr,-7.35,3.86,.32,1.9,.14,.03,{rz:i*Math.PI/4});
       box(p,-.2,3.05,0,2.6,.35,1.3,{c:.12});box(fr,.4,3.35,.2,1.2,.5,.6);cyl(steel,.2,3.3,0,.16,.95,{r2:.12});cyl(fr,.2,4.05,0,.34,.2);for(let i=0;i<4;i++)box(fr,.2+Math.cos(i*1.57)*.55,4.12,Math.sin(i*1.57)*.55,.7,.1,.16,{ry:-i*1.57});
       line(fr,[3.4,.9,0],[3.5,.35,0],.06);K.wheel(3.5,0,.3,.2);for(const s of[-1,1]){cyl(orange,-2.6,0,s*1.0,.06,1.25,{seg:8});box(orange,-2.6,0,s*1.0,.6,.06,.6);}});
-    K.obb(hx,hz-2,Math.PI/2,8,2.3,3.1);col(hx,2,hz-8,.6,1,4);
+    K.obb(hx,hz-2,Math.PI/2,8,2.3,3.1);col(hx,2,hz-8,.6,1,4);},{hp:650});
     for(const s of[-1,1]){const x=hx+s*5.2;box(mt.plain(0x202326,.7),x,1.02,hz-4,.42,.07,8.4,{solid:true});for(const z of[-3,0,3]){box(fr,x,0,hz-4+z,.5,1,.08);box(fr,x,0,hz-4+z,.9,.06,.4);}col(x,0,hz-4,.5,1.08,8.2);} // blades
     box(fr,hx+6.6,.15,hz+3.4,2.2,.16,1.1);K.loft(steel,hx+6.6,0,hz+3.4,[[-.9,.5,.5,.85],[-.6,.8,.8,.85],[.3,.7,.7,.85],[.5,.9,.9,.85],[.95,.5,.5,.85]],{n:12});for(const s of[-1,1])box(fr,hx+6.6+s*.5,.25,hz+3.4,.1,.4,.8);col(hx+6.6,0,hz+3.4,2.2,1.25,1.1);
     K.forklift(hx-7,hz+11,.5);K.sacks(canvas,hx+8.5,hz+13.5,0,5);
@@ -71,22 +71,22 @@ MAPS.artico={id:'artico',name:'Base Artica',desc:'Avamposto di ricerca tra i ghi
     K.bags(bag,-3,12.2,5,'x');K.bags(bag,6.2,11.4,4,'x');K.bags(bag,3,-12.4,5,'x');K.bags(bag,-7,-11.6,4,'x');K.bags(bag,11.6,-4,4,'z');K.bags(bag,-12,5,4,'z');
     // ---- centre lane
     { // snow groomer
-      K.group(-6,0,27,.35,()=>{const t=mt.rubber();for(const s of[-1,1]){add(K.rbox(4.6,1.0,1.0,.42),t,-.2,.55,s*1.25,{solid:true});for(let i=0;i<13;i++){box(steel,-2.3+i*.36,1.03,s*1.25,.08,.07,1.06,{cast:false});}for(let i=0;i<4;i++)add(cylGeo_(.34,.06),fr,-1.6+i*.95,.52,s*1.78,{rx:Math.PI/2,cast:false});}
+      K.brk('car',()=>{K.group(-6,0,27,.35,()=>{const t=mt.rubber();for(const s of[-1,1]){add(K.rbox(4.6,1.0,1.0,.42),t,-.2,.55,s*1.25,{solid:true});for(let i=0;i<13;i++){box(steel,-2.3+i*.36,1.03,s*1.25,.08,.07,1.06,{cast:false});}for(let i=0;i<4;i++)add(cylGeo_(.34,.06),fr,-1.6+i*.95,.52,s*1.78,{rx:Math.PI/2,cast:false});}
         box(orange,-.3,.7,0,4.0,.7,1.7,{c:.1,solid:true});K.loft(orange,0,0,0,[[1.6,1.9,.5,1.6,.5],[1.35,2.1,1.1,1.75,.45],[.5,2.15,1.75,2.1,.4],[-.75,2.1,1.7,2.1,.4],[-.9,1.9,1.4,2.05,.4]]);
         box(mt.glass(),1.02,1.95,0,.1,.85,1.85,{rz:.42});for(const s of[-1,1])box(mt.glass(),-.05,2.0,s*1.06,1.05,.7,.06,{cast:false});box(fr,-.1,2.98,0,1.6,.08,1.9);for(const s of[-.7,-.25,.25,.7])box(warm,.72,3.02,s,.12,.16,.26,{cast:false});
         box(orange,-1.8,1.4,0,1.3,.75,1.9,{c:.08});for(const s of[-1,1])line(steel,[1.5,.7,s*.7],[2.7,.6,s*.9],.08);for(let i=0;i<7;i++)box(steel,3.0+Math.cos((i-3)*.45)*.3-.25,.12+.0,(i-3)*.55,.1,1.15,.57,{ry:-(i-3)*.12,solid:true});
         cyl(fr,-2.4,.2,0,.4,2.3,{seg:10,cast:false}).rotation.x=Math.PI/2;});
-      K.obb(-6,27,.35,4.6,3.5,2.9);K.obb(-6+3*Math.cos(.35),27-3*Math.sin(.35),.35,.7,4,1.25);}
+      K.obb(-6,27,.35,4.6,3.5,2.9);K.obb(-6+3*Math.cos(.35),27-3*Math.sin(.35),.35,.7,4,1.25);},{hp:450});}
     container(10,22,'x','white');container(10,22,'x','org',1);container(16.5,25,'z','white');container(7,-22,'x','org');container(-5,-27,'z','white');container(-5,-27,'z','white',1);container(13.2,-22,'x','white');
     container(-18.5,31,'z','white');container(-29,41,'x','org');container(22,38,'z','white');container(51,18,'z','org');container(-49,-38,'x','white');container(17,-42,'z','org');
     [[-6,40,0],[7,39,0],[1,18,0],[-12,18,1],[14,8,1],[0,-18.5,0],[-10,-19,0],[-20,18.5,0],[-36,18.5,0],[25,30,0],[21,-14,1],[42,-22,0],[-46,14,0],[-14,-36,1]].forEach(b=>barrier(...b));
     bunker(0,-36,'+z');bunker(-45,34,'+x');bunker(46,34,'-x');bunker(48,-34,'-x');
     // ---- living modules
     const mod=(x,z,ax,l,c,o={})=>{const w=4.4,h=3;K.group(x,0,z,ax==='x'?0:Math.PI/2,()=>{box(c,0,.55,0,l,h,w,{c:.42,ts:3,solid:true});box(orange,0,1.0,0,l+.03,.34,w+.03,{c:.17});
-        for(let i=-l/2+1.2;i<l/2-.5;i+=2.6)for(const s of[-1,1]){box(fr,i,.0,s*1.6,.22,.7,.22,{cast:false});if(!(o.door===s&&Math.abs(i-(-l/2+1.2))<.1)){box(fr,i+.3,1.75,s*(w/2-.01),1.25,.85,.1,{c:.04,cast:false});box((i+s*3+x)%3<1.7?warm:mt.glass(),i+.3,1.84,s*(w/2+.03),1.05,.66,.06,{cast:false});}}
+        for(let i=-l/2+1.2;i<l/2-.5;i+=2.6)for(const s of[-1,1]){box(fr,i,.0,s*1.6,.22,.7,.22,{cast:false});if(!(o.door===s&&Math.abs(i-(-l/2+1.2))<.1)){box(fr,i+.3,1.75,s*(w/2-.01),1.25,.85,.1,{c:.04,cast:false});K.brk('glass',()=>box((i+s*3+x)%3<1.7?warm:mt.glass(),i+.3,1.84,s*(w/2+.03),1.05,.66,.06,{cast:false}),{face:ax==='x'?[0,s]:[s,0]});}}
         if(o.door){const s=o.door;box(navy,-l/2+1.4,.62,s*(w/2),1.05,2.1,.12,{c:.03});box(warm,-l/2+1.4,2.95,s*(w/2+.08),.5,.12,.12,{cast:false});for(let i=0;i<2;i++)box(mt.grate(),-l/2+1.4,.27-i*.26+.0,s*(w/2+.35+i*.35),1.4,.05,.4);}
         box(fr,-1,3.55,.6,1.6,.7,1.1,{c:.05});cyl(steel,1.8,3.5,-.8,.14,1.3,{seg:10});box(fr,3.2,3.55,0,.9,.35,.9);});
-      col(x,0,z,ax==='x'?l:w,3.6,ax==='x'?w:l);contact(x,z,ax==='x'?l:w,ax==='x'?w:l);};
+      col(x,0,z,ax==='x'?l:w,3.6,ax==='x'?w:l).fix=true;contact(x,z,ax==='x'?l:w,ax==='x'?w:l);};
     mod(46,8,'z',12,white,{door:-1});mod(46,-13,'z',12,white,{door:-1});mod(-49.5,-6,'z',9,white,{door:1});
     pipe(steel,[46,2.9,1.9],[46,2.9,-6.9],.45,{fl:1.6});
     { // canteen: can be entered from both ends and from the side
@@ -100,11 +100,11 @@ MAPS.artico={id:'artico',name:'Base Artica',desc:'Avamposto di ricerca tra i ghi
       sign('MENSA',x-w/2-.16,2.72,z+.6,-Math.PI/2,1.9,.5,{bg:'#c4511a',fg:'#fff'});sign('MODULO C',x,2.72,z+l/2+.16,0,2.2,.5,{bg:'#24384c',fg:'#fff'});K.glow(pool,x-5,z+.6,4);K.glow(pool,x,z+l/2+2.5,4);}
     // ---- operations block: its roof is reached by two stairs, radar on top
     { const x=25,z=-1,w=7,h=3.36,c=mt.paint(0x8a979f);box(c,x,0,z,w,h-.12,w,{ts:3,solid:true});col(x,0,z,w,h,w);box(mt.grate(),x,h-.12,z,w+.5,.12,w+.5,{ts:1,solid:true});contact(x,z,w,w);
-      for(const s of[-1,1]){box(orange,x,2.55,z+s*(w/2+.01),w+.04,.3,.06);box(orange,x+s*(w/2+.01),2.55,z,.06,.3,w+.04);for(const q of[-2,0,2]){box(fr,x+q,1.25,z+s*w/2,1.35,.95,.1,{cast:false});box(warm,x+q,1.34,z+s*(w/2+.03),1.15,.77,.07,{cast:false});}}
+      for(const s of[-1,1]){box(orange,x,2.55,z+s*(w/2+.01),w+.04,.3,.06);box(orange,x+s*(w/2+.01),2.55,z,.06,.3,w+.04);for(const q of[-2,0,2]){box(fr,x+q,1.25,z+s*w/2,1.35,.95,.1,{cast:false});K.brk('glass',()=>box(warm,x+q,1.34,z+s*(w/2+.03),1.15,.77,.07,{cast:false}),{face:[0,s]});}}
       const e=w/2+.1;K.stairs(x+2.4,z-e,'+z',1.5,h);K.stairs(x-2.4,z+e,'-z',1.5,h);
       K.rail(orange,x-e,z-e,x+1.6,z-e,h);K.rail(orange,x+3.2,z-e,x+e,z-e,h,{});K.rail(orange,x-e,z+e,x-3.2,z+e,h);K.rail(orange,x-1.6,z+e,x+e,z+e,h);K.rail(orange,x-e,z-e,x-e,z+e,h);K.rail(orange,x+e,z-e,x+e,z+e,h);
       K.bags(bag,x-2.2,z-2.6,2.4,'x',3,{y:h});
-      box(navy,x+2.3,h,z+2.0,1.6,2.1,1.6,{c:.05,solid:true});col(x+2.3,h,z+2,1.6,2.1,1.6);cyl(fr,x+2.3,h+2.1,z+2,.12,1.4);
+      box(navy,x+2.3,h,z+2.0,1.6,2.1,1.6,{c:.05,solid:true});col(x+2.3,h,z+2,1.6,2.1,1.6).fix=true;cyl(fr,x+2.3,h+2.1,z+2,.12,1.4);
       const g=new THREE.Group();g.position.set(x+2.3,h+3.7,z+2);const d=new THREE.SphereGeometry(1.9,20,6,0,6.283,0,.62);d.scale(1,1,.62);d.rotateX(-Math.PI/2);const di=new THREE.Mesh(d,mt.paint(0xe6e9ec,{side:THREE.DoubleSide}));di.position.z=1.75;di.castShadow=true;const ar=new THREE.Mesh(boxGeo(.08,.08,1.5),fr);ar.position.z=.75;g.add(di,ar);world.add(g);K.anim(g,(o,t)=>{o.rotation.y=t*.8;},di);
       sign('COMANDO',x,2.0,z-w/2-.09,Math.PI,2.4,.5,{bg:'#24384c',fg:'#fff'});K.glow(pool,x-w/2-1.5,z,4);K.mast(fr,x-2.6,z+2.4,11,.9,h);add(new THREE.SphereGeometry(.14,8,6),red,x-2.6,h+11.1,z+2.4,{cast:false});col(x-2.6,h,z+2.4,.9,3,.9);
       K.cable(fr,[x-2.6,h+10,z+2.4],[-16,8,6],2);K.cable(fr,[x-2.6,h+10,z+2.4],[46,3.6,8],1.4);}
@@ -113,12 +113,12 @@ MAPS.artico={id:'artico',name:'Base Artica',desc:'Avamposto di ricerca tra i ghi
     bank(20,-27,7,'x');bank(29.5,-26,7,'x');bank(38,-27,6,'x');bank(24,-34,7,'x');bank(33,-33.4,7,'x');bank(-22,-34,7,'x');bank(-33,-33,8,'x');bank(-40,-44,7,'x');bank(-13,45,7,'z');bank(13,44,7,'z');bank(-38,26,8,'x');bank(-25,24.5,6,'x');bank(40,-3,5,'z',1.1);bank(-48,20,6,'z');bank(-24,-44,7,'x');bank(8,-45,6,'x');
     K.bags(bag,24.5,-22.6,3,'x');K.bags(bag,-14,-14,3.6,'z');K.bags(bag,38,2.5,3,'x');
     // ---- fuel farm
-    for(const [x,z] of[[30,-41],[42,-46]]){K.drum(white,x,z,'x',1.5,7,2.1);{const q=K.cylGeo(1.525,.8,{seg:20,open:true});q.rotateZ(Math.PI/2);add(q,orange,x+2.6,2.1,z,{cast:false});}sign('CARBURANTE',x,2.2,z+1.56,0,3,.6,{bg:'#c4511a',fg:'#fff'});}
+    for(const [x,z] of[[30,-41],[42,-46]]){K.brk('metal',()=>{K.drum(white,x,z,'x',1.5,7,2.1);{const q=K.cylGeo(1.525,.8,{seg:20,open:true});q.rotateZ(Math.PI/2);add(q,orange,x+2.6,2.1,z,{cast:false});}sign('CARBURANTE',x,2.2,z+1.56,0,3,.6,{bg:'#c4511a',fg:'#fff'});},{hp:420});}
     pipe(steel,[33.5,.5,-41],[33.5,.5,-46],.12);pipe(steel,[33.5,.5,-46],[38.9,.5,-46],.12);K.valve(orange,33.5,.95,-43.5);
-    box(mt.paint(0x5d6b45),-49,0,-28,3.4,1.9,1.9,{c:.08,solid:true});col(-49,0,-28,3.4,1.9,1.9);box(fr,-49.5,1.9,-28,1.2,.3,1);cyl(fr,-48,1.9,-28,.09,1.1);sign('GRUPPO 1',-49,1.2,-27.03,0,1.6,.4,{stripe:true});
+    K.brk('metal',()=>{box(mt.paint(0x5d6b45),-49,0,-28,3.4,1.9,1.9,{c:.08,solid:true});col(-49,0,-28,3.4,1.9,1.9);box(fr,-49.5,1.9,-28,1.2,.3,1);cyl(fr,-48,1.9,-28,.09,1.1);sign('GRUPPO 1',-49,1.2,-27.03,0,1.6,.4,{stripe:true});},{hp:260,fl:true});
     K.drum(orange,-50.5,-15,'z',1.05,4,1.5);K.jeep(-12.5,-44,.25,{col:0xdfe3e6});K.truck(-9,15.6-1,Math.PI/2+.12,{col:0xc4511a,load:'tarp',lcol:0x6b7a80,len:5.6});
     K.sacks(canvas,17.5,14,0,4);K.sacks(canvas,40.5,16,0,4);K.sacks(canvas,-47,1.5,0,4);K.tyres(-20,21,3);K.pallet(-21.4,22.4,.3);
-    for(const [x,z] of[[-14.2,-20],[14.6,-9]]){cyl(fr,x,0,z,.08,3.4);sign('SETTORE',x,2.9,z+.1,0,1.2,.8,{bg:'#24384c',fg:'#fff',sub:x<0?'HANGAR':'MODULI',two:true});col(x,0,z,.2,3.4,.2);}
+    for(const [x,z] of[[-14.2,-20],[14.6,-9]])K.brk('trim',()=>{cyl(fr,x,0,z,.08,3.4);sign('SETTORE',x,2.9,z+.1,0,1.2,.8,{bg:'#24384c',fg:'#fff',sub:x<0?'HANGAR':'MODULI',two:true});col(x,0,z,.2,3.4,.2);});
     K.reserve(()=>{scatterCrates(15);scatterBarrels(16,6);},[[-29,-24,4],[-29,13,6],[-16,-16,2.5],[-16,6,2.5],[-42,-17,2],[-34.5,-17,2],[-34.5,3,2],[-29,-19,3],[30,22.6,2],[34,31,2],[34,13,2],[27.4,-9,2],[22.6,7,2]]);
     K.brand([['BOREA','#24384c','STAZIONE ARTICA'],0,['BOREA','#f2ede2','STAZIONE ARTICA'],['RICERCA','#24384c']]);K.tint(conc);K.capAll(snow);
     // drifts against the buildings

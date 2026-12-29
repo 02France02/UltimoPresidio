@@ -3,13 +3,13 @@
 // and to steer units towards their orders (n.goal). Flow fields: one breadth-first search per goal cell, shared by every unit.
 const MNAV={c:.8,n:0,b:0,g:null,home:null,map:null,cols:-1,ff:new Map(),q:new Int32Array(1)};
 function mnGrid(){
-  if(MNAV.map===MAP&&MNAV.cols===colliders.length)return;
+  if(MNAV.map===MAP&&(MNAV.cols===colV||time>=MNAV.t&&time-MNAV.t<.3))return;MNAV.t=time;
   const b=MAP.lim,c=MNAV.c,n=Math.floor(2*b/c)+1,g=new Uint8Array(n*n),cl=v=>clamp(v,0,n-1);
   for(const k of colliders){if(k.prop||!k.ply&&(k.min.y>1.5||k.max.y<.35))continue; // prop: scenery of an objective (one stands around it); ply: water and the like
     const x0=cl(Math.ceil((k.min.x-.42+b)/c)),x1=cl(Math.floor((k.max.x+.42+b)/c)),z0=cl(Math.ceil((k.min.z-.42+b)/c)),z1=cl(Math.floor((k.max.z+.42+b)/c));
     if(k.max.x+.42<-b||k.min.x-.42>b||k.max.z+.42<-b||k.min.z-.42>b)continue;
     for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++)g[z*n+x]=1;}
-  Object.assign(MNAV,{n,b,g,map:MAP,cols:colliders.length});MNAV.ff.clear();if(MNAV.q.length<n*n)MNAV.q=new Int32Array(n*n);
+  Object.assign(MNAV,{n,b,g,map:MAP,cols:colV});MNAV.ff.clear();if(MNAV.q.length<n*n)MNAV.q=new Int32Array(n*n);
   MNAV.home=null;MNAV.home=mnFlood(mnCell(MAP.spawn[0][0],MAP.spawn[0][1]));
 }
 const mnX=i=>(i%MNAV.n)*MNAV.c-MNAV.b,mnZ=i=>((i/MNAV.n)|0)*MNAV.c-MNAV.b;

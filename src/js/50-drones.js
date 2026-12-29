@@ -58,13 +58,19 @@ function spawnDrone(type,o={}){ // o: {x,y,z,hpK}
   d.maxHp=d.hp;d.obj.position.set(o.x??Math.cos(a)*rr,o.y??rand(11,17),o.z??Math.sin(a)*rr);scene.add(d.obj);drones.push(d);return d;
 }
 function removeDrone(d){scene.remove(d.obj);freeRig(d.obj.userData.rig);const i=drones.indexOf(d);if(i>=0)drones.splice(i,1);}
-function segBlocked(a,b){
+const segBlocked=(a,b)=>!!segHit(a,b);let segN=0;
+function segHit(a,b){ // a collider between a and b (any, not the nearest), looking only at those near the segment
+  const L=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(L/4),id=++segN;
+  for(let i=0;i<=n;i++){const t=n?i/n:0,l=colNear(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t),c=segIn(l,a,b,id);if(c)return c;if(l===colliders)return null;}
+  return null;
+}
+function segIn(l,a,b,id){
   const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
-  for(const c of colliders){if(c.ply)continue;let t0=0,t1=1,ok=true;
+  for(const c of l){if(c.ply||c.sn===id)continue;c.sn=id;let t0=0,t1=1,ok=true;
     for(let k=0;k<3&&ok;k++){const o=k===0?a.x:k===1?a.y:a.z,dd=k===0?dx:k===1?dy:dz,mn=k===0?c.min.x:k===1?c.min.y:c.min.z,mx=k===0?c.max.x:k===1?c.max.y:c.max.z;
       if(Math.abs(dd)<1e-6){if(o<mn||o>mx)ok=false;}else{let u=(mn-o)/dd,v=(mx-o)/dd;if(u>v){const q=u;u=v;v=q;}t0=Math.max(t0,u);t1=Math.min(t1,v);if(t0>t1)ok=false;}}
-    if(ok)return true;}
-  return false;
+    if(ok)return c;}
+  return null;
 }
 function insideCollider(p){for(const c of colNear(p.x,p.z)){if(!c.ply&&p.x>c.min.x&&p.x<c.max.x&&p.y>c.min.y&&p.y<c.max.y&&p.z>c.min.z&&p.z<c.max.z)return true;}return false;}
 function damageDrone(d,dmg,dir,by=0){if(!d.alive||blastTeam===d.team)return;if(d.D.armor)dmg=d.D.armor(d,dmg,dir,by);d.hp-=dmg;if(dir&&d.r<1.5)d.vel.addScaledVector(dir,dmg*.03/d.r);if(d.hp<=0)killDrone(d,false,by);}
@@ -174,7 +180,7 @@ function updateBolts(dt){
       if(MP.host)for(const r of MP.remotes.values()){if(!r.alive||(duel()&&r.id===b.by))continue;const rx=p.x-r.pos.x,rz=p.z-r.pos.z;
         if(rx*rx+rz*rz<.2&&p.y>r.pos.y&&p.y<r.pos.y+lerp(1.8,1.2,r.crouch)){mpDirect(r.id,[duel()?'pd':'ph',r2(b.dmg),r2(b.v.x),r2(b.v.z),r2(p.y),r2(b.src.x),r2(b.src.z),b.by]);done=true;break;}}}
       if(done)break;
-      if(p.y<.02||segBlocked(_bp,p)){sparks(p,5,3);fire.add(p.x,p.y,p.z,0,0,0,.09,.6,.2,8,2,.6,1);done=true;}}
+      const hc=p.y<.02?null:segHit(_bp,p);if(p.y<.02||hc){if(hc)wkBolt(hc,p,b.st===2);sparks(p,5,3);fire.add(p.x,p.y,p.z,0,0,0,.09,.6,.2,8,2,.6,1);done=true;}}
     if(done){b.on=false;b.m.visible=false;}}
 }
 

@@ -54,7 +54,7 @@ MAPS.deposito={id:'deposito',name:'Deposito 7',desc:'Scalo container al tramonto
     { const tx=46.4;K.rails(tx,-A,tx,A);K.wagon(tx,-19,'z',{open:true,col:0x7a3320});K.wagon(tx,-32.5,'z',{open:true,col:0x3d5a4a});K.wagon(tx,17,'z',{});for(const [q,c] of[[13.6,'y'],[20.2,'r']])box(M.cont[c],tx,1.12,q,2.44,2.59,6.06,{ts:1.2,solid:true});for(const q of[13.6,20.2]){for(const s of[-1,1])for(const e of[-1,1])box(fr,tx+s*1.17,1.12,q+e*2.98,.14,2.6,.14);}col(tx,1.12,16.9,2.44,2.59,12.7);
       const px=42.8,pz=-23,l=24;box(conc,px,0,pz,3.8,1.12,l,{ts:3,solid:true,surface:'concrete'});col(px,0,pz,3.8,1.12,l);contact(px,pz,3.8,l);box(yel,px+1.8,1.12,pz,.14,.012,l,{cast:false});for(let i=0;i<6;i++)sign('',px-1.91,.85,pz-10+i*4,-P2,4,.35,{stripe:true});
       K.stairs(px,pz+l/2,'-z',2.4,1.12,{block:conc});K.stairs(px,pz-l/2,'+z',2.4,1.12,{block:conc});K.stairs(px-1.9,pz+1,'+x',2.4,1.12,{block:conc});
-      for(const z of[pz-9,pz-1.5,pz+6]){for(const q of[px-1.5])box(fr,q,1.12,z,.2,3.3,.2,{solid:true}),col(q,1.12,z,.22,3.3,.22);line(fr,[px-1.5,4.3,z],[px+1.9,4.75,z],.08,{sq:true});line(fr,[px-1.5,3.2,z],[px+.2,4.5,z],.05,{sq:true});}box(sheet,px+.2,4.6,pz-1.5,4.2,.08,19,{rz:.13,solid:true,ts:2});
+      for(const z of[pz-9,pz-1.5,pz+6]){for(const q of[px-1.5])box(fr,q,1.12,z,.2,3.3,.2,{solid:true}),col(q,1.12,z,.22,3.3,.22).fix=true;line(fr,[px-1.5,4.3,z],[px+1.9,4.75,z],.08,{sq:true});line(fr,[px-1.5,3.2,z],[px+.2,4.5,z],.05,{sq:true});}box(sheet,px+.2,4.6,pz-1.5,4.2,.08,19,{rz:.13,solid:true,ts:2});
       K.group(px,1.12,pz,0,()=>{for(const [a,b] of[[-.5,-8],[.2,-3.6],[-.7,4.2],[.1,8]]){K.pallet(a,b,.1);}});for(const [a,b,h] of[[-.5,-8,1.1],[.2,-3.6,.9],[.1,8,1.1]]){box(canvas,px+a,1.25,pz+b,1.05,h,1,{c:.12,solid:true,surface:'wood'});col(px+a,1.12,pz+b,1.1,h+.13,1.1);}sign('BINARIO 1',px-1.62,3.7,pz-1.5,-P2,2.6,.6,{bg:'#2c5560',fg:'#fff'});
       box(redP,tx,.5,A-1.6,2.4,.9,.5);for(const s of[-1,1])box(fr,tx+s*.8,0,A-1.4,.2,1.4,.8);}
     // ---- vehicles and goods
@@ -66,7 +66,7 @@ MAPS.deposito={id:'deposito',name:'Deposito 7',desc:'Scalo container al tramonto
     K.bags(bag,-9.6,-3,4,'z');K.bags(bag,9.4,3.6,3.4,'z');K.bags(bag,-3,9.4,3.6,'x');K.bags(bag,4,-9.2,3.6,'x');K.bags(bag,-25,-12.4,4,'x');K.bags(bag,28,-14,3.6,'x');K.bags(bag,0,37.4,3.6,'x');K.bags(bag,-38,-33,3.6,'x');K.bags(bag,-6,-46,3.4,'x');
     // fences that split the lanes, with openings
     for(const q of[[-15.6,-20.4,-15.6,-12.8],[14,29.6,14,35.4],[-10.6,40.6,-4.4,40.6],[25.6,-41,25.6,-35.4],[29,13,35,13],[-38,-27,-31,-27]])K.fence(...q,2.5,{barb:false});
-    sign('ATTENZIONE  TRENI',44.5,2.6,30,0,2.4,.6,{stripe:true,two:true});cyl(fr,44.5,0,29.97,.06,2.9);col(44.5,0,29.97,.16,2.9,.16);
+    K.brk('trim',()=>{sign('ATTENZIONE  TRENI',44.5,2.6,30,0,2.4,.6,{stripe:true,two:true});cyl(fr,44.5,0,29.97,.06,2.9);col(44.5,0,29.97,.16,2.9,.16);});
     for(const [t,x,z,ry] of[['A1',-49.35,-22,P2],['A2',-49.35,-38,P2],['B1',-14,-49.35,0],['B2',14,-49.35,0],['C1',49.35,32,-P2],['D1',-16,49.35,Math.PI],['D2',16,49.35,Math.PI]])sign(t,x,4.6,z,ry,2.6,2,{bg:'#c8c2b2',fg:'#2c5560'});
     sign('VIETATO L\'ACCESSO',0,4.4,49.35,Math.PI,5,1,{bg:'#a8301d',fg:'#fff'});sign('CORVO NERO',0,4.6,-49.3,0,8,1.6,{bg:'#17181a',fg:'#d8d2c4',sub:'LOGISTICA E SICUREZZA PRIVATA'});
     K.reserve(()=>{scatterCrates(24);scatterBarrels(15,8);},[[-39,20,2],[-43.4,28.5,2],[-43.4,11,2.5],[-44,7,2],[-19.5,26.1,1.5],[42.8,-7.5,2],[42.8,-38.5,2],[37.5,-22,2]]);

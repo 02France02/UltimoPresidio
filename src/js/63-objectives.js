@@ -113,7 +113,7 @@ function stepStart(i,again){
   if(!again){CP.cp=i?mnNear(q.x,q.z):MAP.spawn[0].slice();const v=CP.vip&&CP.vip.obj.position;CP.vp=v?[v.x,v.z]:null;}
   else{CP.old=q0; // checkpoint: the field is cleared and the step begins again
     for(const n of npcs.slice())if(!n.alive||n.team!=='a'||n.K.still)removeSoldier(n);drones.slice().forEach(removeDrone);for(const b of bolts){b.on=false;b.m.visible=false;}
-    if(CP.vip){removeSoldier(CP.vip);CP.vip=null;if(CP.vp)vipSpawn(CP.vp);}waveBonus();mpEv(['wd']);}
+    if(CP.vip){removeSoldier(CP.vip);CP.vip=null;if(CP.vp)vipSpawn(CP.vp);}restoreBunkers();restoreBreakables();waveBonus();mpEv(['wd']);}
   game.ob.sp=CP.cp.map(r2);
   if(s.vip&&!CP.vip){vipSpawn(place('vip'));CP.vp=place('vip');}
   if(s.allies)alliesFill(s.allies);else{CP.allies.forEach(n=>{if(n.alive)removeSoldier(n);});CP.allies=[];}

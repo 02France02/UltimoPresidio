@@ -77,7 +77,7 @@ const PK={
       const p=vipFigure();vipPose(p,1,0,0);p.g.rotation.y=.6;g.add(p.g);g.fig=p;return g;},upd(g,st,v,dt){vipPose(g.fig,1,0,dt);}},
 };
 const props=new Map();
-function propOff(id){const p=props.get(id);props.delete(id);scene.remove(p.g);if(p.ring)p.g.ms.forEach(m=>m.dispose());(p.g.own||[]).forEach(x=>x.dispose());if(p.col){let i=colliders.indexOf(p.col);if(i>=0)colliders.splice(i,1);i=solids.indexOf(p.hit);if(i>=0)solids.splice(i,1);p.hit.geometry.dispose();}}
+function propOff(id){const p=props.get(id);props.delete(id);scene.remove(p.g);if(p.ring)p.g.ms.forEach(m=>m.dispose());(p.g.own||[]).forEach(x=>x.dispose());if(p.col){colDrop(p.col);cut(solids,p.hit);p.hit.geometry.dispose();}}
 function updateProps(dt){ // every frame, on every client
   radioTick(dt);const on=game.state==='playing'||game.state==='down'||game.state==='paused'||game.state==='dead',seen=new Set(),k=clamp(.62/renderer.toneMappingExposure,.15,2); // k: same brightness on screen by day and by night
   if(on)for(const e of game.ob.r||[]){const id='r:'+e[0];seen.add(id);let p=props.get(id);if(!p){const g=mkRing();scene.add(g);props.set(id,p={g,ring:true});g.pr=e[5];}
@@ -86,7 +86,7 @@ function updateProps(dt){ // every frame, on every client
     if(p&&(p.x!==e[2]||p.z!==e[3])){propOff(id);p=null;}
     if(!p){const g=K.make();g.position.set(e[2],0,e[3]);g.rotation.y=e[4];scene.add(g);props.set(id,p={g,x:e[2],z:e[3]});
       if(K.box){const [w,h,d]=K.box,s=Math.abs(Math.sin(e[4]))>.7,W0=s?d:w,D0=s?w:d; // solid: one cannot walk or shoot through it
-        p.col={min:new V3(e[2]-W0/2,0,e[3]-D0/2),max:new V3(e[2]+W0/2,h,e[3]+D0/2),prop:true};colliders.push(p.col);
+        p.col={min:new V3(e[2]-W0/2,0,e[3]-D0/2),max:new V3(e[2]+W0/2,h,e[3]+D0/2),prop:true};colBack(p.col);
         p.hit=new THREE.Mesh(new THREE.BoxGeometry(W0,h,D0),M.frame);p.hit.position.set(e[2],h/2,e[3]);p.hit.userData.surface='metal';p.hit.updateMatrixWorld();solids.push(p.hit);}}
     if(K.upd)K.upd(p.g,e[5]||0,e[6]||0,dt);}
   for(const id of [...props.keys()])if(!seen.has(id))propOff(id);

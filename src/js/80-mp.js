@@ -67,7 +67,7 @@ function mpSnapshot(){
     pk:pickups.map(p=>[p.id,KINDS.indexOf(p.kind),r2(p.g.position.x),r2(p.g.position.y),r2(p.g.position.z),p.keep?1:0]),
     pl:[[1].concat(mpState())].concat([...MP.remotes.values()].map(r=>[r.id,r2(r.tpos.x),r2(r.tpos.y),r2(r.tpos.z),r2(r.tyaw),r2(r.pitch),r.wi,r.alive?r.fl|4:r.fl&~4,r2(r.crouch),r.hp])),
     gr:grenades.map(grSnap),
-    bm:{c:bunkers.map(b=>b.pieces.map(m=>m.userData.cut?1:0).join('')),b:breakables.map(b=>b.alive?1:0).join(''),r:barrelSpecs.map(s=>s.alive?1:0).join(''),k:bunkers.map(b=>[Math.floor(b.hits+1e-6),b.down?1:0])},
+    bm:wkOld(), // what breaks travels as events (31-wreck.js)
     e:MP.ev};
 }
 function mpApplySnap(s){
@@ -90,21 +90,9 @@ function mpApplySnap(s){
   for(const e of s.gr||[]){gseen.add(e[0]);grMirror(e);}
   for(const g of grenades.slice())if(!gseen.has(g.id)){scene.remove(g.m);grenades.splice(grenades.indexOf(g),1);}
   for(const e of s.pl)if(e[0]!==MP.id)mpSetRemote(e[0],e.slice(1));
-  mpApplyWorld(s.bm);
+  wkFromOld(s.bm);
   mpHandleEvents(1,s.e);
 }
-function mpApplyWorld(bm){
-  breakables.forEach((b,i)=>{const a=bm.b[i]==='1';if(b.alive&&!a)breakIt(b);else if(!b.alive&&a)reviveBreakable(b);});
-  barrelSpecs.forEach((sp,i)=>{const a=bm.r[i]==='1';if(sp.alive&&!a){removeBarrel(sp.cur);if(!sp.cur.red)barrelFx(sp.cur);}else if(!sp.alive&&a)spawnBarrel(sp);});
-  bunkers.forEach((b,i)=>{const [h,dn]=bm.k[i];
-    if(dn&&!b.down)collapseBunker(b);
-    else if(!dn&&b.down)reviveBunker(b);
-    else if(!dn&&h>Math.floor(b.hits+1e-6)){bunkerHitFx(b,h);feed(h===1?'Il bunker è danneggiato':'Il bunker sta per crollare!');}
-    if(!b.down){b.hits=h;const c=bm.c[i];for(let j=0;j<b.pieces.length;j++){const m=b.pieces[j],ct=c[j]==='1';
-      if(ct&&!m.userData.cut&&m.userData.collider)cutPiece(m);
-      else if(!ct&&m.userData.cut){m.userData.cut=false;world.add(m);solids.push(m);colliders.push(m.userData.collider);}}}});
-}
-
 // ---- events (both directions)
 function mpHit(e,from){
   const dmg=clamp(+e[3]||0,0,1200);
@@ -217,7 +205,7 @@ function mpLobbyReset(msg){MP.room=null;MP.id=0;show('mp1',true);show('mp2',fals
 function mpBegin(){
   MP.on=true;MP.host=MP.id===MP.room.host;MP.remotes.forEach(mpDrop);MP.out=[];MP.ev=[];MP.sendT=MP.snapT=0;
   for(const p of MP.room.players)if(p.id!==MP.id)mpRemote(p.id);
-  show('mpm',false);startGame();
+  show('mpm',false);startGame();WRK.new.clear();mpToHost(['wkq']);
 }
 function mpOnMsg(m){
   switch(m.t){

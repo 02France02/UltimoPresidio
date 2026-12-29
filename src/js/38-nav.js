@@ -3,12 +3,12 @@
 // navDir(x,z,tx,tz,r) -> {x,z} unit vector to walk along (shared object: copy it), or null when there is no way. r = body radius.
 const NAV={C:.75,occ:new Map(),fields:[],key:'',t:0,out:{x:0,z:0},q:Array.from({length:16},()=>[])};
 function navOcc(r){ // 1 = blocked, 2 = free but next to a wall (a little more expensive)
-  const k=MAP.id+colliders.length;if(NAV.key!==k||time-NAV.t>5||time<NAV.t){NAV.key=k;NAV.t=time;NAV.occ.clear();}
+  const k=MAP.id+colV;if(NAV.key!==k&&(time-NAV.t>.25||NAV.map!==MAP)||time-NAV.t>5||time<NAV.t){NAV.key=k;NAV.map=MAP;NAV.t=time;NAV.occ.clear();} // not at every piece that falls: a few times per second at most
   const b=r>.9?1.6:r>.6?.85:.42;let o=NAV.occ.get(b);if(o)return o;
   const C=NAV.C,L=MAP.lim,n=Math.ceil(2*L/C)+1;o={n,g:new Uint8Array(n*n),b};NAV.occ.set(b,o);
   const mark=(c,m,v)=>{const x0=Math.max(0,Math.ceil((c.min.x-m+L)/C)),x1=Math.min(n-1,Math.floor((c.max.x+m+L)/C)),z0=Math.max(0,Math.ceil((c.min.z-m+L)/C)),z1=Math.min(n-1,Math.floor((c.max.z+m+L)/C));
     for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++)if(o.g[j*n+i]!==1)o.g[j*n+i]=v;};
-  const soft=new Set();if(r>1.2){for(const k of breakables)if(k.minR<5)soft.add(k.collider);for(const k of barrels)soft.add(k.collider);} // giants walk through crates, barriers and barrels
+  const soft=new Set();if(r>1.2){for(const k of breakables)if(k.minR<5)for(const c of k.cols)soft.add(c);for(const k of barrels)soft.add(k.collider);} // giants walk through crates, barriers and barrels
   for(const c of colliders){if(!c.ply&&(c.min.y>1.5||c.max.y<.3)||soft.has(c))continue;mark(c,b+.5,2);mark(c,b,1);} // ply: water and the like, stops only who walks
   return o;
 }

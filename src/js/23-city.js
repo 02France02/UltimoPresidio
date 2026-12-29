@@ -44,10 +44,11 @@ function cityLight(lights){ // bake: each texel sums the lights it can see
 function cityOff(){if(LMU.uLM.value!==LM_BLACK){LMU.uLM.value.dispose();LMU.uLM.value=LM_BLACK;}cityLamps.length=0;LMU.uRim.value.set(0);} // on every map change: no light left from the previous map
 
 // ---------------------------------------------------------------- geometry collector: thousands of parts, one mesh per material
-class CBatch{
-  constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.i=[];}
+const cbs=[]; // the batches of the map being built, so that a piece (KIT.brk) knows which part of them is its own
+class CBatch{ // s: where each face or object begins
+  constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.i=[];this.s=[];this.m=null;cbs.push(this);}
   quad(x,y,z,rx,ry,rz,ux,uy,uz,col,u0=0,v0=0,u1=1,v1=1){ // corner + right edge + up edge, facing right x up
-    const k=this.p.length/3;let nx=ry*uz-rz*uy,ny=rz*ux-rx*uz,nz=rx*uy-ry*ux;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
+    const k=this.p.length/3;this.s.push(k);let nx=ry*uz-rz*uy,ny=rz*ux-rx*uz,nz=rx*uy-ry*ux;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
     this.p.push(x,y,z,x+rx,y+ry,z+rz,x+rx+ux,y+ry+uy,z+rz+uz,x+ux,y+uy,z+uz);for(let i=0;i<4;i++){this.n.push(nx,ny,nz);this.c.push(col[0],col[1],col[2]);}
     this.u.push(u0,v0,u1,v0,u1,v1,u0,v1);this.i.push(k,k+1,k+2,k,k+2,k+3);}
   box(x0,y0,z0,x1,y1,z1,col,ts=2,skip=''){ // skip: faces that cannot be seen ('d' bottom, 'u' top, 'n' -z, 's' +z, 'w' -x, 'e' +x)
@@ -60,12 +61,12 @@ class CBatch{
     if(!skip.includes('d'))this.quad(x0,y0,z0,w,0,0,0,0,d,col,x0/ts,z0/ts,x1/ts,z1/ts);}
   cbox(x,y,z,w,h,d,col,ts,skip){this.box(x-w/2,y,z-d/2,x+w/2,y+h,z+d/2,col,ts,skip);} // centre of the base + size
   geo(g,m,col){ // any geometry, placed with a matrix
-    const k=this.p.length/3,P=g.attributes.position,Nn=g.attributes.normal,U=g.attributes.uv,v=new V3(),nm=new THREE.Matrix3().getNormalMatrix(m);
+    const k=this.p.length/3;this.s.push(k);const P=g.attributes.position,Nn=g.attributes.normal,U=g.attributes.uv,v=new V3(),nm=new THREE.Matrix3().getNormalMatrix(m);
     for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(m);this.p.push(v.x,v.y,v.z);v.fromBufferAttribute(Nn,i).applyMatrix3(nm).normalize();this.n.push(v.x,v.y,v.z);this.u.push(U?U.getX(i):0,U?U.getY(i):0);this.c.push(col[0],col[1],col[2]);}
     if(g.index)for(let i=0;i<g.index.count;i++)this.i.push(k+g.index.getX(i));else for(let i=0;i<P.count;i++)this.i.push(k+i);}
   mesh(mat,cast=false,recv=true){const g=new THREE.BufferGeometry();if(!this.i.length)return null;
     g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(this.u,2));g.setAttribute('color',new THREE.Float32BufferAttribute(this.c,3));g.setIndex(this.i);
-    const m=new THREE.Mesh(g,mat);m.castShadow=cast;m.receiveShadow=recv;m.userData.keep=true;m.frustumCulled=false;m.matrixAutoUpdate=false;world.add(m);return m;}
+    const m=this.m=new THREE.Mesh(g,mat);m.castShadow=cast;m.receiveShadow=recv;m.userData.keep=true;m.frustumCulled=false;m.matrixAutoUpdate=false;world.add(m);return m;}
 }
 const _cm=new THREE.Matrix4(),_cq=new THREE.Quaternion(),_ce=new THREE.Euler();
 const cmat=(x,y,z,ry=0,sx=1,sy=1,sz=1,rx=0,rz=0)=>_cm.compose(new V3(x,y,z),_cq.setFromEuler(_ce.set(rx,ry,rz)),new V3(sx,sy,sz));
@@ -210,7 +211,7 @@ const _lk=[],_lf=new V3();let lampT=0;
 function cityTick(dt){
   LMU.uTime.value=time%1000;if(!cityLamps.length)return;const e=eyeW;lampT-=dt;
   if(lampT<=0){lampT=.1;_lk.length=0;camera.getWorldDirection(_lf);
-    for(const l of cityLamps){if(l.s===undefined)l.s=0;const d=Math.hypot(l.x-e.x,l.z-e.z);l.d=d;l.on=d<46&&(l.x-e.x)*_lf.x+(l.z-e.z)*_lf.z>-1&&(l.nx===undefined||(e.x-l.x)*l.nx+(e.z-l.z)*l.nz>-.5)&&!segBlocked({x:e.x,y:Math.max(e.y,1.7),z:e.z},{x:l.x+(l.nx||0)*.5,y:Math.min(l.y,3.4),z:l.z+(l.nz||0)*.5});if(l.on||l.s>.02)_lk.push(l);}
+    for(const l of cityLamps){if(l.s===undefined)l.s=0;const d=Math.hypot(l.x-e.x,l.z-e.z);l.d=d;l.on=!l.dead&&d<46&&(l.x-e.x)*_lf.x+(l.z-e.z)*_lf.z>-1&&(l.nx===undefined||(e.x-l.x)*l.nx+(e.z-l.z)*l.nz>-.5)&&!segBlocked({x:e.x,y:Math.max(e.y,1.7),z:e.z},{x:l.x+(l.nx||0)*.5,y:Math.min(l.y,3.4),z:l.z+(l.nz||0)*.5});if(l.on||l.s>.02)_lk.push(l);}
     _lk.sort((a,b)=>a.d-b.d);}
   const nl=REFL.uNL.value=VR.on?6:NL,far=_lk.length>nl?_lk[nl].d:46;
   for(let i=0;i<NL;i++){const l=_lk[i],u=REFL.uL.value[i],c=REFL.uC.value[i];if(!l){c.set(0,0,0);continue;}

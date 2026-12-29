@@ -77,7 +77,7 @@ function coverPoints(){
       const at=(t,k=.52)=>[cx+nx*(dep+k)+(nx?0:t),cz+nz*(dep+k)+(nx?t:0)];
       const [mx,mz]=at(0),low=h<1.5&&!segBlocked(_se.set(mx,1.52,mz),_st.set(mx-nx*(dep*2+1.4),1.5,mz-nz*(dep*2+1.4)));
       if(low)for(let k=Math.max(1,Math.floor(half*2/1.6)),i=0;i<k;i++){const [x,z]=at(k>1?-half+.45+(2*half-.9)*i/(k-1):0);if(ok(x,z))out.push({x,z,nx,nz,low:true,px:x,pz:z,c,u:null});}
-      else for(const s of[-1,1]){const [x,z]=at(s*Math.max(0,half-.3)),[px,pz]=at(s*(half+.5));if(ok(x,z)&&ok(px,pz))out.push({x,z,nx,nz,low:false,px,pz,c,u:null});}}}
+      else for(const s of[-1,1]){if(c.sd&&c.sd[0]===!!nz&&c.sd[s>0?2:1])continue; /* the wall goes on: no leaning out there */const [x,z]=at(s*Math.max(0,half-.3)),[px,pz]=at(s*(half+.5));if(ok(x,z)&&ok(px,pz))out.push({x,z,nx,nz,low:false,px,pz,c,u:null});}}}
   return out;
 }
 const _top=[];

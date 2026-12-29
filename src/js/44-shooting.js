@@ -57,6 +57,7 @@ function hitscan(w,o,dir,k=1,pen=w.pen||0,gone=0){ // k: damage left, pen: what 
     const sf=obj.userData.surface;
     if(obj.userData.barrel){sparks(end,6,3,_t2);dealBarrel(obj.userData.barrel,dmg);}
     else impactFx(end,_t2,sf,!w.melee);
+    if(!w.melee)wkShot(obj,end,dmg);
     SND.impact(dist,sf);
     const c=obj.userData.collider; // wooden crates: the bullet comes out weaker on the other side
     if(pen>0&&sf==='wood'&&c&&!w.melee){let t=9;for(const a of ['x','y','z'])if(Math.abs(dir[a])>1e-4)t=Math.min(t,((dir[a]>0?c.max[a]:c.min[a])-end[a])/dir[a]);if(t>0&&t<1.7)return through(t+.03,.6);}

@@ -82,7 +82,7 @@ function hudWeapon(){
 const MPX=5;let planCv=null,planId='';
 function mapPlan(){
   if(planId===MAP.id&&planCv)return planCv;planId=MAP.id;
-  const B=MAP.b+2,n=Math.ceil(B*2*MPX),cv=planCv||(planCv=document.createElement('canvas'));cv.width=cv.height=n;const c=cv.getContext('2d');
+  const B=MAP.b+2,n=Math.ceil(B*2*MPX),cv=planCv||(planCv=document.createElement('canvas'));cv.width=cv.height=n; /* made again by wkTick after a change */const c=cv.getContext('2d');
   c.fillStyle='rgba(66,80,91,.85)';c.fillRect(2*MPX,2*MPX,MAP.b*2*MPX,MAP.b*2*MPX);
   c.strokeStyle='rgba(255,255,255,.07)';c.lineWidth=1;for(let i=10;i<MAP.b*2;i+=10){const q=(i+2)*MPX;c.beginPath();c.moveTo(q,0);c.lineTo(q,n);c.moveTo(0,q);c.lineTo(n,q);c.stroke();}
   const R=[];for(const k of colliders){const w=k.max.x-k.min.x,d=k.max.z-k.min.z;if(k.max.y<.4||Math.max(w,d)<.7)continue;R.push([(k.min.x+B)*MPX,(k.min.z+B)*MPX,w*MPX,d*MPX,k.min.y>1.7?2:k.max.y>2?1:0]);}

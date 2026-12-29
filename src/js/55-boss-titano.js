@@ -70,7 +70,7 @@ ET.titano={label:'Titano',score:3000,hp:4300,speed:1.9,range:[9,19],dmg:13,bspd:
   upd(n,dt){const p=n.obj.position,K=n.K,sn=Math.sin(n.yaw),cs=Math.cos(n.yaw);let wx=0,wz=0;
     n.tgT-=dt;if(n.tgT<=0||!n.tg||!n.tg.alive){n.tgT=2.5;acquire(n);}const seen=aimTGT(n.tg),dx=TGT.pos.x-p.x,dz=TGT.pos.z-p.z,d=Math.hypot(dx,dz)||1,blind=n.blindT>0;
     n.losT-=dt;if(n.losT<=0){n.losT=.25;n.los=seen&&!blind&&sees(_se.set(p.x,3.4,p.z),TGT.chest);if(n.los)n.lk.copy(TGT.chest);
-      n.soft.clear();for(const b of breakables)if(b.alive&&b.minR<5){n.soft.add(b.collider);if(Math.hypot(b.pos.x-p.x,b.pos.z-p.z)<1.5+b.rad*.6&&b.pos.y<2.5)breakIt(b);}
+      n.soft.clear();for(const b of breakables)if(b.alive&&b.minR<5){for(const c of b.cols)n.soft.add(c);if(Math.hypot(b.pos.x-p.x,b.pos.z-p.z)<1.5+b.rad*.6&&b.pos.y<2.5)wkBreak(b);}
       for(const b of barrels.slice())if(!b.dead){n.soft.add(b.collider);if(Math.hypot(b.pos.x-p.x,b.pos.z-p.z)<1.6)damageBarrel(b,999,0);}}
     n.aT-=dt;const hpk=n.hp/n.maxHp,to=(a,t)=>{n.act=a;n.aT=t;n.k=0;n.sT=0;};
     if(hpk<(n.ph===0?.66:n.ph===1?.33:-1)&&n.act!=='stag'){n.ph++;n.heat=0;to('stag',2.2);const q=new V3(p.x,p.y+3.4,p.z);throwPlates(n,3.4,9);mpEv(['pt',r2(q.x),3.4,r2(q.z),9]);explode(q,1.8,0,null,0);spawnPickup('ammo',p.x+sn*3,p.z+cs*3);banner(n.ph===1?'CORAZZA PERFORATA':'NUCLEI ESPOSTI',n.ph===1?'Il Titano accelera':'Mira ai nuclei: colpiscilo ora',2.2);}
