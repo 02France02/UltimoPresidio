@@ -63,10 +63,11 @@ function hitscan(w,o,dir,k=1,pen=w.pen||0,gone=0){ // k: damage left, pen: what 
   }
   return end;
 }
-function ejectShell(w,n=0){if(VR.on)return;
+function ejectShell(w,n=0){
   const s=shells[shellI++%shells.length],big=w.key==='shotgun',sc=w.sc||1;s.m.geometry=big?s.g2:s.g1;s.m.material=big?M.shellRed:M.brass;s.m.scale.set(big?1:Math.sqrt(sc),big?1:Math.sqrt(sc),big?1:sc);
   camera.getWorldDirection(_t1);_t2.crossVectors(_t1,camera.up).normalize();
   s.m.position.copy(camera.position).addScaledVector(_t1,.40+n*.01).addScaledVector(_t2,n?.03:lerp(.17,.05,adsT)).y-=lerp(.13,.06,adsT);
+  if(VR.on&&VR.ctl){aimRay(s.m.position,_t1);_t2.crossVectors(_t1,camera.up).normalize();s.m.scale.multiplyScalar(w.vrs||.8);s.m.position.addScaledVector(_t1,.02+n*.01).addScaledVector(_t2,.03);} // out of the weapon in the hand
   s.v.copy(_t2).multiplyScalar(n?rand(-.6,.2):rand(1.8,3)).addScaledVector(_t1,rand(-.6,.4)).add(player.vel);s.v.y+=n?rand(-.6,.2):rand(1.6,2.6);
   s.w.set(rand(-20,20),rand(-20,20),rand(-20,20));s.t=0;s.b=0;s.m.visible=true;
 }

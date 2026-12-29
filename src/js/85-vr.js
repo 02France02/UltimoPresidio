@@ -82,7 +82,8 @@ function vrHud(dt){
   vrFx(dt);vrHudT-=dt;if(vrHudT>0)return;vrHudT=.1; // wrist panel: about 10 times a second
   const w=W[curW],k=w.melee?'':w.ammo+'|'+w.reserve+'|'+(w.reloading?1:0);vrAmmo.visible=!!k&&vm.visible&&!vrUI.open;
   if(k&&k!==amKey){amKey=k;const a=amCv.getContext('2d');a.clearRect(0,0,128,64);vRound(a,1,1,126,62,8,'rgba(6,10,14,.6)');vTxt(a,w.reloading?'···':w.ammo,w.reserve===Infinity?64:50,33,46,w.ammo<=w.mag*.25&&!w.grenade?'#ff7a66':'#fff','center');if(w.reserve!==Infinity)vTxt(a,w.reserve,120,42,22,'#cfd8dd','right');amTex.needsUpdate=true;}
-  vrPanel.visible=!vrUI.open;if(!vrUI.open)vrWrist(vrCx);
+  vrPanel.visible=!vrUI.open;if(vrUI.open)return;
+  camera.getWorldDirection(_d);if(_d.dot(vrPanel.getWorldPosition(_t1).sub(camera.getWorldPosition(_t2)).normalize())>.5)vrWrist(vrCx); // redrawn and sent to the video card only while you can see it
 }
 function vrWrist(c){
   const P=player,w=W[curW],O=game.ob,T=teamScore();c.clearRect(0,0,640,424);vRound(c,2,2,636,420,18,'rgba(7,11,15,.86)','rgba(255,184,102,.8)',3);
@@ -177,9 +178,8 @@ function vrEnd(){
 const _vz=new V3(0,0,-1);
 // the arm that holds the shield reaches forward with it (only in VR)
 const vrArm=new THREE.Group();vrArm.visible=false;shieldG.add(vrArm);
-{const Z=new V3(0,0,1),limb=(a,b,w,m)=>{const A=new V3(...a),D=new V3(...b).sub(A),l=D.length(),e=new THREE.Mesh(new THREE.BoxGeometry(w,w,l),m);e.position.copy(A).addScaledVector(D,.5);e.quaternion.setFromUnitVectors(Z,D.normalize());vrArm.add(e);};
- limb([-.78,-.95,.55],[-.5,-.55,.18],.16,M.sleeve);limb([-.5,-.55,.18],[-.34,-.36,.03],.12,M.sleeve);
- const g=new THREE.Mesh(new THREE.BoxGeometry(.2,.16,.2),M.glove);g.position.set(-.3,-.32,.03);vrArm.add(g);}
+fist(vrArm,-.17,-.215,.075,0,true,new V3(-.55,-.75,.75),.62).rotation.z=-1.35;
+shieldG.traverse(m=>{if(m.isMesh&&m.material.emissive&&m.material!==M.lens){m.material=m.material.clone();m.material.emissive.setHex(0x3c444c);}}); // seen from behind it is always in the shade: in the headset it was a black wall
 // laser sight while aiming (grip)
 const vrLaser=new THREE.Mesh(CYZ(.004,1,6),new THREE.MeshBasicMaterial({color:new THREE.Color(6,.25,.15),fog:false}));vrLaser.visible=false;vrLaser.frustumCulled=false;scene.add(vrLaser);
 const vrDot=new THREE.Mesh(new THREE.SphereGeometry(.03,8,8),vrLaser.material);vrDot.visible=false;scene.add(vrDot);
@@ -361,7 +361,7 @@ function uiClose(){VR.hold=true;vrUI.open=false;uiMesh.visible=false;uiRay.visib
 function uiResume(){uiClose();if(game.state==='paused')resumeGame();}
 function vrUiUpdate(dt){
   if(vrUI.wait>0){uiMesh.visible=vrUI.open&&--vrUI.wait===0;if(vrUI.wait)return;if(VR.face!==null){vrFace(VR.face);VR.face=null;vrStand(player);rig.updateMatrixWorld(true);}VR.hx=camera.position.x;VR.hz=camera.position.z;uiPlace();}
-  const R=VR.ctl,L=vrC.find(c=>c.userData.hand&&c.userData.hand!==vrDom()&&c.userData.gp),gpR=R&&R.userData.gp,pv=VR.prevUI;
+  const L=vrC.find(c=>c.userData.hand&&c.userData.hand!==vrDom()&&c.userData.gp),R=VR.ctl&&VR.ctl.userData.gp?VR.ctl:L,gpR=R&&R.userData.gp,pv=VR.prevUI; // the weapon's controller is off: the other one points
   const bR=i=>!!(gpR&&gpR.buttons[i]&&gpR.buttons[i].pressed),bL=i=>!!(L&&L.userData.gp.buttons[i]&&L.userData.gp.buttons[i].pressed);
   const yEdge=bL(5)&&!pv.y,tEdge=bR(0)&&!pv.t;pv.y=bL(5);pv.t=bR(0);
   if(game.state==='dead'&&!(vrUI.open&&vrUI.screen==='end'))uiOpen('end');
@@ -369,11 +369,11 @@ function vrUiUpdate(dt){
   if(!vrUI.open)return;
   vrBack.visible=true;camera.getWorldPosition(vrBack.position);vrBack.material.opacity=(game.state==='menu'||game.state==='dead')?1:.6;
   uiFollow(dt);vrUI.t-=dt;if(vrUI.t<=0){vrUI.t=.5;if(vrUI.screen==='mp'||MP.on)uiDraw();} // lobby players, messages...
-  let hv=-1;
+  let hv=-1;uiRay.visible=!!R;
   if(R){R.getWorldPosition(_t1);R.getWorldQuaternion(_vq);_d.set(0,0,-1).applyQuaternion(_vq);uiRC.set(_t1,_d);
     const h=uiRC.intersectObject(uiMesh,false)[0];let len=3;
     if(h){len=h.distance;const x=h.uv.x*1280,y=(1-h.uv.y)*800;hv=vrUI.regs.findIndex(g=>x>=g.x&&x<=g.x+g.w&&y>=g.y&&y<=g.y+g.h);}
-    uiRay.visible=true;uiRay.position.copy(_t1).addScaledVector(_d,len/2);uiRay.scale.set(1,1,len);uiRay.lookAt(_t2.copy(_t1).addScaledVector(_d,len));}
+    uiRay.position.copy(_t1).addScaledVector(_d,len/2);uiRay.scale.set(1,1,len);uiRay.lookAt(_t2.copy(_t1).addScaledVector(_d,len));}
   if(hv!==vrUI.hover){vrUI.hover=hv;uiDraw();}
   if(tEdge&&hv>=0){vrPulse(R,.5,30);vrUI.regs[hv].fn();}
 }
