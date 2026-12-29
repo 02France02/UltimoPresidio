@@ -171,7 +171,8 @@ function soldierAI(n,dt){
   n.fl=(n.cr?1:0)|(aim?2:0)|(n.rlT>0?4:0)|(n.thrT>0?8:0)|(n.sp?16:0)|(n.shd?32:0)|(blind?64:0)|((Math.round((n.pit+1)*31.5)&63)<<8)|((n.pl||0)<<14);
   animUnit(n,dt);
 }
-function animUnit(n,dt){ // phones and headset: far units move their limbs every other frame
+function animUnit(n,dt){if(n.tag){const k=clamp(n.obj.position.distanceTo(eyeW)/7,.12,1);n.tag.scale.set(1.5*k,.375*k,1);} // the name does not fill the screen when an ally stands next to you
+  // phones and headset: far units move their limbs every other frame
   n.aT=(n.aT||0)+dt;n.aN=!n.aN;if(n.aN&&(TOUCH||VR.on)&&n.K.r<1&&n.obj.position.distanceToSquared(eyeW)>784)return;n.K.anim(n,n.aT);n.aT=0;
 }
 function infAnim(n,dt){ // pose from n.vel and n.fl: the same on the host and on the guests
