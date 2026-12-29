@@ -163,11 +163,11 @@ function updateBolts(dt){
   for(const b of bolts){if(!b.on)continue;b.t+=dt;const p=b.m.position;let done=b.t>3.5;
     for(let s=0;s<3&&!done;s++){p.addScaledVector(b.v,dt/3);
       if(hitU(b,p)){done=true;break;}
-      if(b.team==='e'){
+      if(b.team==='e'||duel()){
       const dx=p.x-player.pos.x,dz=p.z-player.pos.z;
-      if((player.alive||!MP.on)&&dx*dx+dz*dz<.2&&p.y>player.pos.y&&p.y<player.pos.y+H){bulletHitLocal(b.dmg,b.v.x,b.v.z,p.y,b.src,p);done=true;break;}
-      if(MP.host)for(const r of MP.remotes.values()){if(!r.alive)continue;const rx=p.x-r.pos.x,rz=p.z-r.pos.z;
-        if(rx*rx+rz*rz<.2&&p.y>r.pos.y&&p.y<r.pos.y+lerp(1.8,1.2,r.crouch)){mpDirect(r.id,['ph',b.dmg,r2(b.v.x),r2(b.v.z),r2(p.y),r2(b.src.x),r2(b.src.z)]);done=true;break;}}}
+      if((player.alive||!MP.on)&&!(duel()&&b.by===me())&&dx*dx+dz*dz<.2&&p.y>player.pos.y&&p.y<player.pos.y+H){if(duel())player.lastAtk={id:b.by,t:time};bulletHitLocal(b.dmg,b.v.x,b.v.z,p.y,b.src,p);done=true;break;}
+      if(MP.host)for(const r of MP.remotes.values()){if(!r.alive||(duel()&&r.id===b.by))continue;const rx=p.x-r.pos.x,rz=p.z-r.pos.z;
+        if(rx*rx+rz*rz<.2&&p.y>r.pos.y&&p.y<r.pos.y+lerp(1.8,1.2,r.crouch)){mpDirect(r.id,[duel()?'pd':'ph',r2(b.dmg),r2(b.v.x),r2(b.v.z),r2(p.y),r2(b.src.x),r2(b.src.z),b.by]);done=true;break;}}}
       if(done)break;
       if(p.y<.02||insideCollider(p)){sparks(p,5,3);fire.add(p.x,p.y,p.z,0,0,0,.09,.6,.2,8,2,.6,1);done=true;}}
     if(done){b.on=false;b.m.visible=false;}}

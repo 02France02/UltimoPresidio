@@ -18,7 +18,7 @@ const pt=k=>MAP.pts[k]||[0,0]; // named place of the map
 // end of the match for everybody. r = {win:true|false|null, h3, h1, html, stars}
 function endMatch(r){
   if(game.over)return;game.over=r;game.timeLeft=Math.max(0,game.timeLeft||0);
-  if(MP.on)mpAll(['ov',r]);if(MP.host)mpSend({t:'end'}); // 'ov' must go out first: after 'end' the server stops relaying
+  if(MP.host){mpSnap();mpAll(['ov',r]);mpSend({t:'end'});} // the last snapshot first: score, objective, events still waiting. 'ov' before 'end': after it the server stops relaying
   finishMatch(r);
 }
 

@@ -28,12 +28,12 @@ function spawnAt(initial){ // initial: fixed spot per player; later: the free sp
   const free=(x,z)=>!colliders.some(c=>c.min.y<1.5&&c.max.y>.2&&x>c.min.x-.6&&x<c.max.x+.6&&z>c.min.z-.6&&z<c.max.z+.6);
   if(duel()){
     if(initial){const ix=MP.room?MP.room.players.findIndex(q=>q.id===MP.id):0,p=MAP.spawn[Math.max(0,ix)%2];if(free(p[0],p[1]))return p;} // by seat in the room, not by id (a late joiner has id 3)
-    const o=[...MP.remotes.values()].find(r=>r.alive);let best=null,bd=-1;
-    for(const p of MAP.spawn){if(!free(p[0],p[1]))continue;const d=o?Math.hypot(o.pos.x-p[0],o.pos.z-p[1]):0;if(d>bd){bd=d;best=p;}}
+    const o=[...MP.remotes.values()][0],k=MP.id===MP.room.host?0:1;let best=null,bd=-1; // both down together: each has his own half of the points, so they never come back side by side
+    for(const [i,p] of MAP.spawn.entries()){if(!free(p[0],p[1])||(o&&!o.alive&&i%2!==k))continue;const d=o?Math.hypot(o.pos.x-p[0],o.pos.z-p[1]):0;if(d>bd){bd=d;best=p;}}
     if(best)return best;
   }
   const m=MODES[game.mode],s=(m&&m.spawn&&m.spawn(initial))||MAP.spawn[0];
-  return [s[0]+(MP.on?-3+(MP.id-1)*2:0),s[1]];
+  return [s[0]+(MP.on?-3+Math.max(0,MP.room.players.findIndex(q=>q.id===MP.id))*2:0),s[1]]; // by seat: the ids keep growing when people come and go
 }
 const VR = {on:false,session:null,ctl:null,left:null,snap:0,sw:0,prev:{},prevUI:{},pausing:false,vig:0,snapT:0}; // ctl = right controller (weapon), left = wrist panel + shield
 const anyIn = f => f(player.pos) || [...MP.remotes.values()].some(r => f(r.pos)); // any player (local or remote) satisfies f(pos)

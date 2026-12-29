@@ -11,9 +11,9 @@ function mkGrenadeMesh(k=0){
   const m=p.clone();scene.add(m);return m;
 }
 function spawnGrenade(x,y,z,vx,vy,vz,owner,k=0){const m=mkGrenadeMesh(k);m.position.set(x,y,z);const g={id:++grId,m,vel:new V3(vx,vy,vz),t:0,owner:owner||0,k};grenades.push(g);if(k===3)m.lookAt(_t1.copy(m.position).add(g.vel));return g;}
-NETH.thr=(from,k,x,y,z,vx,vy,vz)=>{const r=MP.remotes.get(from),n=[k,x,y,z,vx,vy,vz].map(Number);if(!r||!n.every(Number.isFinite)||!(k>=0&&k<=3)||Math.hypot(n[1]-r.pos.x,n[3]-r.pos.z)>5)return;
+NETH.thr=(from,k,x,y,z,vx,vy,vz)=>{const r=MP.remotes.get(from),n=[k,x,y,z,vx,vy,vz].map(Number);if(!r||!n.every(Number.isFinite)||!(k>=0&&k<=3)||Math.hypot(n[1]-r.pos.x,n[3]-r.pos.z)>5||grenades.filter(g=>g.owner===from).length>11)return;
   const L=k===3?70:25;spawnGrenade(n[1],n[2],n[3],clamp(n[4],-L,L),clamp(n[5],-L,L),clamp(n[6],-L,L),from,k|0);};
-function launch(k,x,y,z,vx,vy,vz){if(isGuest())mpToHost(['thr',k,r2(x),r2(y),r2(z),r2(vx),r2(vy),r2(vz)]);else spawnGrenade(x,y,z,vx,vy,vz,MP.id||1,k);}
+function launch(k,x,y,z,vx,vy,vz){player.thrAt=time;if(isGuest())mpToHost(['thr',k,r2(x),r2(y),r2(z),r2(vx),r2(vy),r2(vz)]);else spawnGrenade(x,y,z,vx,vy,vz,MP.id||1,k);}
 function throwGrenade(k=0){
   aimRay(_o,_d);
   launch(k,_o.x+_d.x*.6,_o.y+_d.y*.6-.15,_o.z+_d.z*.6,_d.x*14+player.vel.x*.5,_d.y*14+3.2,_d.z*14+player.vel.z*.5);
@@ -53,7 +53,7 @@ function endGrenade(i){const g=grenades[i],p=g.m.position;grenades.splice(i,1);s
 function rocketStep(g,dt){ // true when it blows up
   const p=g.m.position,ox=p.x,oy=p.y,oz=p.z;g.vel.y-=1.6*dt;
   for(let s=0;s<4;s++){p.addScaledVector(g.vel,dt/4);
-    for(const n of npcs)if(n.alive&&n.team!=='a'){const q=n.obj.position,r=(n.K.r||.42)+.25;if(Math.hypot(p.x-q.x,p.z-q.z)<r&&p.y>q.y-.1&&p.y<q.y+(n.K.h||1.8)+.2){damageSoldier(n,130,_t1.copy(g.vel).normalize(),false,g.owner);return true;}}
+    for(const n of npcs)if(n.alive&&(duel()?n.owner!==g.owner:n.team!=='a')){const q=n.obj.position,r=(n.K.r||.42)+.25;if(Math.hypot(p.x-q.x,p.z-q.z)<r&&p.y>q.y-.1&&p.y<q.y+(n.K.h||1.8)+.2){damageSoldier(n,130,_t1.copy(g.vel).normalize(),false,g.owner);return true;}}
     for(const d of drones)if(d.alive&&d.obj.position.distanceTo(p)<d.r+.3){damageDrone(d,150,_t1.copy(g.vel).normalize(),g.owner);return true;}
     if(duel())for(const r of MP.remotes.values())if(r.alive&&r.id!==g.owner&&Math.hypot(p.x-r.pos.x,p.z-r.pos.z)<.6&&p.y>r.pos.y&&p.y<r.pos.y+1.9)return true;
     if(duel()&&g.owner!==me()&&player.alive&&Math.hypot(p.x-player.pos.x,p.z-player.pos.z)<.6&&p.y>player.pos.y&&p.y<player.pos.y+1.9)return true;
