@@ -7506,7 +7506,8 @@ window.__hud={composer,updateHud,aimT,killFeed,banner,feed,updateMarkers,WICON,G
 const clock=new THREE.Clock();let time=0,fpsA=60;
 function frame(){
   const raw=clock.getDelta(),dt=Math.min(raw,.05);fpsA=lerp(fpsA,1/Math.max(dt,.001),.05);
-  try{step(dt);}catch(e){stepErr(e);}if(VR.on){vrUiUpdate(dt);vrHud(dt);preFrame();renderer.render(scene,camera);}else{autoRes(raw);composer.render();} // no post-processing in VR
+  try{step(dt);}catch(e){stepErr(e);}
+  try{if(VR.on){vrUiUpdate(dt);vrHud(dt);preFrame();renderer.render(scene,camera);}else{autoRes(raw);composer.render();}}catch(e){stepErr(e);} // no post-processing in VR
 }
 // An error in one frame must not freeze the picture: it is reported once and the game goes on
 const errSeen=new Set();function stepErr(e){const m=String(e&&e.message||e);if(errSeen.has(m))return;errSeen.add(m);console.error(e);feed('Errore del gioco: '+m.slice(0,90));}
