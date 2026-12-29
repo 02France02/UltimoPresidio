@@ -22,7 +22,7 @@ const mkUnit=(kind,team)=>{const K=ET[kind]||ET.fante,s=K.build(team);s.g.rotati
 function spawnSoldier(kind='fante',o={}){ // o: {team:'e'|'a', x, z, y (standing on something), hpK, hold (does not move from there), name, goal:[x,z], owner (player id that gets the kills)}
   let x=o.x,z=o.z;const team=o.team||'e',big=(ET[kind]||ET.fante).r>1?3.2:.9,L=MAP.lim-1;
   if(x===undefined&&big>1&&MAP.pts.boss&&!anyIn(p=>Math.hypot(p.x-MAP.pts.boss[0],p.z-MAP.pts.boss[1])<22))[x,z]=MAP.pts.boss;
-  if(x===undefined)for(let i=0;i<40;i++){const a=Math.random()*6.283;x=clamp(Math.cos(a)*L*1.7,-L,L);z=clamp(Math.sin(a)*L*1.7,-L,L);if(free(x,z,big,big,.4)&&!anyIn(p=>Math.hypot(x-p.x,z-p.z)<30))break;}
+  if(x===undefined)for(let i=0;i<40;i++){const a=Math.random()*6.283;x=clamp(Math.cos(a)*L*1.7,-L,L);z=clamp(Math.sin(a)*L*1.7,-L,L);if(free(x,z,big,big,.4)&&!anyIn(p=>Math.hypot(x-p.x,z-p.z)<30||(i<30&&!segBlocked(_se.set(p.x,p.y+1.6,p.z),_st.set(x,1.5,z)))))break;} // far, and out of sight if possible
   const n=mkUnit(kind,team),K=n.K;
   Object.assign(n,{id:++npcId,hp:K.hp*(1+game.wave*.04)*(team==='e'?dm().hp:1.6)*(o.hpK||1),fireT:rand(1,2.2),burst:0,burstT:0,los:false,losT:rand(.3),dir:Math.random()<.5?-1:1,dirT:rand(2,5),range:rand(K.range[0],K.range[1]),eye:new V3(),lk:new V3(),hold:!!o.hold,goal:o.goal||null,owner:o.owner||0,name:o.name||'',
     mode:'free',cov:null,covT:0,up:false,upT:0,want:K.range[1],flank:Math.random()<.4?(Math.random()<.5?-1:1)*rand(.8,1.4):0,thk:rand(.4),openT:0,tg:null,tgT:0,seeT:9,mag:K.mag||30,rlT:0,thrT:0,sup:0,path:null,pi:0,px:x,pz:z,pT:.8,stuck:0,cr:0,pit:0,r:K.r});
@@ -187,7 +187,7 @@ const _bo=new V3(),_bd=new V3();
 const panOf=(x,z)=>{const tx=x-player.pos.x,tz=z-player.pos.z,d=Math.hypot(tx,tz);return clamp((tx*Math.cos(player.yaw)-tz*Math.sin(player.yaw))/Math.max(4,d),-1,1);};
 function muzzleOf(n,o=_bo){const p=n.obj.position,sn=Math.sin(n.yaw),cs=Math.cos(n.yaw);return o.set(p.x+sn*.75-cs*.1,p.y+((n.fl&1)?1.02:1.44),p.z+cs*.75+sn*.1);}
 function foeBolt(n,o,dir,speed,dmg,style=0){ // style: 0 normal, 2 heavy
-  const b=bolts.find(x=>!x.on);if(!b)return;b.m.position.copy(o);b.v.copy(dir).multiplyScalar(speed);b.on=true;b.t=0;b.team=n.team;b.by=n.owner||0;b.dmg=dmg*(n.team==='e'?(1+Math.min(12,game.wave)*.03)*dm().dmg:1.4);b.src.copy(n.obj.position);boltLook(b,style||(n.team==='a'?1:0));b.m.lookAt(_n.copy(o).add(dir));b.m.visible=true;
+  const b=bolts.find(x=>!x.on);if(!b)return;b.m.position.copy(o);if(n.obj&&n.K&&n.K.r<1&&segBlocked(_t3.set(n.obj.position.x,o.y,n.obj.position.z),o))b.m.position.copy(_t3); /* muzzle through a wall: the wall takes the shot */b.v.copy(dir).multiplyScalar(speed);b.on=true;b.t=0;b.team=n.team;b.by=n.owner||0;b.dmg=dmg*(n.team==='e'?(1+Math.min(12,game.wave)*.03)*dm().dmg:1.4);b.src.copy(n.obj.position);boltLook(b,style||(n.team==='a'?1:0));b.m.lookAt(_n.copy(o).add(dir));b.m.visible=true;
 }
 function aimDir(n,o,at,speed,acc,out=_bd){ // direction from o to the target, with lead and error
   const d=o.distanceTo(at||TGT.chest);if(at)out.copy(at);else out.copy(aimAt(o.x,o.z)).addScaledVector(TGT.vel,d/speed*(n.lead||.5));out.sub(o).normalize();

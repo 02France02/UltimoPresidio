@@ -41,7 +41,7 @@ const DT={
   seeker:{hp:35,r:.4,speed:10.2,agil:2.2,score:75,label:'Kamikaze',anim(d){d.obj.userData.rig.b.hot.scale.setScalar(.8+.45*Math.abs(Math.sin(time*9)));d.obj.rotation.z=time*3;}},
   bomber:{hp:170,r:.85,speed:11,score:220,label:'Bombardiere',upd:bomberUpd,anim(d){d.obj.userData.rig.b.bay.visible=true;}},
 }; // optional: upd(d,dt) own behaviour, anim(d,dt) also on the guests' copies (d.fl travels), die(d,selfDet), fall(d,dt) the way it comes down, armor(d,dmg,dir,by)
-const DIFF={easy:{hp:.7,dmg:.45,cd:1.35,n:.75,acc:1.5},normal:{hp:.95,dmg:.72,cd:1.05,n:1,acc:1.15},hard:{hp:1.2,dmg:1.05,cd:.85,n:1.2,acc:.85}}; // enemy health / damage / fire interval / count / spread
+const DIFF={easy:{hp:.7,dmg:.45,cd:1.35,n:.75,acc:1.5},normal:{hp:.95,dmg:.72,cd:1.05,n:1,acc:1.15},hard:{hp:1.2,dmg:.92,cd:.88,n:1.2,acc:.9}}; // enemy health / damage / fire interval / count / spread
 // team modes: half of the enemies are busy with our bots, so each of them has to count more
 const DIFF_T={easy:{hp:.9,dmg:.75,cd:1.15,n:1,acc:1.3},normal:{hp:1.35,dmg:1.2,cd:.85,n:1,acc:.88},hard:{hp:1.65,dmg:1.8,cd:.7,n:1,acc:.7}};
 const DIFF_C={};function campDiff(n){for(const k in DIFF)DIFF_C[k]={...DIFF[k],dmg:DIFF[k].dmg*(.65+.04*n)};} // campaign: the first missions hurt less, the last one as much as survival
@@ -156,6 +156,7 @@ function bulletHitLocal(dmg,vx,vz,y,src,p){
   if(shieldBlock(vx,vz,y)){player.lastHurt=0;shieldHit(dmg);sparks(p,8,3.5);SND.clang();player.shake=Math.min(1.2,player.shake+.12);if(VR.on){vrPulse(VR.ctl,.5,60);vrPulse(VR.left,.5,60);}}
   else hurt(dmg,src);
 }
+const _bp=new V3();
 function updateBolts(dt){
   updateFoeFx(dt);
   if(isGuest()){for(const b of bolts)if(b.on)b.m.position.addScaledVector(b.v,dt);return;} // the host sends the bolts: here they only glide between snapshots
@@ -165,7 +166,7 @@ function updateBolts(dt){
     if(b.team==='a')for(const d of drones)if(d.alive&&d.obj.position.distanceToSquared(p)<d.r*d.r*1.3){damageDrone(d,b.dmg,_n.copy(b.v).normalize(),b.by);sparks(p,4,3);return true;}
     return false;};
   for(const b of bolts){if(!b.on)continue;b.t+=dt;const p=b.m.position;let done=b.t>3.5;
-    for(let s=0;s<3&&!done;s++){p.addScaledVector(b.v,dt/3);
+    for(let s=0;s<3&&!done;s++){_bp.copy(p);p.addScaledVector(b.v,dt/3);
       if(hitU(b,p)){done=true;break;}
       if(b.team==='e'){
       const dx=p.x-player.pos.x,dz=p.z-player.pos.z;
@@ -173,7 +174,7 @@ function updateBolts(dt){
       if(MP.host)for(const r of MP.remotes.values()){if(!r.alive)continue;const rx=p.x-r.pos.x,rz=p.z-r.pos.z;
         if(rx*rx+rz*rz<.2&&p.y>r.pos.y&&p.y<r.pos.y+lerp(1.8,1.2,r.crouch)){mpDirect(r.id,['ph',b.dmg,r2(b.v.x),r2(b.v.z),r2(p.y),r2(b.src.x),r2(b.src.z)]);done=true;break;}}}
       if(done)break;
-      if(p.y<.02||insideCollider(p)){sparks(p,5,3);fire.add(p.x,p.y,p.z,0,0,0,.09,.6,.2,8,2,.6,1);done=true;}}
+      if(p.y<.02||segBlocked(_bp,p)){sparks(p,5,3);fire.add(p.x,p.y,p.z,0,0,0,.09,.6,.2,8,2,.6,1);done=true;}}
     if(done){b.on=false;b.m.visible=false;}}
 }
 

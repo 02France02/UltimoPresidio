@@ -129,6 +129,7 @@ function updateWeapon(dt){
   const w=W[curW],P=player;
   adsT=damp(adsT,P.wantAds?1:0,15*MOD.ads*w.adsK,dt);if(P.wantAds&&adsT>.995)adsT=1;sprintT=damp(sprintT,P.sprinting?1:0,9,dt);
   // fire
+  for(const i of inv)if(i>=0&&i!==curW&&W[i].cool>0)W[i].cool-=dt; // also what is not in the hand (quick grenade)
   w.cool-=dt;mouse.buf-=dt;w.idle=(w.idle||0)+dt;if(w.idle>.32&&!w.cyl)w.shotN=0;
   const ready=w.cool<=0&&switchTo<0&&switchT<.3&&sprintT<.5;
   if(w.reloading&&w.rl==='shell'&&!w.first&&w.ammo>0&&mouse.buf>0)w.reloading=false; // the pump gun can stop reloading to fire

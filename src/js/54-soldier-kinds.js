@@ -30,7 +30,7 @@ infantry('granatiere',{label:'Granatiere',score:180,hp:135,speed:3,range:[17,28]
     const t=1.05+dist*.022,x=clamp(n.lk.x+(n.los?TGT.vel.x*t*.55:0)+rand(-1.2,1.2)*dm().acc,-MAP.lim,MAP.lim),z=clamp(n.lk.z+(n.los?TGT.vel.z*t*.55:0)+rand(-1.2,1.2)*dm().acc,-MAP.lim,MAP.lim);
     lob('gren',o,x,z,{t,arc:2.5+dist*.2,fuse:.3,r:4.3,dmg:K.dmg*dm().dmg,team:n.team,by:n.owner});n.mag--;n.fireT=n.mag>0&&Math.random()<.4?.7:rand(K.cd[0],K.cd[1])*dm().cd;shotFx(n,o,'foeLaunch');}});
 // ---- shield bearer: the shield stops everything from the front -> flanks, back, feet; it opens when it reloads and when something explodes nearby
-infantry('scudato',{label:'Scudato',score:200,hp:150,speed:2.5,range:[5,11],dmg:4,bspd:60,burst:[4,6],burstDt:.09,cd:[1,1.8],sight:45,mag:18,rl:2.4,snd:'foeSmg',rush:60,
+infantry('scudato',{label:'Scudato',score:200,hp:150,speed:2.5,range:[5,11],dmg:3.2,bspd:60,burst:[4,6],burstDt:.09,cd:[1,1.8],sight:45,mag:18,rl:2.4,snd:'foeSmg',rush:60,
   gun(n,dt,dist){const K=n.K;n.opT=Math.max(0,(n.opT||0)-dt);n.shd=n.opT>0||n.rlT>0||n.blindT>0;if(n.opT>0){n.burst=0;return;}
     if(n.rlT>0){n.rlT-=dt;if(n.rlT<=0)n.mag=K.mag;return;}if(n.mag<=0){n.rlT=K.rl;n.burst=0;return;}n.fireT-=dt;
     if(n.burst>0){n.burstT-=dt;if(n.burstT<=0){n.burstT=K.burstDt;n.burst--;n.mag--;const o=muzzleOf(n);o.x-=Math.cos(n.yaw)*.22;o.z+=Math.sin(n.yaw)*.22;foeBolt(n,o,aimDir(n,o,null,K.bspd,1.6),K.bspd,K.dmg);shotFx(n,o,K.snd);if(!n.burst)n.fireT=rand(K.cd[0],K.cd[1])*dm().cd;}}
