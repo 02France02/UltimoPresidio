@@ -2,8 +2,10 @@
 const clock=new THREE.Clock();let time=0,fpsA=60;
 function frame(){
   const raw=clock.getDelta(),dt=Math.min(raw,.05);fpsA=lerp(fpsA,1/Math.max(dt,.001),.05);
-  step(dt);if(VR.on){vrUiUpdate(dt);vrHud(dt);preFrame();renderer.render(scene,camera);}else{autoRes(raw);composer.render();} // no post-processing in VR
+  try{step(dt);}catch(e){stepErr(e);}if(VR.on){vrUiUpdate(dt);vrHud(dt);preFrame();renderer.render(scene,camera);}else{autoRes(raw);composer.render();} // no post-processing in VR
 }
+// An error in one frame must not freeze the picture: it is reported once and the game goes on
+const errSeen=new Set();function stepErr(e){const m=String(e&&e.message||e);if(errSeen.has(m))return;errSeen.add(m);console.error(e);feed('Errore del gioco: '+m.slice(0,90));}
 // A hidden tab gets no frames: online it goes on with the messages of the others, otherwise a leader who looks elsewhere would stop everybody
 function hiddenStep(){for(let d=Math.min(clock.getDelta(),.5);d>0;d-=.05)step(Math.min(d,.05));}
 function step(dt){

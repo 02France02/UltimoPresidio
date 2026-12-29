@@ -480,7 +480,7 @@
     <footer>
       <button id="setbtn">Impostazioni</button><button id="openkeys">Comandi</button><button id="legbtn">Guida</button>
       <button class="tonly" id="fsbtn">Schermo intero</button><button class="hidden" id="vrbtn">Entra in VR</button>
-      <span id="best"></span><span class="ver">v1.0</span>
+      <span id="best"></span><span class="ver">v1.1</span>
     </footer>
   </section>
   <section id="s_gen" class="hidden"></section>
@@ -605,6 +605,11 @@ const TOUCH = matchMedia('(pointer:coarse)').matches || new URLSearchParams(loca
 const NOLOCK = new URLSearchParams(location.search).has('nolock') || TOUCH; // no pointer lock on touch screens
 let vpW=innerWidth,vpH=innerHeight;addEventListener('resize',()=>{vpW=innerWidth;vpH=innerHeight;}); // reading innerWidth every frame makes the browser lay the page out again
 const tj = {x:0,y:0,sprint:false,jump:false,crouch:false}; // virtual joystick + buttons
+// Stick of the phone and of the headset (x right, y forward, -1..1): the further you push, the faster you walk; all the way forward you run
+function stickMove(x,y,dead){
+  const m=Math.hypot(x,y),k=m<dead?0:Math.min(1,(m-dead)/(.85-dead))/m;tj.x=x*k;tj.y=y*k;
+  tj.sprint=m>(tj.sprint?.78:.87)&&y>m*.5; // two thresholds: no flicker between walking and running
+}
 if(TOUCH)document.body.classList.add('touch');
 const MP = {on:false,host:false,id:0,ws:null,room:null,remotes:new Map(),out:[],ev:[],sendT:0,snapT:0}; // multiplayer state (host simulates, guests mirror)
 // Network events added by single files. NETH.name=(from,...args): guest -> host, send with mpToHost(['name',...args]).
@@ -904,8 +909,10 @@ T.metal=bakeTex(256,`void tex(vec2 u,out vec3 c,out float h,out float r){vec4 a=
 T.grain=bakeTex(128,`void tex(vec2 u,out vec3 c,out float h,out float r){vec4 a=texture2D(uN,u*2.0),b=texture2D(uN,u);h=b.a*0.6+a.r*0.4;c=vec3(0.9);r=0.42+(b.a-0.5)*0.25+(a.r-0.5)*0.35;}`,1.1);
 for(const k of ['normalMap','roughnessMap'])T.grain[k].repeat.set(6,6);
 flushBakes();
-canvas.addEventListener('webglcontextlost',()=>pauseGame()); // the picture is gone for a moment: better the pause menu than a black screen
-canvas.addEventListener('webglcontextrestored',()=>{for(const f of bakes)f();renderer.setRenderTarget(null);envPhoto();sunFarN=0;});
+// The video card dropped the page: without its picture the game looks frozen while the pause menu still works. Say it, and offer to reload if it does not come back
+canvas.addEventListener('webglcontextlost',()=>{pauseGame();if(!window.__booted)return;const l=$('loading');$('loadt').textContent='Riavvio la grafica';show('loading',true);
+  const wait=n=>setTimeout(()=>{if(!renderer.getContext().isContextLost())return;if(n>0){wait(document.hidden?n:n-1);return;}$('loadt').textContent='La scheda grafica non risponde. Tocca o clicca per ricaricare: livello e crediti sono salvi.';l.onclick=()=>location.reload();},1000);wait(6);});
+canvas.addEventListener('webglcontextrestored',()=>{for(const f of bakes)f();renderer.setRenderTarget(null);envPhoto();sunFarN=0;$('loading').onclick=null;if(window.__booted)show('loading',false);});
 function radialTex(stops,srgb=true){const c=cnv(128),x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);
   stops.forEach(([p,col])=>g.addColorStop(p,col));x.fillStyle=g;x.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t;}
 T.flash=radialTex([[0,'rgba(255,255,255,1)'],[.22,'rgba(255,225,150,.85)'],[.55,'rgba(255,140,40,.28)'],[1,'rgba(255,100,0,0)']]);
@@ -3502,7 +3509,7 @@ resetMod();
 const ARM=[0,.15,.3,.45],ARM_NAME=['','Giubbotto leggero','Armatura tattica','Armatura pesante'],ADR_T=12,shieldMax=()=>50+25*player.armor,RS_MAX=200,RS_REGEN=40;
 const chest=new V3();
 // configurable keys: two slots per action
-const ACTIONS=[['forward','Avanti'],['back','Indietro'],['left','Sinistra'],['right','Destra'],['sprint','Corsa'],['crouch','Accovacciati'],['jump','Salto'],['reload','Ricarica'],['w1','Slot 1'],['w2','Slot 2'],['w3','Slot 3'],['w4','Slot 4'],['take','Prendi / scambia arma'],['skill','Abilità'],['gren','Granata rapida']];
+const ACTIONS=[['forward','Avanti'],['back','Indietro'],['left','Sinistra'],['right','Destra'],['sprint','Trattieni il respiro (mirino)'],['crouch','Accovacciati'],['jump','Salto'],['reload','Ricarica'],['w1','Slot 1'],['w2','Slot 2'],['w3','Slot 3'],['w4','Slot 4'],['take','Prendi / scambia arma'],['skill','Abilità'],['gren','Granata rapida']];
 const KB_DEF={forward:['KeyW',''],back:['KeyS',''],left:['KeyA',''],right:['KeyD',''],sprint:['KeyQ',''],crouch:['ShiftLeft','KeyC'],jump:['Space',''],reload:['KeyR',''],w1:['Digit1',''],w2:['Digit2',''],w3:['Digit3',''],w4:['Digit4',''],take:['KeyT',''],skill:['KeyF',''],gren:['KeyG','']};
 const KB=JSON.parse(JSON.stringify(KB_DEF));
 try{const s=JSON.parse(localStorage.getItem('up_keys')||'null');if(s)for(const a in KB_DEF)if(Array.isArray(s[a])&&s[a].length===2&&s[a].every(c=>typeof c==='string'))KB[a]=s[a];
@@ -3592,7 +3599,9 @@ function updatePlayer(dt){
   const sliding=P.slideT>0;if(sliding)P.slideT=Math.max(0,P.slideT-dt);
   const crouch=cNow||sliding;P.crouchT=damp(P.crouchT,crouch?1:0,12,dt);
   const isSh=!!W[curW].shield,wantAds=mouse.r&&switchTo<0&&(isSh||!W[curW].reloading); // in VR the grip aims (or raises the shield)
-  const sprinting=(down('sprint')||tj.sprint)&&f>0&&!wantAds&&!crouch&&!mouse.l&&(P.onGround||(P.sprinting&&!P.vault));
+  P.calmT=wantAds||mouse.l||mouse.buf>0?.35:Math.max(0,(P.calmT||0)-dt); // the weapon stays up between one shot and the next
+  const sprinting=(down('forward')||tj.sprint)&&f>0&&!crouch&&P.calmT<=0&&( // going forward you run by yourself; sideways and backwards you walk
+    P.onGround||(P.sprinting&&!P.vault));
   P.sprinting=sprinting;P.wantAds=wantAds;P.shieldUp=isSh&&wantAds;
   P.rsT+=dt;if(P.rsT>=3&&P.rsHp<RS_MAX)P.rsHp=Math.min(RS_MAX,P.rsHp+RS_REGEN*dt); // regenerates after 3 s without being hit
   if(P.rsBroken&&P.rsHp>=RS_MAX*.25)P.rsBroken=false;
@@ -6014,14 +6023,14 @@ const TIPS={fante:'Fuciliere: cerca la distanza media',assalto:'Pompa in mano, t
 function renderHelp(){
   const n=a=>KB[a].filter(Boolean).map(keyName).join(' / ')||'—',box=$('keyhelp');let h='';
   const sec=(t,rows)=>{h+='<section><h4>'+t+'</h4><dl>'+rows.map(([a,b])=>'<div><dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd></div>').join('')+'</dl></section>';};
-  sec('Comandi',TOUCH?[['Muoviti','Trascina a sinistra; spingi in alto fino in fondo per correre'],['Guarda','Trascina a destra, anche mentre tieni premuto Fuoco o Mira'],['Pulsanti','Fuoco, Mira o scudo, Salto, Giù, Ricarica, Abilità, Granata, Prendi, armi 1-4'],['Scivolata','Tocca Giù mentre corri'],['Scavalca','Tocca Salto andando contro un ostacolo basso'],['Posizione dei tasti','Comandi, poi Layout pulsanti']]
-   :[['Movimento',['forward','left','back','right'].map(n).join(' ')],['Corsa',n('sprint')],['Salto e scavalcamento',n('jump')+' (contro un ostacolo basso lo scavalchi)'],['Accovacciati e scivolata',n('crouch')+' (scivoli se stai correndo)'],['Fuoco e mira','Clic sinistro e clic destro (con lo scudo: lo alzi)'],['Ricarica',n('reload')],['Abilità della classe',n('skill')],['Granata rapida',n('gren')],['Armi',['w1','w2','w3','w4'].map(n).join(' ')+' o rotellina'],['Prendi o scambia arma',n('take')],['Pausa','Esc']]);
+  sec('Comandi',TOUCH?[['Muoviti','Trascina a sinistra; più spingi, più vai veloce. In avanti fino in fondo corri'],['Guarda','Trascina a destra, anche mentre tieni premuto Fuoco o Mira'],['Pulsanti','Fuoco, Mira o scudo, Salto, Giù, Ricarica, Abilità, Granata, Prendi, armi 1-4'],['Scivolata','Tocca Giù mentre corri'],['Scavalca','Tocca Salto andando contro un ostacolo basso'],['Posizione dei tasti','Comandi, poi Layout pulsanti']]
+   :[['Movimento',['forward','left','back','right'].map(n).join(' ')],['Corsa','Automatica quando vai avanti'],['Mirino del cecchino',n('sprint')+' trattiene il respiro'],['Salto e scavalcamento',n('jump')+' (contro un ostacolo basso lo scavalchi)'],['Accovacciati e scivolata',n('crouch')+' (scivoli se stai correndo)'],['Fuoco e mira','Clic sinistro e clic destro (con lo scudo: lo alzi)'],['Ricarica',n('reload')],['Abilità della classe',n('skill')],['Granata rapida',n('gren')],['Armi',['w1','w2','w3','w4'].map(n).join(' ')+' o rotellina'],['Prendi o scambia arma',n('take')],['Pausa','Esc']]);
   sec('Modalità',Object.values(MODES).map(m=>[m.name,m.desc]));
   sec('Classi',Object.values(CLASSES).map(c=>[c.name+(c.lv>1?' (liv. '+c.lv+')':''),SKILLS[c.skill].name+': '+SKILLS[c.skill].desc]));
   sec('Nemici',[...Object.entries(ET),...Object.entries(DT)].map(([k,K])=>[K.label,K.desc||TIPS[k]||'']));
   sec('Sul campo',[['Salute','Torna da sola dopo 2 secondi senza colpi. Se cadi rientri dopo 2 secondi'],['Bonus a terra','Medikit, scudo, munizioni, adrenalina, armatura'],['Bunker','Riparo e rifornimenti; dopo tre esplosioni crolla'],['Scudo balistico','Alzato copre davanti, abbassato protegge la schiena; si rigenera'],['Barili rossi','Esplodono: usali contro i gruppi']]);
   sec('Progressi',[['Esperienza','Eliminazioni, medaglie, obiettivi e vittorie fanno salire giocatore e classe'],['Crediti','Si guadagnano giocando e comprano armi, accessori e potenziamenti. Niente soldi veri'],['Duello 1v1','Potenziamenti e accessori non valgono: armi uguali per tutti'],['Salvataggio','I progressi restano in questo browser']]);
-  sec('Visore (Meta Quest)',[['Stick sinistro','Muoviti; in fondo corri'],['Stick destro','Giri a scatti; su e giù cambia arma'],['Grilletto destro e grip','Fuoco; mira o scudo'],['A, B, X, Y','Salta, ricarica, arma successiva, pausa'],['Grilletto sinistro','Prendi o scambia arma'],['Clic degli stick','Sinistro: abilità; destro: granata rapida'],['Accovacciarti','Abbassati davvero'],['Mancini e seduti','Impostazioni nel visore: arma nella sinistra, gioco da seduti, rotazione fluida']]);
+  sec('Visore (Meta Quest)',[['Stick sinistro','Muoviti: più spingi, più vai veloce; in avanti fino in fondo corri'],['Stick destro','Giri a scatti; su e giù cambia arma'],['Grilletto destro e grip','Fuoco; mira o scudo'],['A, B, X, Y','Salta, ricarica, arma successiva, pausa'],['Grilletto sinistro','Prendi o scambia arma'],['Clic degli stick','Sinistro: abilità; destro: granata rapida'],['Accovacciarti','Abbassati davvero'],['Mancini e seduti','Impostazioni nel visore: arma nella sinistra, gioco da seduti, rotazione fluida']]);
   box.innerHTML=h;updateSlotLabels();
 }
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -6736,8 +6745,9 @@ if(TOUCH){
   const standUp=()=>{if(tj.crouch){tj.crouch=false;$('tb_crouch').classList.remove('on');}}; // the button stays down by itself: running or jumping gets you up
   const stick=e=>{let dx=e.clientX-jx,dy=e.clientY-jy;const l=Math.hypot(dx,dy);if(l>JR){dx*=JR/l;dy*=JR/l;}
     jk.style.transform='translate('+dx+'px,'+dy+'px)';
-    const nx=dx/JR,ny=-dy/JR,m=Math.hypot(nx,ny);tj.x=m<.12?0:nx;tj.y=m<.12?0:ny;const run=m>.92&&ny>.5;if(run&&!tj.sprint)standUp();tj.sprint=run;};
+    const was=tj.sprint;stickMove(dx/JR,-dy/JR,.12);if(tj.sprint&&!was)standUp();};
   z.addEventListener('pointerdown',e=>{if(TEDIT)return;e.preventDefault();cap(z,e);
+    if(e.isPrimary)jid=lid=null; // first finger on the screen: if the phone lost the release of an earlier one, stick and view would stay blocked
     if(e.clientX<innerWidth*.45&&jid===null){jid=e.pointerId;jx=e.clientX;jy=e.clientY;jb.style.left=jx+'px';jb.style.top=jy+'px';jb.style.display='block';stick(e);}
     else if(lid===null){lid=e.pointerId;lx=e.clientX;ly=e.clientY;}});
   z.addEventListener('pointermove',e=>{
@@ -7166,7 +7176,7 @@ function vrInput(dt){ // PC commands on the controllers; no crouch/sprint button
     for(let i=0;i<b.length;i++)pv[i]=btn(i);
   }
   mouse.r=grip; // grip = aim, or raise the shield
-  const m=Math.hypot(mx,my);tj.x=m<.15?0:mx;tj.y=m<.15?0:my;tj.sprint=m>.92&&my>.5;
+  stickMove(mx,my,.15);
   if(vrUI.open){mouse.l=mouse.r=false;tj.x=tj.y=0;tj.sprint=tj.jump=false;}
   camera.getWorldDirection(_d);P.yaw=Math.atan2(-_d.x,-_d.z);P.pitch=Math.asin(clamp(_d.y,-1,1)); // heading = where the head looks
 }
@@ -7425,7 +7435,7 @@ const UIS={ // screens
   },
   keys(){
     uiHead('COMANDI',game.state==='menu'?'main':'pause');const l=SET.lefty,A=['Stick','Spingi lo stick','Grilletto','Grip',l?'A':'X',l?'B':'Y'],Bq=['Stick','Spingi lo stick','Grilletto','Grip',l?'X':'A',l?'Y':'B'];
-    const off=['Muoviti; in fondo corri','Abilità della classe','Prendi o scambia arma','Mira o alza lo scudo','Arma successiva','Pausa'],dom=['Gira; su e giù cambia arma','Granata rapida','Fuoco, lancio, coltello','Mira o alza lo scudo','Salta','Ricarica'];
+    const off=['Muoviti; avanti a fondo corri','Abilità della classe','Prendi o scambia arma','Mira o alza lo scudo','Arma successiva','Pausa'],dom=['Gira; su e giù cambia arma','Granata rapida','Fuoco, lancio, coltello','Mira o alza lo scudo','Salta','Ricarica'];
     [[l?'CONTROLLER DESTRO':'CONTROLLER SINISTRO',A,off,60],[l?'CONTROLLER SINISTRO':'CONTROLLER DESTRO',Bq,dom,660]].sort((a,b)=>l?b[3]-a[3]:0).forEach(([t,k,d,x0],n)=>{const x=60+n*600;uiText(t,x,158,28,UO,'left',true);k.forEach((s,i)=>{uiCx.fillStyle='rgba(255,255,255,'+(i%2?.04:.09)+')';uiCx.fillRect(x,182+i*76,560,70);uiText(s,x+18,218+i*76,s.length===1?40:26,UL,'left',true,190);uiText(d[i],x+212,218+i*76,28,'#fff','left',false,336);});});
     uiText('Per accovacciarti abbassati davvero. Ogni arma si tiene con una mano sola.',60,690,28,'#dfe7ec');uiText('Il polso della mano libera mostra mappa, obiettivo, salute e munizioni.',60,730,28,'#dfe7ec');
   },
@@ -7496,8 +7506,10 @@ window.__hud={composer,updateHud,aimT,killFeed,banner,feed,updateMarkers,WICON,G
 const clock=new THREE.Clock();let time=0,fpsA=60;
 function frame(){
   const raw=clock.getDelta(),dt=Math.min(raw,.05);fpsA=lerp(fpsA,1/Math.max(dt,.001),.05);
-  step(dt);if(VR.on){vrUiUpdate(dt);vrHud(dt);preFrame();renderer.render(scene,camera);}else{autoRes(raw);composer.render();} // no post-processing in VR
+  try{step(dt);}catch(e){stepErr(e);}if(VR.on){vrUiUpdate(dt);vrHud(dt);preFrame();renderer.render(scene,camera);}else{autoRes(raw);composer.render();} // no post-processing in VR
 }
+// An error in one frame must not freeze the picture: it is reported once and the game goes on
+const errSeen=new Set();function stepErr(e){const m=String(e&&e.message||e);if(errSeen.has(m))return;errSeen.add(m);console.error(e);feed('Errore del gioco: '+m.slice(0,90));}
 // A hidden tab gets no frames: online it goes on with the messages of the others, otherwise a leader who looks elsewhere would stop everybody
 function hiddenStep(){for(let d=Math.min(clock.getDelta(),.5);d>0;d-=.05)step(Math.min(d,.05));}
 function step(dt){

@@ -29,8 +29,9 @@ if(TOUCH){
   const standUp=()=>{if(tj.crouch){tj.crouch=false;$('tb_crouch').classList.remove('on');}}; // the button stays down by itself: running or jumping gets you up
   const stick=e=>{let dx=e.clientX-jx,dy=e.clientY-jy;const l=Math.hypot(dx,dy);if(l>JR){dx*=JR/l;dy*=JR/l;}
     jk.style.transform='translate('+dx+'px,'+dy+'px)';
-    const nx=dx/JR,ny=-dy/JR,m=Math.hypot(nx,ny);tj.x=m<.12?0:nx;tj.y=m<.12?0:ny;const run=m>.92&&ny>.5;if(run&&!tj.sprint)standUp();tj.sprint=run;};
+    const was=tj.sprint;stickMove(dx/JR,-dy/JR,.12);if(tj.sprint&&!was)standUp();};
   z.addEventListener('pointerdown',e=>{if(TEDIT)return;e.preventDefault();cap(z,e);
+    if(e.isPrimary)jid=lid=null; // first finger on the screen: if the phone lost the release of an earlier one, stick and view would stay blocked
     if(e.clientX<innerWidth*.45&&jid===null){jid=e.pointerId;jx=e.clientX;jy=e.clientY;jb.style.left=jx+'px';jb.style.top=jy+'px';jb.style.display='block';stick(e);}
     else if(lid===null){lid=e.pointerId;lx=e.clientX;ly=e.clientY;}});
   z.addEventListener('pointermove',e=>{

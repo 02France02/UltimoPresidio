@@ -1,5 +1,10 @@
 # Changelog — Ultimo Presidio
 
+## v1.1 — 2026-12-29
+- Corsa automatica: su PC basta W, sul telefono e nel visore il joystick in avanti fino in fondo. Con spinte più leggere la velocità cresce in modo graduale.
+- Mentre spari o miri non corri; la corsa riprende dopo 0,35 s. Q ora serve solo a trattenere il respiro nel mirino.
+- Blocchi: se la scheda grafica smette di rispondere il gioco lo dice, si riprende da solo o propone di ricaricare. Un errore in un fotogramma non ferma più l'immagine. Sul telefono un tocco perso non lascia più bloccati joystick e visuale.
+
 ## v1.0 — 2026-12-29
 
 ### Per chi gioca

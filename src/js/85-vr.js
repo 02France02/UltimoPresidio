@@ -57,7 +57,7 @@ function vrInput(dt){ // PC commands on the controllers; no crouch/sprint button
     for(let i=0;i<b.length;i++)pv[i]=btn(i);
   }
   mouse.r=grip; // grip = aim, or raise the shield
-  const m=Math.hypot(mx,my);tj.x=m<.15?0:mx;tj.y=m<.15?0:my;tj.sprint=m>.92&&my>.5;
+  stickMove(mx,my,.15);
   if(vrUI.open){mouse.l=mouse.r=false;tj.x=tj.y=0;tj.sprint=tj.jump=false;}
   camera.getWorldDirection(_d);P.yaw=Math.atan2(-_d.x,-_d.z);P.pitch=Math.asin(clamp(_d.y,-1,1)); // heading = where the head looks
 }
@@ -316,7 +316,7 @@ const UIS={ // screens
   },
   keys(){
     uiHead('COMANDI',game.state==='menu'?'main':'pause');const l=SET.lefty,A=['Stick','Spingi lo stick','Grilletto','Grip',l?'A':'X',l?'B':'Y'],Bq=['Stick','Spingi lo stick','Grilletto','Grip',l?'X':'A',l?'Y':'B'];
-    const off=['Muoviti; in fondo corri','Abilità della classe','Prendi o scambia arma','Mira o alza lo scudo','Arma successiva','Pausa'],dom=['Gira; su e giù cambia arma','Granata rapida','Fuoco, lancio, coltello','Mira o alza lo scudo','Salta','Ricarica'];
+    const off=['Muoviti; avanti a fondo corri','Abilità della classe','Prendi o scambia arma','Mira o alza lo scudo','Arma successiva','Pausa'],dom=['Gira; su e giù cambia arma','Granata rapida','Fuoco, lancio, coltello','Mira o alza lo scudo','Salta','Ricarica'];
     [[l?'CONTROLLER DESTRO':'CONTROLLER SINISTRO',A,off,60],[l?'CONTROLLER SINISTRO':'CONTROLLER DESTRO',Bq,dom,660]].sort((a,b)=>l?b[3]-a[3]:0).forEach(([t,k,d,x0],n)=>{const x=60+n*600;uiText(t,x,158,28,UO,'left',true);k.forEach((s,i)=>{uiCx.fillStyle='rgba(255,255,255,'+(i%2?.04:.09)+')';uiCx.fillRect(x,182+i*76,560,70);uiText(s,x+18,218+i*76,s.length===1?40:26,UL,'left',true,190);uiText(d[i],x+212,218+i*76,28,'#fff','left',false,336);});});
     uiText('Per accovacciarti abbassati davvero. Ogni arma si tiene con una mano sola.',60,690,28,'#dfe7ec');uiText('Il polso della mano libera mostra mappa, obiettivo, salute e munizioni.',60,730,28,'#dfe7ec');
   },

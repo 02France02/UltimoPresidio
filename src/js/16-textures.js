@@ -89,8 +89,10 @@ T.metal=bakeTex(256,`void tex(vec2 u,out vec3 c,out float h,out float r){vec4 a=
 T.grain=bakeTex(128,`void tex(vec2 u,out vec3 c,out float h,out float r){vec4 a=texture2D(uN,u*2.0),b=texture2D(uN,u);h=b.a*0.6+a.r*0.4;c=vec3(0.9);r=0.42+(b.a-0.5)*0.25+(a.r-0.5)*0.35;}`,1.1);
 for(const k of ['normalMap','roughnessMap'])T.grain[k].repeat.set(6,6);
 flushBakes();
-canvas.addEventListener('webglcontextlost',()=>pauseGame()); // the picture is gone for a moment: better the pause menu than a black screen
-canvas.addEventListener('webglcontextrestored',()=>{for(const f of bakes)f();renderer.setRenderTarget(null);envPhoto();sunFarN=0;});
+// The video card dropped the page: without its picture the game looks frozen while the pause menu still works. Say it, and offer to reload if it does not come back
+canvas.addEventListener('webglcontextlost',()=>{pauseGame();if(!window.__booted)return;const l=$('loading');$('loadt').textContent='Riavvio la grafica';show('loading',true);
+  const wait=n=>setTimeout(()=>{if(!renderer.getContext().isContextLost())return;if(n>0){wait(document.hidden?n:n-1);return;}$('loadt').textContent='La scheda grafica non risponde. Tocca o clicca per ricaricare: livello e crediti sono salvi.';l.onclick=()=>location.reload();},1000);wait(6);});
+canvas.addEventListener('webglcontextrestored',()=>{for(const f of bakes)f();renderer.setRenderTarget(null);envPhoto();sunFarN=0;$('loading').onclick=null;if(window.__booted)show('loading',false);});
 function radialTex(stops,srgb=true){const c=cnv(128),x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);
   stops.forEach(([p,col])=>g.addColorStop(p,col));x.fillStyle=g;x.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t;}
 T.flash=radialTex([[0,'rgba(255,255,255,1)'],[.22,'rgba(255,225,150,.85)'],[.55,'rgba(255,140,40,.28)'],[1,'rgba(255,100,0,0)']]);

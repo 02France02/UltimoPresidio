@@ -1,6 +1,6 @@
 # Architettura — Ultimo Presidio
 
-> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v1.0**.
+> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v1.1**.
 > Se questo testo e il codice non dicono la stessa cosa, ha ragione il codice.
 
 ## 1. Panoramica e costruzione
@@ -248,7 +248,8 @@ In campagna (`campDiff`) si usa `DIFF` con il danno moltiplicato per 0,65 + 0,04
 | Azione | Tasto predefinito |
 |---|---|
 | Movimento | W A S D |
-| Corsa | Q |
+| Corsa | automatica andando avanti (W); si ferma mentre spari o miri |
+| Trattieni il respiro nel mirino | Q |
 | Accovacciati; scivolata se corri | Shift / C |
 | Salto; scavalca un ostacolo basso | Spazio |
 | Fuoco; mira o scudo | clic sinistro; clic destro |
@@ -280,14 +281,14 @@ Vincoli decisi dall'utente, da non cambiare senza chiederlo:
 - Entrando nel visore si vede il **menu**, non parte nessuna partita.
 - **Abbandona** e *Torna al menu* riportano al menu **davanti** al giocatore.
 - I suggerimenti usano i **nomi dei tasti del controller** (`vrKey`).
-- **Niente pulsanti di corsa o abbassarsi**: si corre spingendo lo stick a fondo, ci si abbassa davvero.
+- **Niente pulsanti di corsa o abbassarsi**: si corre spingendo lo stick in avanti a fondo (`stickMove` in 10-core, la stessa del telefono: velocità in base a quanto spingi), ci si abbassa davvero.
 
 Regola tecnica: ogni disegno fuori schermo (render target, PMREM, texture calcolate) va dentro `offXR(…)`. Senza, nel visore finisce nel buffer sbagliato.
 Altre regole: niente post-processing; `camera` è figlia di `rig` e la sua posizione non si scrive mai in VR; l'HTML non si vede nel visore.
 
 | Controller (mano destra predefinita) | Azione |
 |---|---|
-| Stick sinistro | movimento (in fondo: corsa) |
+| Stick sinistro | movimento, più veloce quanto più spingi (avanti in fondo: corsa) |
 | Clic stick sinistro | abilità |
 | Stick destro ←/→ | rotazione a scatti (30°) o fluida |
 | Stick destro ↑/↓ | cambia arma |

@@ -17,6 +17,11 @@ const TOUCH = matchMedia('(pointer:coarse)').matches || new URLSearchParams(loca
 const NOLOCK = new URLSearchParams(location.search).has('nolock') || TOUCH; // no pointer lock on touch screens
 let vpW=innerWidth,vpH=innerHeight;addEventListener('resize',()=>{vpW=innerWidth;vpH=innerHeight;}); // reading innerWidth every frame makes the browser lay the page out again
 const tj = {x:0,y:0,sprint:false,jump:false,crouch:false}; // virtual joystick + buttons
+// Stick of the phone and of the headset (x right, y forward, -1..1): the further you push, the faster you walk; all the way forward you run
+function stickMove(x,y,dead){
+  const m=Math.hypot(x,y),k=m<dead?0:Math.min(1,(m-dead)/(.85-dead))/m;tj.x=x*k;tj.y=y*k;
+  tj.sprint=m>(tj.sprint?.78:.87)&&y>m*.5; // two thresholds: no flicker between walking and running
+}
 if(TOUCH)document.body.classList.add('touch');
 const MP = {on:false,host:false,id:0,ws:null,room:null,remotes:new Map(),out:[],ev:[],sendT:0,snapT:0}; // multiplayer state (host simulates, guests mirror)
 // Network events added by single files. NETH.name=(from,...args): guest -> host, send with mpToHost(['name',...args]).

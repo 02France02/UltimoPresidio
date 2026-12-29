@@ -26,7 +26,8 @@ COMPUTER
   Mouse ................ mira
   Clic sinistro ........ fuoco
   Clic destro .......... mira (con lo scudo: lo alzi)
-  Q .................... corsa
+  W .................... avanti, corri da solo
+  Q .................... trattieni il respiro nel mirino
   Spazio ............... salto (contro un ostacolo basso lo scavalchi)
   Shift / C ............ accovacciati (mentre corri: scivolata)
   R .................... ricarica
@@ -40,7 +41,7 @@ COMPUTER
 
 TELEFONO E TABLET
   Gioca in orizzontale.
-  Sinistra: trascina per muoverti; spingi in alto fino in fondo per correre.
+  Sinistra: trascina per muoverti; più spingi, più vai veloce. In fondo corri.
   Destra: trascina per guardare, anche tenendo premuto Fuoco o Mira.
   Pulsanti: Fuoco, Mira o scudo, Salto, Giù (scivolata se corri), Ricarica,
   Granata, Abilità, Prendi, le 4 armi e Pausa.
@@ -54,7 +55,7 @@ VISORE (Meta Quest)
   Apri l'indirizzo del gioco nel browser del visore e premi "Entra in VR".
   Il menu compare nel visore: punti col controller destro e premi il grilletto.
 
-  Stick sinistro ......... muoviti (spinto in fondo: corri)
+  Stick sinistro ......... muoviti (più spingi, più vai veloce; in fondo corri)
   Clic stick sinistro .... abilità
   Stick destro destra/sin. giri
   Stick destro su/giù .... cambia arma
