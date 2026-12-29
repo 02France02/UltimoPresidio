@@ -63,7 +63,7 @@ function updateSoldierProxy(n,dt){
   const o=n.obj,p=o.position;
   if(n.dying>0){(n.K.die||soldierDeath)(n,dt);return;}
   const k=1-Math.exp(-14*dt);p.x+=(n.tx-p.x)*k;p.z+=(n.tz-p.z)*k;if(n.ty!==undefined)p.y+=(n.ty-p.y)*k;n.yaw+=angDiff(n.tyaw,n.yaw)*Math.min(1,dt*10);o.rotation.y=n.yaw;
-  if(n.K.anim){n.vel.set(n.vx,0,n.vz);n.K.anim(n,dt);return;}
+  if(n.K.anim){n.vel.set(n.vx,0,n.vz);animUnit(n,dt);return;}
   const spd=Math.hypot(n.vx,n.vz),fx=Math.sin(n.yaw),fz=Math.cos(n.yaw),vf=n.vx*fx+n.vz*fz,vl=n.vx*fz-n.vz*fx;
   n.walk+=spd*dt*3.2*(vf<-.4?-1:1);animSoldier(n.s,n.walk,Math.min(.7,spd*.3),dt,clamp(vl/2.5,-1,1),clamp(vf/3,-1,1));
 }
@@ -96,7 +96,7 @@ function mpApplySnap(s){
     else if(b.on){b.on=false;b.m.visible=false;}}
   const pseen=new Set();
   for(const e of s.pk){pseen.add(e[0]);if(!pickups.some(p=>p.id===e[0])){const rec=spawnPickup(KINDS[e[1]],e[2],e[4],!!e[5],true);if(rec){rec.id=e[0];rec.g.position.y=e[3];}}}
-  for(const p of pickups.slice())if(!pseen.has(p.id)){scene.remove(p.g);pickups.splice(pickups.indexOf(p),1);}
+  for(const p of pickups.slice())if(!pseen.has(p.id)){freePickup(p);pickups.splice(pickups.indexOf(p),1);}
   const gseen=new Set();
   for(const e of s.gr){gseen.add(e[0]);grMirror(e);}
   for(const g of grenades.slice())if(!gseen.has(g.id)){scene.remove(g.m);grenades.splice(grenades.indexOf(g),1);}
@@ -126,7 +126,7 @@ function mpHit(e,from){
 function mpTake(from,id){
   const i=pickups.findIndex(p=>p.id===id),r=MP.remotes.get(from);if(i<0||!r)return;
   const p=pickups[i];if(Math.hypot(r.pos.x-p.g.position.x,r.pos.z-p.g.position.z)>4)return;
-  scene.remove(p.g);pickups.splice(i,1);mpDirect(from,['gv',p.kind,p.w?1:0,p.w?p.w.ammo:0,p.w?enc(p.w.reserve):0]);
+  freePickup(p);pickups.splice(i,1);mpDirect(from,['gv',p.kind,p.w?1:0,p.w?p.w.ammo:0,p.w?enc(p.w.reserve):0]);
 }
 function dealPlayer(r,dmg,end){ // you hit the opponent: the host tells them, they apply it (shield, armour...) to themselves
   const vx=r.pos.x-player.pos.x,vz=r.pos.z-player.pos.z;
@@ -149,7 +149,7 @@ function duelTick(dt){ // 1v1 has no waves: a bonus appears in a random bunker e
 function mpSwap(from,id,old,am,rs){
   const i=pickups.findIndex(p=>p.id===id),r=MP.remotes.get(from);if(i<0||!r||!(old>=0&&old<W.length))return;
   const p=pickups[i];if(p.kind[0]!=='w'||Math.hypot(r.pos.x-p.g.position.x,r.pos.z-p.g.position.z)>4)return;
-  scene.remove(p.g);pickups.splice(i,1);
+  freePickup(p);pickups.splice(i,1);
   const rec=spawnPickup(KIND_OF[old],r.pos.x,r.pos.z,true,true);if(rec)rec.w={ammo:+am||0,reserve:dec(+rs)};
   mpDirect(from,['gs',p.kind,p.w?1:0,p.w?p.w.ammo:0,p.w?enc(p.w.reserve):0]);
 }

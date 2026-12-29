@@ -14,6 +14,7 @@ const angDiff = (a,b)=>{let d=(a-b)%(Math.PI*2); if(d>Math.PI)d-=Math.PI*2; if(d
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const TOUCH = matchMedia('(pointer:coarse)').matches || new URLSearchParams(location.search).has('touch');
 const NOLOCK = new URLSearchParams(location.search).has('nolock') || TOUCH; // no pointer lock on touch screens
+let vpW=innerWidth,vpH=innerHeight;addEventListener('resize',()=>{vpW=innerWidth;vpH=innerHeight;}); // reading innerWidth every frame makes the browser lay the page out again
 const tj = {x:0,y:0,sprint:false,jump:false,crouch:false}; // virtual joystick + buttons
 if(TOUCH)document.body.classList.add('touch');
 const MP = {on:false,host:false,id:0,ws:null,room:null,remotes:new Map(),out:[],ev:[],sendT:0,snapT:0}; // multiplayer state (host simulates, guests mirror)

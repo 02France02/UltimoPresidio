@@ -9,8 +9,8 @@ function spawnPickup(kind,x,z,keep,exact){
   if(!exact){x=clamp(x,-MAP.lim,MAP.lim);z=clamp(z,-MAP.lim,MAP.lim);
     for(let i=0;i<14&&floorAt(x,z)>1.25;i++){const dx=player.pos.x-x,dz=player.pos.z-z,l=Math.hypot(dx,dz)||1;x+=dx/l*1.2;z+=dz/l*1.2;}
     if(floorAt(x,z)>1.25)return;}
-  const g=new THREE.Group(),fl=new THREE.Group();g.add(fl);let fh=0;
-  const mk=(geo,mat,px,py,pz,parent=fl)=>{const m=new THREE.Mesh(geo,mat);m.position.set(px,py,pz);m.castShadow=true;parent.add(m);return m;};
+  const g=new THREE.Group(),fl=new THREE.Group(),own=[];g.add(fl);let fh=0;
+  const mk=(geo,mat,px,py,pz,parent=fl)=>{const m=new THREE.Mesh(geo,mat);own.push(geo);m.position.set(px,py,pz);m.castShadow=!TOUCH;parent.add(m);return m;};
   if(kind==='med'||kind==='ammo'){const med=kind==='med';
     mk(B(.46,.26,.3),med?M.medBox:M.ammoBox,0,.13,0);
     if(med){mk(B(.16,.05,.012),M.navR,0,.14,.152);mk(B(.05,.16,.012),M.navR,0,.14,.152);g.scale.setScalar(1.3);}
@@ -27,20 +27,21 @@ function spawnPickup(kind,x,z,keep,exact){
   }else if(kind[0]==='w'){fh=.62; // the weapon itself turns above a low case with a coloured strip, under a light column
     mk(B(.72,.12,.3),M.frame,0,.06,0,g);mk(B(.74,.025,.32),kind==='wshotgun'||kind==='wlmg'||kind==='wlauncher'?M.glowO:kind==='wshield'||kind==='wsniper'||kind==='wflash'?M.glowB:kind==='wgren'||kind==='wsmoke'?M.glowG:M.glowY,0,.125,0,g);
     const w=W[WK[kind]],c=w.g.clone();c.visible=true;c.position.set(0,0,0);c.rotation.set(0,0,.12);w.g.children.forEach((q,i)=>{if(q===w.rh||q===w.lh)c.children[i].visible=false;else if(w.hideAds&&w.hideAds.includes(q))c.children[i].visible=true;});
-    c.traverse(o=>{if(o.name==='mflash')o.visible=false;if(o.isMesh){o.frustumCulled=true;o.castShadow=!o.material.transparent;}});
+    c.traverse(o=>{if(o.name==='mflash')o.visible=false;if(o.isMesh){o.frustumCulled=true;o.castShadow=!TOUCH&&!o.material.transparent;}});
     const p=new THREE.Group();p.add(c);p.scale.setScalar(w.grenade?2.4:w.cls==='pistola'||w.melee?1.7:1.2);c.position.z=w.grenade||w.melee?0:.16;fl.add(p);
     if(w.shield){const s=shieldG.clone();s.visible=true;s.position.set(0,.15,.1);s.rotation.set(0,0,0);s.scale.setScalar(.45);s.traverse(o=>{if(o.isGroup&&o!==s)o.visible=false;});fl.add(s);}
-    const bm=new THREE.Mesh(new THREE.CylinderGeometry(.3,.5,7,16,1,true),wBeam);bm.position.y=3.5;g.add(bm);
+    const bm=mk(new THREE.CylinderGeometry(.3,.5,7,16,1,true),wBeam,0,3.5,0,g);bm.castShadow=false;
   }else{fh=.8;
     mk(B(.52,.58,.24),M.vest,0,0,0);
     for(const s of[-1,1])mk(B(.16,.1,.26),M.vest,s*.2,.33,0);
     mk(B(.54,.05,.26),M.glowY,0,-.08,0);
     mk(B(.3,.3,.02),M.steel,0,.05,.125);
-    const bm=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,7,16,1,true),M.beam);bm.position.y=3.5;g.add(bm);
+    const bm=mk(new THREE.CylinderGeometry(.5,.5,7,16,1,true),M.beam,0,3.5,0,g);bm.castShadow=false;
   }
   g.position.set(x,exact?0:floorAt(x,z),z);g.rotation.y=Math.random()*3;scene.add(g);
-  const rec={id:++pkId,kind,g,fl,fh,t:0,keep:!!keep,life:keep?(kind==='armor'?1e9:75):45};pickups.push(rec);return rec;
+  const rec={id:++pkId,kind,g,own,fl,fh,t:0,keep:!!keep,life:keep?(kind==='armor'?1e9:75):45};pickups.push(rec);return rec;
 }
+function freePickup(p){scene.remove(p.g);for(const q of p.own)q.dispose();} // the shapes made for it (the weapon shares those of the one in the hands)
 function pickupCan(k){return k[0]==='w'?(inv.includes(WK[k])?W[WK[k]].reserve<W[WK[k]].resMax:freeSlot()>=0):k==='med'?player.hp<player.maxHp:k==='shield'?player.shield<shieldMax():k==='adren'?true:k==='armor'?player.armor<3:ownedW().some(w=>w.reserve<w.resMax);}
 function pickupApply(k,wst){
   if(k==='med'){player.hp=Math.min(player.maxHp,player.hp+50);feed('+50 Medikit');}
@@ -67,7 +68,7 @@ function takeWeapon(){ // all slots full: swap the weapon in your hand with the 
   const p=pickups.find(q=>q.id===game.swapId),slot=inv.indexOf(curW);if(!p||slot<0)return;
   const old=inv[slot],ow=W[old];
   if(isGuest()){if(p.req&&p.t-p.req<.6)return;p.req=p.t;pendingSwap={slot};mpToHost(['sw',p.id,old,enc(ow.ammo),enc(ow.reserve)]);return;}
-  const wst=p.w,nw=WK[p.kind];scene.remove(p.g);pickups.splice(pickups.indexOf(p),1);
+  const wst=p.w,nw=WK[p.kind];freePickup(p);pickups.splice(pickups.indexOf(p),1);
   dropWeapon(old,player.pos.x,player.pos.z,ow.ammo,ow.reserve,player.yaw);
   equipSwap(slot,nw,wst);
 }
@@ -82,7 +83,7 @@ function updatePickups(dt){
       if(isGuest()){if(p.t-(p.req||-9)>.6){p.req=p.t;mpToHost(['t',p.id]);}} // the host decides who gets it
       else{pickupApply(p.kind,p.w);take=true;}}
     else if(p.kind[0]==='w'&&player.alive&&d2<2.8&&Math.abs(dy)<1.6&&d2<swD&&!inv.includes(WK[p.kind])&&freeSlot()<0){swD=d2;game.swapId=p.id;game.swapName=W[WK[p.kind]].short;}
-    if(!isGuest()&&(take||p.t>p.life)){scene.remove(p.g);pickups.splice(i,1);}}
+    if(!isGuest()&&(take||p.t>p.life)){freePickup(p);pickups.splice(i,1);}}
 }
 // after each wave: supplies inside two bunkers, plus armor every even wave
 const MAPW=[['wshotgun','wlmg','wsniper'],['wshield','wlauncher'],['wgren','wflash','wsmoke']]; // what may appear in each of the three bunkers

@@ -12,7 +12,7 @@ function mkSprite(){const cv=document.createElement('canvas');cv.width=cv.height
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false,transparent:true,fog:false,toneMapped:false}));sp.renderOrder=900;scene.add(sp);return {cv,tx,sp};}
 function mkFree(k){if(k.el)k.el.remove();if(k.sp){scene.remove(k.sp);k.tx.dispose();k.sp.material.dispose();}}
 function updateMarkers(){
-  const seen=new Set(),st=game.state,vr=VR.on,on=st==='playing'||st==='down'||(st==='paused'&&(vr||MP.on)),Wd=innerWidth,Hd=innerHeight;
+  const seen=new Set(),st=game.state,vr=VR.on,on=st==='playing'||st==='down'||(st==='paused'&&(vr||MP.on)),Wd=vpW,Hd=vpH;
   if(on&&game.ob.m.length){camera.updateMatrixWorld();mkPos.length=0;MKS.k=TOUCH?1:Hd>=1700?2:Hd>=1200?1.5:Hd>=900?1.2:1;
     for(const e of game.ob.m){
       const [id,kind,x,y,z,label,pr,s]=e,key=id+(vr?'|v':'|')+kind;seen.add(key);let k=marks.get(key);if(!k){k=vr?mkSprite():mkDom(kind);marks.set(key,k);}

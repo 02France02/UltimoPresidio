@@ -62,7 +62,7 @@ function segBlocked(a,b){
     if(ok)return true;}
   return false;
 }
-function insideCollider(p){for(const c of colliders){if(!c.ply&&p.x>c.min.x&&p.x<c.max.x&&p.y>c.min.y&&p.y<c.max.y&&p.z>c.min.z&&p.z<c.max.z)return true;}return false;}
+function insideCollider(p){for(const c of colNear(p.x,p.z)){if(!c.ply&&p.x>c.min.x&&p.x<c.max.x&&p.y>c.min.y&&p.y<c.max.y&&p.z>c.min.z&&p.z<c.max.z)return true;}return false;}
 function damageDrone(d,dmg,dir,by=0){if(!d.alive||blastTeam===d.team)return;if(d.D.armor)dmg=d.D.armor(d,dmg,dir,by);d.hp-=dmg;if(dir&&d.r<1.5)d.vel.addScaledVector(dir,dmg*.03/d.r);if(d.hp<=0)killDrone(d,false,by);}
 function killDrone(d,selfDet,by=0){
   if(!d.alive)return;d.alive=false;const p=d.obj.position;
@@ -110,7 +110,7 @@ function updateDrone(d,dt){
   d.vel.x=damp(d.vel.x,_t3.x,D.agil,dt);d.vel.y=damp(d.vel.y,_t3.y,D.agil,dt);d.vel.z=damp(d.vel.z,_t3.z,D.agil,dt);
   p.addScaledVector(d.vel,dt);
   const m=d.r;
-  for(const c of colliders){
+  for(const c of colNear(p.x,p.z)){
     if(!c.ply&&p.x>c.min.x-m&&p.x<c.max.x+m&&p.y>c.min.y-m&&p.y<c.max.y+m&&p.z>c.min.z-m&&p.z<c.max.z+m){
       const a=p.x-(c.min.x-m),b=(c.max.x+m)-p.x,u=((c.max.y+m)-p.y)*.6,e=p.z-(c.min.z-m),f=(c.max.z+m)-p.z,mn=Math.min(a,b,u,e,f);
       if(mn===u){p.y=c.max.y+m;if(d.vel.y<0)d.vel.y=0;}

@@ -10,6 +10,9 @@ applySettings();
 $('mpdur').value=$('dur').value;$('mpfoes').value=$('foes').value;$('mpdiff').value=$('diff').value;
 $('best').textContent=game.best?'Record: '+game.best:'';
 {const q=(new URLSearchParams(location.search).get('room')||'').trim().toUpperCase();if(/^[A-Z]{4}$/.test(q)){$('mpbtn').onclick();$('mpcode').value=q;}} // invite link
+{const lazy=function(f){if(this.visible)THREE.Object3D.prototype.updateMatrixWorld.call(this,f);}; // pools and weapons put away: no matrices while they are hidden
+  for(const o of [...scene.children.filter(o=>!o.visible),...W.map(w=>w.g)])o.updateMatrixWorld=lazy;}
+drawCompass();drawRadar(); // loads the fonts of the canvases now, not in the first fight
 vm.visible=false;game.state='menu';mpSync();nav('home');
 show('loading',false);show('menu',true);
 window.__booted=true;

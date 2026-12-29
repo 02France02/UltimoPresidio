@@ -113,4 +113,4 @@ function restoreBreakables(force){
     reviveBreakable(b);}
 }
 function reviveBreakable(b){b.alive=true;b.h=0;for(const m of b.meshes){world.add(m);if(m.userData.isSolid)solids.push(m);}colliders.push(b.collider);}
-function groundAt(x,z,maxY=30){let g=0;for(const c of colliders)if(x>c.min.x&&x<c.max.x&&z>c.min.z&&z<c.max.z&&c.max.y>g&&c.max.y<=maxY)g=c.max.y;return g;}
+function groundAt(x,z,maxY=30){let g=0;for(const c of colNear(x,z))if(x>c.min.x&&x<c.max.x&&z>c.min.z&&z<c.max.z&&c.max.y>g&&c.max.y<=maxY)g=c.max.y;return g;}

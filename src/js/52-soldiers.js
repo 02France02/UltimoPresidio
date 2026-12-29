@@ -122,7 +122,7 @@ function walkStep(n,dt,wx,wz,k=6){ // desired velocity -> velocity, obstacles, o
   const p=n.obj.position,r=n.K.r;n.vel.x=damp(n.vel.x,wx,k,dt);n.vel.z=damp(n.vel.z,wz,k,dt);
   for(const q of npcs){if(q===n||!q.alive)continue;const ex=p.x-q.obj.position.x,ez=p.z-q.obj.position.z,m=r+q.K.r,d2=ex*ex+ez*ez;if(d2<m*m&&d2>1e-6){const d=Math.sqrt(d2),f=(m-d)*(q.K.r>r*1.5?1:.5);p.x+=ex/d*f-ez/d*f*.35;p.z+=ez/d*f+ex/d*f*.35;}}
   p.x+=n.vel.x*dt;p.z+=n.vel.z*dt;
-  if(!(p.y>.3)){const rr=Math.min(r,.42);for(const c of colliders){if(!c.ply&&(c.min.y>1.5||c.max.y<.3))continue;if(n.crush&&n.crush(c))continue;
+  if(!(p.y>.3)){const rr=Math.min(r,.42);for(const c of colNear(p.x,p.z)){if(!c.ply&&(c.min.y>1.5||c.max.y<.3))continue;if(n.crush&&n.crush(c))continue;
     const nx=clamp(p.x,c.min.x,c.max.x),nz=clamp(p.z,c.min.z,c.max.z),ex=p.x-nx,ez=p.z-nz,d2=ex*ex+ez*ez,R=r>.9?r:rr-.02;
     if(d2<R*R){if(d2>1e-8){const d=Math.sqrt(d2);p.x=nx+ex/d*R;p.z=nz+ez/d*R;}
       else{const a=p.x-c.min.x,b=c.max.x-p.x,e=p.z-c.min.z,f=c.max.z-p.z,m=Math.min(a,b,e,f);if(m===a)p.x=c.min.x-R;else if(m===b)p.x=c.max.x+R;else if(m===e)p.z=c.min.z-R;else p.z=c.max.z+R;}}}}
@@ -169,7 +169,10 @@ function soldierAI(n,dt){
   n.pit=damp(n.pit,look?clamp(Math.atan2(look.y-(p.y+(n.cr?1:1.42)),Math.hypot(look.x-p.x,look.z-p.z)),-.95,.95):0,10,dt);
   const aim=!(run&&vv>2.5)&&n.mode!=='idle'&&n.rlT<=0&&!blind;
   n.fl=(n.cr?1:0)|(aim?2:0)|(n.rlT>0?4:0)|(n.thrT>0?8:0)|(n.sp?16:0)|(n.shd?32:0)|(blind?64:0)|((Math.round((n.pit+1)*31.5)&63)<<8)|((n.pl||0)<<14);
-  n.K.anim(n,dt);
+  animUnit(n,dt);
+}
+function animUnit(n,dt){ // phones and headset: far units move their limbs every other frame
+  n.aT=(n.aT||0)+dt;n.aN=!n.aN;if(n.aN&&(TOUCH||VR.on)&&n.K.r<1&&n.obj.position.distanceToSquared(eyeW)>784)return;n.K.anim(n,n.aT);n.aT=0;
 }
 function infAnim(n,dt){ // pose from n.vel and n.fl: the same on the host and on the guests
   const s=n.s,f=n.fl||0,v=Math.hypot(n.vel.x,n.vel.z),sn=Math.sin(n.yaw),cs=Math.cos(n.yaw),vf=n.vel.x*sn+n.vel.z*cs,vl=n.vel.x*cs-n.vel.z*sn,amp=Math.min(.72,v*.19);

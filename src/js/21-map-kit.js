@@ -309,7 +309,7 @@ const KIT=(()=>{
   return {once,add,box,sol,cyl,cylGeo,rbox,uvMul,col,obb,round,group,anim,line,cable,tex,mat,dress,ground,terrain,ridged,heap,cap,capAll,brand,tint,slab,slabMat,board,flame,plume,loft,shed,monitor,ribbon,curve,glow,halo,sign,rail,deck,stairs,ladder,bagGeo,bags,fence,limits,reserve,pipe,elbow,valve,tank,drum,wheel,truck,jeep,forklift,pallet,sacks,tyres,weeds,spool,rails,wagon,rock,mast,lamp};
 })();
 // height of the floor one can stand on at ground level: roofs, bridges and catwalks above do not count (groundAt would answer with the roof)
-function floorAt(x,z){let g=0;for(const c of colliders)if(c.min.y<1.6&&x>c.min.x&&x<c.max.x&&z>c.min.z&&z<c.max.z&&c.max.y>g)g=c.max.y;return g;}
+function floorAt(x,z){let g=0;for(const c of colNear(x,z))if(c.min.y<1.6&&x>c.min.x&&x<c.max.x&&z>c.min.z&&z<c.max.z&&c.max.y>g)g=c.max.y;return g;}
 // Breakables, bunkers and barrels must be able to disappear one by one, but a mesh each costs hundreds of draw calls. They are drawn here as one mesh per
 // material: when a piece is destroyed (or comes back) its triangles are collapsed (or restored). The original meshes stay, invisible, for raycasts and debris.
 function batchDynamic(){

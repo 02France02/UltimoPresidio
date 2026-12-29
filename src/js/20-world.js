@@ -5,6 +5,13 @@ const world=new THREE.Group();scene.add(world);scene.matrixAutoUpdate=world.matr
 const MAPS={};        // id -> {id,name,desc,b,spawn,env,pts,build()} (one file per map: 22-map-*.js)
 let MAP=null;         // the map in use; MAP.b = half side of the arena (walls at +-b), MAP.lim = b-3
 let R=mulberry(1);    // seeded random for the layout: the same map is identical on every client
+// colNear(x,z): the colliders within 2.5 m of a point, from a grid of 4 m cells (rebuilt when they change): bolts, units and drones ask thousands of times per second
+const CG_={n:0,m:null,k:-1,t:0,g:[]};
+function colNear(x,z){
+  if(CG_.m!==MAP||CG_.k!==colliders.length||time-CG_.t>2||time<CG_.t){CG_.m=MAP;CG_.k=colliders.length;CG_.t=time;const n=CG_.n=Math.ceil(MAP.b/2)+1,g=CG_.g;for(let i=0;i<n*n;i++)if(g[i])g[i].length=0;else g[i]=[];
+    const q=v=>clamp(Math.floor((v+MAP.b)/4),0,n-1);for(const c of colliders)for(let j=q(c.min.z-2.5),j1=q(c.max.z+2.5);j<=j1;j++)for(let i=q(c.min.x-2.5),i1=q(c.max.x+2.5);i<=i1;i++)g[j*n+i].push(c);}
+  const i=Math.floor((x+MAP.b)/4),j=Math.floor((z+MAP.b)/4);return i<0||j<0||i>=CG_.n||j>=CG_.n?colliders:CG_.g[j*CG_.n+i];
+}
 function breakable(meshes,c,minR,base,mat,need){const b={meshes,collider:c,pos:new V3((c.min.x+c.max.x)/2,(c.min.y+c.max.y)/2,(c.min.z+c.max.z)/2),rad:Math.hypot(c.max.x-c.min.x,c.max.z-c.min.z)/2,minR,base,mat,need:need||1,h:0,alive:true};breakables.push(b);return b;}
 function boxGeo(w,h,d,ts=1){const g=new THREE.BoxGeometry(w,h,d),uv=g.attributes.uv,dm=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
   for(let f=0;f<6;f++)for(let i=0;i<4;i++){const k=f*4+i;uv.setXY(k,uv.getX(k)*dm[f][0]/ts,uv.getY(k)*dm[f][1]/ts);}return g;}

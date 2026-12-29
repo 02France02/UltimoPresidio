@@ -93,14 +93,14 @@ function mapPlan(){
   return cv;
 }
 if(TOUCH){$('radar').width=$('radar').height=220;$('comp').width=620;$('comp').height=48;} // drawn at the size a phone really shows
-const rctx=$('radar').getContext('2d');
+const rctx=$('radar').getContext('2d'),hudGr={}; // gradients, made once
 const mkCol=e=>e[1].length===1?MK_ST[e[7]||0]:MK_COL[e[1]]||'#fff';
 const unitShown=n=>n.team==='a'||game.ob.a==null||time-(n._sh||-9)<2.5||n.mark||Math.hypot(n.obj.position.x-player.pos.x,n.obj.position.z-player.pos.z)<16; // team modes: an enemy shows up when it fires or is near
 function drawRadar(){
   const c=rctx,S=328,H=S/2,R0=H-10,rad=TOUCH?30:36,sc=R0/rad,P=player,B=MAP.b+2,yaw=P.yaw;
   c.setTransform(c.canvas.width/S,0,0,c.canvas.width/S,0,0);c.clearRect(0,0,S,S);c.save();c.beginPath();c.arc(H,H,R0,0,6.283);c.fillStyle='rgba(9,14,18,.72)';c.fill();c.clip();
   c.translate(H,H);c.rotate(yaw);c.scale(sc/MPX,sc/MPX);c.drawImage(mapPlan(),-(P.pos.x+B)*MPX,-(P.pos.z+B)*MPX);c.restore();
-  c.save();c.translate(H,H);c.beginPath();c.moveTo(0,0);c.arc(0,0,R0,-Math.PI/2-.62,-Math.PI/2+.62);c.closePath();const g=c.createRadialGradient(0,0,0,0,0,R0);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fill(); // field of view
+  c.save();c.translate(H,H);c.beginPath();c.moveTo(0,0);c.arc(0,0,R0,-Math.PI/2-.62,-Math.PI/2+.62);c.closePath();if(!hudGr.r){const g=hudGr.r=c.createRadialGradient(0,0,0,0,0,R0);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');}c.fillStyle=hudGr.r;c.fill(); // field of view
   const sy=Math.sin(yaw),cy=Math.cos(yaw);let X=0,Y=0,far=false;
   const at=(x,z)=>{const tx=x-P.pos.x,tz=z-P.pos.z;X=(tx*cy-tz*sy)*sc;Y=(tx*sy+tz*cy)*sc;const l=Math.hypot(X,Y),m=R0-14;far=l>m;if(far){X*=m/l;Y*=m/l;}};
   c.lineWidth=2;c.strokeStyle='rgba(0,0,0,.75)';
@@ -122,7 +122,7 @@ function drawRadar(){
 const cctx=$('comp').getContext('2d'),CARD={0:'N',45:'NE',90:'E',135:'SE',180:'S',225:'SO',270:'O',315:'NO'};
 function drawCompass(){
   const c=cctx,Wd=880,k=Wd/150,hd=-player.yaw*57.2958;c.setTransform(c.canvas.width/Wd,0,0,c.canvas.width/Wd,0,0);c.clearRect(0,0,Wd,68);
-  const g=c.createLinearGradient(0,0,Wd,0);g.addColorStop(0,'rgba(7,11,15,0)');g.addColorStop(.2,'rgba(7,11,15,.6)');g.addColorStop(.8,'rgba(7,11,15,.6)');g.addColorStop(1,'rgba(7,11,15,0)');c.fillStyle=g;c.fillRect(0,14,Wd,40);
+  if(!hudGr.c){const g=hudGr.c=c.createLinearGradient(0,0,Wd,0);g.addColorStop(0,'rgba(7,11,15,0)');g.addColorStop(.2,'rgba(7,11,15,.6)');g.addColorStop(.8,'rgba(7,11,15,.6)');g.addColorStop(1,'rgba(7,11,15,0)');}c.fillStyle=hudGr.c;c.fillRect(0,14,Wd,40);
   c.textAlign='center';c.textBaseline='middle';
   for(let a=Math.ceil((hd-74)/15)*15;a<=hd+74;a+=15){const x=Wd/2+(a-hd)*k,q=((a%360)+360)%360,t=CARD[q],al=1-Math.pow(Math.abs(a-hd)/76,3);c.globalAlpha=al;
     if(t){c.font='bold '+(t.length===1?30:23)+'px Bahnschrift,sans-serif';c.fillStyle=q===0?'#ffb866':'#fff';c.fillText(t,x,35);}else{c.fillStyle='rgba(255,255,255,.75)';c.fillRect(x-1.5,26,3,17);}}
@@ -179,7 +179,7 @@ function hudDamage(dt){
 const gw={d:99,a:0}; // nearest live grenade (g.k: 1 flash, 2 and 4 smoke, 3 rocket)
 function hudGrenades(){
   gw.d=99;for(const g of grenades){if(g.k===1||g.k===2||g.k===4||(g.k===3&&g.owner===me()))continue;const p=g.m.position,d=Math.hypot(p.x-player.pos.x,p.z-player.pos.z);if(d<8&&d<gw.d&&Math.abs(p.y-player.pos.y)<4){gw.d=d;const tx=p.x-player.pos.x,tz=p.z-player.pos.z,s=Math.sin(player.yaw),c=Math.cos(player.yaw);gw.a=Math.atan2(tx*c-tz*s,-tx*s-tz*c);}}
-  const on=gw.d<8;setCss('gwarn','opacity',on?(Math.sin(time*18)>-.3?1:.55):0);if(on&&!VR.on){const r=Math.min(innerWidth,innerHeight)*.27;$('gwarn').style.transform='translate('+Math.round(Math.sin(gw.a)*r)+'px,'+Math.round(-Math.cos(gw.a)*r)+'px)';setTxt('gwd',Math.round(gw.d)+' m');}
+  const on=gw.d<8;setCss('gwarn','opacity',on?(Math.sin(time*18)>-.3?1:.55):0);if(on&&!VR.on){const r=Math.min(vpW,vpH)*.27;$('gwarn').style.transform='translate('+Math.round(Math.sin(gw.a)*r)+'px,'+Math.round(-Math.cos(gw.a)*r)+'px)';setTxt('gwd',Math.round(gw.d)+' m');}
 }
 // blood at the edges when health is low: one picture made at start
 (()=>{const w=384,h=216,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),d=im.data;
@@ -188,10 +188,10 @@ function hudGrenades(){
   x.putImageData(im,0,0);$('blood').style.backgroundImage='url('+c.toDataURL()+')';})();
 const bloodK=()=>player.alive?clamp((38-player.hp/player.maxHp*100)/38,0,1):.7;
 const grenLeft=()=>{const g=throwSlot();return g?g.ammo+(g.reserve===Infinity?0:g.reserve):0;};
-let hudT=0;
+let hudT=0,hudI=false;
 function updateHud(dt){
   const w=W[curW],P=player,O=game.ob,mel=!!w.melee;
-  hudT-=dt;const slow=hudT<=0;if(slow)hudT=TOUCH?.045:.03; // canvases: 20-30 times a second
+  hudT-=dt;const slow=hudT<=0;if(slow){hudT=TOUCH?.025:.015;hudI=!hudI;} // canvases: map and compass in turn, 15-30 times a second each
   scanBolts();aimScan(dt);hudDamage(dt);hudGrenades();hudRadioMedals(dt);
   if(TOUCH)touchAssist(dt);
   if(xpAcc.t>0){xpAcc.t-=dt;if(xpAcc.t<=0)$('xp').classList.remove('on');}
@@ -200,9 +200,9 @@ function updateHud(dt){
   // texts also feed the headset (hint)
   const press=VR.on||!TOUCH?'Premi ':'Tocca ',swm=game.swapId?press+hintKey('take')+' per prendere '+game.swapName+' al posto di '+w.short:'';
   setTxt('hint',swm||(mel?'':w.reloading?'Ricarica in corso…':(w.ammo===0&&w.reserve<=0)?'Munizioni esaurite: cambia arma':(!w.grenade&&w.ammo<=w.mag*.2?press+hintKey('reload')+' per ricaricare':'')));
-  if(slow)drawRadar();
+  if(slow&&(hudI||VR.on))drawRadar();
   if(VR.on)return; // nothing of the page is visible in the headset
-  if(slow){drawCompass();hudZones();}
+  if(slow&&!hudI){drawCompass();hudZones();}
   // objective
   const ot=O.t||'';if(hudCache.obt!==ot&&ot){const e=$('objp');e.classList.remove('new');void e.offsetWidth;e.classList.add('new');}
   hudOn('objp',!!(ot||O.s));setTxt('obt',ot);setTxt('obs',O.s||'');hudOn('obbar',O.p>=0);if(O.p>=0)setBar('obf',O.p);
