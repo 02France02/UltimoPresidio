@@ -5097,6 +5097,60 @@ function supplyDrop(){placeMapWeapons();
   return false;
 }
 
+/* ================================================================== PLACES: reachable floor grid (modes, missions, bots) */
+// A coarse grid of the free floor, rebuilt when the colliders change (blasts, barrels). Used to place things only where one can walk
+// and to steer units towards their orders (n.goal). Flow fields: one breadth-first search per goal cell, shared by every unit.
+const MNAV={c:.8,n:0,b:0,g:null,home:null,map:null,cols:-1,ff:new Map(),q:new Int32Array(1)};
+function mnGrid(){
+  if(MNAV.map===MAP&&MNAV.cols===colliders.length)return;
+  const b=MAP.lim,c=MNAV.c,n=Math.floor(2*b/c)+1,g=new Uint8Array(n*n),cl=v=>clamp(v,0,n-1);
+  for(const k of colliders){if(k.prop||!k.ply&&(k.min.y>1.5||k.max.y<.35))continue; // prop: scenery of an objective (one stands around it); ply: water and the like
+    const x0=cl(Math.ceil((k.min.x-.42+b)/c)),x1=cl(Math.floor((k.max.x+.42+b)/c)),z0=cl(Math.ceil((k.min.z-.42+b)/c)),z1=cl(Math.floor((k.max.z+.42+b)/c));
+    if(k.max.x+.42<-b||k.min.x-.42>b||k.max.z+.42<-b||k.min.z-.42>b)continue;
+    for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++)g[z*n+x]=1;}
+  Object.assign(MNAV,{n,b,g,map:MAP,cols:colliders.length});MNAV.ff.clear();if(MNAV.q.length<n*n)MNAV.q=new Int32Array(n*n);
+  MNAV.home=null;MNAV.home=mnFlood(mnCell(MAP.spawn[0][0],MAP.spawn[0][1]));
+}
+const mnX=i=>(i%MNAV.n)*MNAV.c-MNAV.b,mnZ=i=>((i/MNAV.n)|0)*MNAV.c-MNAV.b;
+const mnOk=i=>!MNAV.g[i]&&(!MNAV.home||MNAV.home[i]>=0); // free and connected to the squad's starting point
+function mnCell(x,z){ // nearest usable cell
+  const n=MNAV.n,cx=clamp(Math.round((x+MNAV.b)/MNAV.c),0,n-1),cz=clamp(Math.round((z+MNAV.b)/MNAV.c),0,n-1);
+  for(let r=0;r<n;r++){let best=-1,bd=1e9;
+    for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i+=(Math.abs(j)===r||!r)?1:2*r){const a=cx+i,o=cz+j;if(a<0||o<0||a>=n||o>=n)continue;const k=o*n+a;if(mnOk(k)){const d=i*i+j*j;if(d<bd){bd=d;best=k;}}}
+    if(best>=0)return best;}
+  return cz*n+cx;
+}
+const MN8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+function mnFlood(s){ // steps from every cell to s (-1 = unreachable)
+  const n=MNAV.n,g=MNAV.g,q=MNAV.q,d=new Int16Array(n*n).fill(-1);let h=0,t=0;d[s]=0;q[t++]=s;
+  while(h<t){const k=q[h++],x=k%n,z=(k/n)|0;
+    for(const [i,j] of MN8){const a=x+i,o=z+j;if(a<0||o<0||a>=n||o>=n)continue;const m=o*n+a;if(d[m]>=0||g[m]||(i&&j&&(g[z*n+a]||g[o*n+x])))continue;d[m]=d[k]+1;q[t++]=m;}}
+  return d;
+}
+function mnField(x,z){mnGrid();const k=mnCell(x,z);let f=MNAV.ff.get(k);if(!f){if(MNAV.ff.size>=24)MNAV.ff.delete(MNAV.ff.keys().next().value);f=mnFlood(k);MNAV.ff.set(k,f);}return f;}
+function mnNear(x,z){mnGrid();const k=mnCell(x,z);return Math.hypot(mnX(k)-x,mnZ(k)-z)<MNAV.c*.75?[x,z]:[mnX(k),mnZ(k)];} // the point itself if one can stand there, otherwise the nearest place
+function mnSpot(x,z,r0,r1,ok){mnGrid(); // random reachable place at distance r0..r1; ok(x,z) optional extra condition (given up if nothing fits)
+  let fb=null;for(let i=0;i<60;i++){const a=Math.random()*6.283,r=Math.sqrt(lerp(r0*r0,r1*r1,Math.random())),px=clamp(x+Math.cos(a)*r,-MNAV.b,MNAV.b),pz=clamp(z+Math.sin(a)*r,-MNAV.b,MNAV.b),k=mnCell(px,pz),q=[mnX(k),mnZ(k)];
+    if(Math.hypot(q[0]-px,q[1]-pz)>1.5)continue;if(!ok||ok(q[0],q[1]))return q;fb=fb||q;}
+  return fb||mnNear(x,z);
+}
+const mnLen=(x,z,gx,gz)=>{const f=mnField(gx,gz);return f[mnCell(x,z)]*MNAV.c;}; // walking distance (approximate)
+function mnDir(x,z,gx,gz,out){ // direction to walk from (x,z) to reach the goal; false when already there
+  const f=mnField(gx,gz),n=MNAV.n;let k=mnCell(x,z);if(f[k]<=0)return false;
+  for(let s=0;s<2;s++){const cx=k%n,cz=(k/n)|0;let b=k;for(const [i,j] of MN8){const a=cx+i,o=cz+j;if(a<0||o<0||a>=n||o>=n)continue;const m=o*n+a;if(f[m]>=0&&f[m]<f[b]&&!(i&&j&&(MNAV.g[cz*n+a]||MNAV.g[o*n+cx])))b=m;}k=b;}
+  const dx=mnX(k)-x,dz=mnZ(k)-z,l=Math.hypot(dx,dz)||1;out.x=dx/l;out.z=dz/l;return true;
+}
+// ---- orders: n.goal=[x,z], n.gr = how close is enough. The unit's own AI follows them; this steps in when it is not getting nearer.
+const _mn={x:0,z:0};
+function goalAssist(dt){
+  for(const n of npcs){if(!n.alive||!n.goal||n.sl)continue;
+    const p=n.obj.position,g=n.goal;
+    if(Math.hypot(p.x-g[0],p.z-g[1])<(n.gr||3)){n.gt=0;n.gd=1e9;if(n.gh>0){n.gh=0;n.hold=false;}continue;}
+    if(n.gx!==g[0]||n.gz!==g[1]){n.gx=g[0];n.gz=g[1];n.gd=1e9;n.gt=0;}
+    if(n.gh>0){n.gh-=dt;if(mnDir(p.x,p.z,g[0],g[1],_mn)){n.hold=true;n.vel.x=_mn.x*n.K.speed;n.vel.z=_mn.z*n.K.speed;}if(n.gh<=0){n.hold=false;n.gd=1e9;n.gt=0;}continue;}
+    n.gc=(n.gc||0)-dt;if(n.gc>0){n.gt=(n.gt||0)+dt;}else{n.gc=.25;const d=mnLen(p.x,p.z,g[0],g[1]);if(d<n.gd-.6){n.gd=d;n.gt=0;}else n.gt=(n.gt||0)+dt;}
+    if(!n.hold&&n.gt>(n.los?3:1))n.gh=rand(1.6,2.6);}
+}
 /* ================================================================== MODES */
 // A mode is an object in MODES. Only the host (or the single player) runs start/tick/onKill; the guests see the result through game.ob.
 //   name, desc            shown in the menus
@@ -5105,15 +5159,25 @@ function supplyDrop(){placeMapWeapons();
 //   onKill(by,u)          someone (player id, 0 = nobody/bot) killed `u` (a drone or a ground unit, u.team 'e' enemy / 'a' ally)
 //   onDeath(id)           a player died (id)
 //   spawn(initial)        optional: [x,z] where the player (re)enters
-//   noFoes                true if the "Nemici" setting does not apply
+//   noFoes                true if the "Nemici" setting does not apply; noTime: the duration setting does not apply
 const MODES={};
 // What the HUD shows about the objective (written by the mode on the host, mirrored on the guests):
 //   t title, s detail, p progress 0..1 (or -1), a/b team scores, g score to reach, boss [name, 0..1] or null,
 //   m markers: [id, kind, x, y, z, label, progress 0..1, state] - kind: 'go' 'hold' 'hack' 'bomb' 'kill' 'item' 'exit' 'A' 'B' 'C', state: 0 neutral 1 ours 2 theirs
-const obNew=()=>({t:'',s:'',p:-1,a:null,b:null,g:0,boss:null,m:[]});
+//   r rings on the ground: [id, x, z, radius, state (3 = contested), progress 0..1], o props: [id, kind, x, z, yaw, state, value] (drawn by 65-props.js on every client)
+//   sp [x,z] where the players re-enter (campaign), lv reserves left (campaign), sd secondary objective [text, 0 open / 1 done / 2 failed]
+const obNew=()=>({t:'',s:'',p:-1,a:null,b:null,g:0,boss:null,m:[],r:[],o:[],sp:null,lv:null,sd:null});
 const foesAlive=()=>drones.reduce((a,d)=>a+(d.alive?1:0),0)+npcs.reduce((a,n)=>a+(n.alive&&n.team!=='a'?1:0),0);
 const playersIn=(x,z,r)=>{let k=player.alive&&Math.hypot(player.pos.x-x,player.pos.z-z)<r?1:0;for(const q of MP.remotes.values())if(q.alive&&Math.hypot(q.pos.x-x,q.pos.z-z)<r)k++;return k;}; // living players inside a circle
 const pt=k=>MAP.pts[k]||[0,0]; // named place of the map
+const players=()=>1+MP.remotes.size;
+const foe=(k,o={})=>{ // spawns an enemy or a drone by id; if that kind does not exist yet, a stand-in of similar weight
+  if(DT[k])return spawnDrone(k,Object.assign({},o,o.x===undefined?{}:{y:o.y||rand(9,14)}));
+  if(ET[k])return spawnSoldier(k,o);
+  const f=FALL[k]||['fante',1],q=Object.assign({},o,{hpK:(o.hpK||1)*f[1]});return DT[f[0]]?foe(f[0],q):spawnSoldier('fante',q);};
+const FALL={assalto:['fante',1],cecchino:['fante',1],granatiere:['fante',1.2],scudato:['fante',1.6],corazzato:['fante',4],segugio:['seeker',1],torretta:['fante',2],titano:['fante',16],bomber:['scout',1.5],falcone:['heavy',7]};
+const awardAll=(type,xp,label)=>{award(type,xp,label);mpEv(['aw',type,xp,label]);}; // something the whole squad achieved
+NETA.aw=(type,xp,label)=>award(String(type),+xp||0,String(label));
 // end of the match for everybody. r = {win:true|false|null, h3, h1, html, stars}
 function endMatch(r){
   if(game.over)return;game.over=r;game.timeLeft=Math.max(0,game.timeLeft||0);
@@ -5141,8 +5205,235 @@ function startWave(n){
   game.wave=n;if(MP.host)reviveAll();const q=waveQueue(n,game.foes,dm().n); // who comes: table in 54-soldier-kinds.js
   game.queue=q;game.spawnT=.5;banner('ONDATA '+n,q.length+' ostili in avvicinamento');
 }
+// Something to do during a wave (every second wave, in turn): it never stops the waves, it pays if you leave your corner.
+const CE={w:0,k:'',t:0,pr:0,x:0,z:0,u:null,n:0,op:0};
+{const {start,tick}=MODES.coop;Object.assign(MODES.coop,{start(){coopReset();start.call(this);},tick(dt){coopEvents(dt);tick.call(this,dt);}});}
+function coopReset(){Object.assign(CE,{w:0,k:'',t:0,n:0,op:0});intelReset();}
+function coopStart(){
+  const k=['rif','cac','con'][CE.n++%3],far=(x,z)=>!anyIn(q=>Math.hypot(q.x-x,q.z-z)<22);
+  const spots=['A','B','C','hack1','hack2','vip'].filter(n=>MAP.pts[n]).map(n=>mnNear(...MAP.pts[n])).sort(()=>Math.random()-.5),s=spots.find(q=>far(q[0],q[1]))||spots[0]||mnNear(0,0);
+  Object.assign(CE,{k,pr:0,x:s[0],z:s[1],u:null,t:k==='rif'?80:k==='con'?65:80});
+  if(k==='rif')radio('Vega','Capsula di rifornimento a terra. Tieni la zona finché non si apre.');
+  else if(k==='con')radio('Bit','Una centralina di ORACOLO è scoperta: se la raggiungi friggo tutti i droni in volo.');
+  else{const o=mnSpot(0,0,MAP.lim*.6,MAP.lim,far);CE.u=foe(game.foes==='drones'?'heavy':'corazzato',{x:o[0],z:o[1],hpK:1.2});radio('Vega','Un caposquadra di Corvo Nero è sul campo. Abbattilo prima che si ritiri.');}
+}
+function coopEnd(ok){const k=CE.k;CE.k='';CE.op=k==='rif'?8:0;if(!ok){radio('Vega',k==='cac'?'Niente premio: il caposquadra è ancora là fuori.':'Occasione persa. Concentrati sulla prossima.');return;}
+  const xz=CE.u?CE.u.obj.position:CE,put=(kind,i)=>{const s=mnSpot(xz.x,xz.z,1,2.6);spawnPickup(kind,s[0],s[1],true,true);};
+  if(k==='rif'){['med','shield','ammo','ammo'].forEach(put);if(player.armor<3)put('armor');restoreBunkers();}
+  else if(k==='cac'){['armor','adren','ammo'].forEach(put);}
+  else{for(const d of drones.slice())if(d.alive)damageDrone(d,1e5,null,0);for(const n of npcs.slice())if(n.alive&&n.team==='e')damageSoldier(n,45,null,false,0);SND.shield(true);
+    if(!isGuest())mpEv(['emp']);}
+  game.score+=500;awardAll('obj',250,k==='rif'?'Rifornimento assicurato':k==='cac'?'Caposquadra eliminato':'Impulso EMP');}
+NETA.emp=()=>SND.shield(true);
+function coopEvents(dt){
+  const o=game.ob;intelTick();
+  if(game.wave!==CE.w){CE.w=game.wave;if(CE.w>=2&&CE.w%2===0&&!CE.k)coopStart();}
+  o.m=[];o.r=[];o.o=intelProps();o.t='';o.s='';o.p=-1;
+  if(CE.op>0){CE.op-=dt;o.o.push(['pod','pod',r2(CE.x),r2(CE.z),.6,1,0]);}
+  if(!CE.k)return;CE.t-=dt;
+  if(CE.k==='cac'){const p=CE.u.obj.position;o.t='Elimina il caposquadra';o.m=[['cs','kill',r2(p.x),r2(p.y+2.4),r2(p.z),'Caposquadra',CE.u.hp/CE.u.maxHp,2]];if(!CE.u.alive){coopEnd(true);return;}}
+  else{const hold=CE.k==='rif',R0=hold?5:3.2,us=playersIn(CE.x,CE.z,R0),them=hold&&npcs.some(n=>n.alive&&n.team==='e'&&Math.hypot(n.obj.position.x-CE.x,n.obj.position.z-CE.z)<R0);
+    if(us&&!them)CE.pr+=dt*(1+.35*(us-1))/(hold?12:10);if(CE.pr>=1){coopEnd(true);return;}
+    o.t=hold?'Tieni la zona di rifornimento':'Hackera la centralina';o.p=r2(CE.pr);const st=us?(them?3:1):0;
+    o.r=[['ev',r2(CE.x),r2(CE.z),R0,st,r2(CE.pr)]];o.m=[['ev',hold?'hold':'hack',r2(CE.x),2.4,r2(CE.z),hold?'Rifornimento':'Centralina',r2(CE.pr),st]];
+    o.o.push(hold?['pod','pod',r2(CE.x),r2(CE.z),.6,0,r2(CE.pr)]:['con','con',r2(CE.x),r2(CE.z),0,us?1:0,r2(CE.pr)]);}
+  o.s='Tempo '+fmtT(CE.t);if(CE.t<=0)coopEnd(false);
+}
+// ---------------------------------------------------------------- team modes: the squad + allied bots against Corvo Nero bots
+const NOMI=['Lupo','Grifo','Lince','Orso','Tasso','Astore'],TM={a:0,e:0,rt:{a:0,e:0},half:0,near:0,lead:0};
+const teamUnits=t=>npcs.filter(n=>n.alive&&n.team===t&&!n.K.still&&!n.owner); // n.owner: a player's turret, not a member of the team
+const teamSize=t=>t==='a'?Math.max(0,5-players()):({easy:4,hard:6}[game.diff]||5);
+const oppDist=(t,x,z)=>{let d=t==='e'?(player.alive?Math.hypot(player.pos.x-x,player.pos.z-z):1e3):1e3;if(t==='e')for(const r of MP.remotes.values())if(r.alive)d=Math.min(d,Math.hypot(r.pos.x-x,r.pos.z-z));
+  for(const n of npcs)if(n.alive&&n.team!==t)d=Math.min(d,Math.hypot(n.obj.position.x-x,n.obj.position.z-z));return d;}; // distance of the nearest opponent
+function teamBase(t){ // where a team re-enters: its own base, unless the enemy is already there
+  const S=MAP.spawn,own=t==='a'?S[0]:S[1];if(oppDist(t,own[0],own[1])>20)return own;
+  let b=own,bd=-1;for(const s of S){const d=oppDist(t,s[0],s[1])-Math.hypot(s[0]-own[0],s[1]-own[1])*.25;if(d>bd){bd=d;b=s;}}return b;}
+function teamKind(t){const lv=game.ob.g?Math.max(TM.a,TM.e)/game.ob.g:0,has=k=>npcs.some(n=>n.alive&&n.team===t&&n.kind===k),r=Math.random(); // the longer the match, the heavier the opponents; more so if they are losing
+  if(t==='a')return r<.18&&!has('cecchino')?'cecchino':r<.42?'assalto':'fante';
+  const l=lv+clamp((TM.a-TM.e)/Math.max(1,game.ob.g)*1.2,-.2,.35);
+  if(l>.6&&r<.16&&!has('corazzato'))return 'corazzato';if(l>.45&&r<.32&&!has('scudato'))return 'scudato';if(l>.25&&r<.46&&!has('granatiere'))return 'granatiere';if(l>.15&&r<.6&&!has('cecchino'))return 'cecchino';return r<.78?'assalto':'fante';}
+function teamSpot(t){ // domination: near a zone of ours with nobody around, otherwise the base (it also runs on the guests: only game.ob is read)
+  const z=game.mode==='dom'?game.ob.m.filter(m=>m[7]===(t==='a'?1:2)&&oppDist(t,m[2],m[4])>16):[];if(!z.length)return mnSpot(...teamBase(t),0,5);
+  const e=z[(Math.random()*z.length)|0];return mnSpot(e[2],e[4],7,12,(x,y)=>oppDist(t,x,y)>14);}
+function teamSpawn(t){const s=teamSpot(t),used=npcs.map(n=>n.name);return foe(teamKind(t),{team:t,x:s[0],z:s[1],hpK:t==='a'?(game.diff==='hard'?1:.7):1.3,name:t==='a'?NOMI.find(n=>!used.includes(n))||'Presidio':''});}
+function teamStart(g){Object.assign(TM,{a:0,e:0,half:0,near:0,lead:0,rt:{a:0,e:0},ot:0});game.ob.g=g;for(const t of['a','e'])for(let i=teamSize(t);i>0;i--)teamSpawn(t);}
+function teamTick(dt,orders){
+  for(const t of['a','e'])if(teamUnits(t).length<teamSize(t)){TM.rt[t]+=dt;if(TM.rt[t]>3.5){TM.rt[t]=0;teamSpawn(t);}}else TM.rt[t]=0;
+  TM.ot-=dt;if(TM.ot<=0){TM.ot=2.5;orders();}
+  goalAssist(dt);duelTick(dt); // duelTick: a bonus in a bunker every now and then
+  const o=game.ob,m=Math.max(TM.a,TM.e);o.a=Math.floor(TM.a);o.b=Math.floor(TM.e);
+  if(!TM.half&&m>=o.g/2){TM.half=1;radio('Vega',TM.a>=TM.e?'Siamo a metà e conduciamo noi. Non mollate adesso.':'Siamo a metà e siamo sotto. Servono risultati, Falco.');}
+  if(!TM.near&&m>=o.g*.88){TM.near=1;radio('Vega',TM.a>=TM.e?'Ancora un ultimo sforzo e il campo è nostro!':'Stanno per vincere. Tutti addosso, ora!');}
+  if(m>=o.g)teamEnd();
+}
+function teamEnd(){const a=Math.floor(TM.a),e=Math.floor(TM.e),win=a===e?null:a>e;
+  endMatch({win,h3:MODES[game.mode].name,h1:win===null?'PAREGGIO':win?'VITTORIA':'SCONFITTA',a,b:e,stars:win?(a-e>=game.ob.g*.4?3:a-e>=game.ob.g*.15?2:1):0,w:0,k:game.kills,s:game.score,html:'Presidio <b>'+a+'</b> &nbsp;·&nbsp; Corvo Nero <b>'+e+'</b>'});}
+MODES.tdm={name:'Squadre contro',desc:'Presidio contro Corvo Nero: vince la squadra che arriva prima al numero di eliminazioni.',noFoes:true,timeUp:teamEnd,
+  start(){teamStart(50);game.ob.t='Elimina la squadra avversaria';banner('SQUADRE CONTRO','Prima squadra a 50 eliminazioni',3);radio('Vega','Corvo Nero contende il campo. Restate uniti e colpite per primi.');},
+  tick(dt){teamTick(dt,()=>{ // bots converge on a hot spot that moves around the map
+    const z=['A','B','C','boss','vip'].filter(k=>MAP.pts[k]);if(!TM.hot||time>TM.hott||!MAP.pts[TM.hot]){TM.hot=z[(Math.random()*z.length)|0]||'B';TM.hott=time+28;}
+    for(const n of npcs)if(n.alive&&!n.owner&&(!n.goal||time>n.gn)){const r=Math.random()<.65?TM.hot:z[(Math.random()*z.length)|0]||'B';n.goal=mnSpot(...pt(r),0,8);n.gr=5;n.gn=time+rand(14,24);}});},
+  onKill(by,u){if(u.owner)return;if(u.team==='a')TM.e++;else if(u.K&&!u.K.still)TM.a++;},
+  onDeath(){TM.e++;},
+  spawn:initial=>initial?null:teamSpot('a'),
+};
+// ---- domination
+const DZ=[];
+MODES.dom={name:'Dominio',desc:'Conquista e tieni le zone A, B e C: ogni zona tua porta punti alla squadra.',noFoes:true,timeUp:teamEnd,
+  start(){DZ.length=0;for(const k of['A','B','C']){const p=pt(k);DZ.push({k,x:p[0],z:p[1],v:0,own:0,st:0});}
+    teamStart(250);game.ob.t='Conquista e tieni le zone';this.show();banner('DOMINIO','Tieni A, B e C · primi a 250 punti',3);radio('Vega','Tre zone, una sola regola: chi ne tiene di più vince. Muoversi!');},
+  tick(dt){
+    let mine=0,theirs=0;
+    for(const z of DZ){const q=n=>Math.hypot(n.obj.position.x-z.x,n.obj.position.z-z.z)<5;let a=playersIn(z.x,z.z,5),e=0;for(const n of npcs)if(n.alive&&!n.owner&&q(n)){if(n.team==='a')a++;else e++;}
+      z.ct=!!(a&&e);if(!z.ct&&(a||e)){const s=a?1:-1,k=Math.min(3,a||e),o=z.v;z.v=clamp(z.v+s*dt*(.55+.45*k)/6,-1,1); // 1 person: 6 s to full, 3: about half
+        if(o*z.v<=0&&z.own&&Math.sign(z.v)!==(z.own===1?1:-1)){z.own=0;}
+        const w=z.v>=1?1:z.v<=-1?2:0;if(w&&w!==z.own){z.own=w;TM.ot=0;if(w===1){awardAll('obj',100,'Zona '+z.k+' conquistata');}else radio('Vega','Abbiamo perso la zona '+z.k+'.');}}
+      else if(!z.ct&&!a&&!e&&z.own)z.v=clamp(z.v+(z.own===1?1:-1)*dt*.06,-1,1);
+      if(z.own===1)mine++;else if(z.own===2)theirs++;}
+    TM.a+=mine*dt*.5;TM.e+=theirs*dt*.5;
+    this.show();teamTick(dt,domOrders);
+  },
+  show(){const o=game.ob;o.m=DZ.map(z=>[z.k,z.k,z.x,2.6,z.z,'',r2(Math.abs(z.v)),z.own]);o.r=DZ.map(z=>[z.k,z.x,z.z,5,z.ct?3:z.own,r2(Math.abs(z.v)),z.v>0?1:2]);
+    o.s=['A','B','C'].map((k,i)=>k+': '+(DZ[i].ct?'contesa':['neutrale','nostra','nemica'][DZ[i].own])).join('  ·  ');},
+  spawn:initial=>initial?null:teamSpot('a'),
+};
+function domOrders(){ // attack what is not ours, leave one behind on what is
+  for(const t of['a','e']){const own=t==='a'?1:2,l=teamUnits(t),load={};
+    const val=(n,z)=>{const d=Math.hypot(n.obj.position.x-z.x,n.obj.position.z-z.z),L=load[z.k]||0;return d*.7+L*22+(z.own===own&&!z.ct&&Math.abs(z.v)>.9?(L?70:26):0);};
+    for(const n of l){if(n.goal&&n.gz0&&time<n.gn){const z=DZ.find(q=>q.k===n.gz0);if(z&&!(z.own===own&&!z.ct&&(load[z.k]||0)>0)){load[z.k]=(load[z.k]||0)+1;continue;}}
+      const z=DZ.slice().sort((a,b)=>val(n,a)-val(n,b))[0];load[z.k]=(load[z.k]||0)+1;n.gz0=z.k;n.gn=time+rand(10,18);n.goal=mnSpot(z.x,z.z,0,3.6);n.gr=2.2;}}
+}
 // ---------------------------------------------------------------- 1v1 duel (online only)
 MODES.duel={name:'Duello 1v1',desc:'Uno contro uno: niente nemici, vince chi fa più eliminazioni.',noFoes:true,start(){banner('1V1','Vince chi fa più eliminazioni allo scadere del tempo',3);},tick(dt){duelTick(dt);}};
+/* ================================================================== CAMPAIGN: the eight missions (data only; the engine is 63-objectives.js) */
+// objs: summary for the menus. bonus: the third star. steps: see OBJ in 63-objectives.js for the kinds and their fields.
+//   common fields  t title, foes [[kind, how many, place, radius, options]], flow {k:[kinds], max alive, every s, tot} reinforcements,
+//                  say [[delay, who, text]] at the start, end [who, text] when done, lim seconds (then the step restarts), quiet: sentries asleep until they notice you, allies: bots that follow you
+//   places         names in MAP.pts, 's0'...'s5' (MAP.spawn), 'k0'... (inside a bunker), or [x,z]
+const MISSIONS=[
+{id:'m1',n:1,name:'Porta di servizio',map:'deposito',xp:500,cr:400,
+  brief:'Corvo Nero ha rubato ORACOLO, la mente che comanda i droni, e lo sta spostando a pezzi. Il primo passa dal Deposito 7. Entra senza farti sentire, copia i registri di carico e scopri dove è diretto.',
+  objs:['Raggiungi il terminale di carico','Copia e trasmetti i registri','Sblocca i cancelli','Elimina il Custode ed esci'],
+  bonus:{k:'quiet',t:"Arriva al terminale senza far scattare l'allarme"},
+  steps:[
+    {k:'reach',at:'hack1',r:7,t:'Raggiungi il terminale senza farti notare',quiet:1,foes:[['fante',2,'A',9],['fante',2,'hack1',11],['fante',1,'B',7]],flow:{k:['fante','fante','scout'],max:5,every:5,tot:8},
+      say:[[1,'Vega','Falco, sei dentro. Le sentinelle non sanno di te: gira largo, oppure colpiscile alla testa.'],[14,'Bit','Il terminale di carico è a ovest. Io preparo il ponte dati.']],end:['Bit','Terminale davanti a te. Mettiti accanto e faccio il resto io.']},
+    {k:'hack',at:['hack1'],sec:16,t:'Copia i registri di carico',flow:{k:['fante','fante','assalto'],max:5,every:4,tot:9},
+      say:[[1,'Bit','Resta vicino, la copia va da sola.'],[8,'Vega','Movimento sul piazzale. Ti hanno trovato.']],end:['Bit','Copiato a metà: il resto sta su tre schede, sparse per il deposito.']},
+    {k:'collect',at:['C','k1','vip'],n:3,lim:150,t:'Recupera le schede prima che le brucino',foes:[['fante',2,'C',7],['assalto',1,'k1',7],['fante',2,'vip',7]],flow:{k:['scout','fante'],max:6,every:7,tot:8},
+      say:[[1,'Vega','Hanno ordine di bruciare tutto. Hai due minuti e mezzo.']],end:['Bit','Ce le ho tutte. Adesso devo trasmetterle: mi serve il centro del deposito.']},
+    {k:'hold',at:['B'],r:6,sec:34,t:'Tieni la tettoia durante la trasmissione',flow:{k:['fante','assalto','scout','fante'],max:6,every:3,tot:99},
+      say:[[1,'Bit','Trasmissione avviata. Se entrano nella zona si interrompe.'],[16,'Vega','Arrivano da due lati. Usa le barriere.']],end:['Bit','Trasmesso! ORACOLO è diretto a Porto Vecchio… ma hanno chiuso i cancelli. Li comandano due ripetitori.']},
+    {k:'destroy',at:['hack2','A'],hp:420,nm:'Ripetitore',t:'Sblocca i cancelli: distruggi i ripetitori',foes:[['fante',2,'hack2',7],['fante',2,'A',7],['granatiere',1,'A',9]],flow:{k:['scout','assalto','fante'],max:6,every:6,tot:9},
+      say:[[1,'Vega','Torri con la luce rossa. Bastano i proiettili, ma ne servono tanti.']],end:['Bit','Cancelli aperti… aspetta. Qualcosa di grosso si muove.']},
+    {k:'boss',who:'corazzato',name:'Il Custode',at:'boss',hpK:2.2,t:'Abbatti il Custode',foes:[['fante',2,'boss',9]],flow:{k:['fante'],max:4,every:9,tot:6},
+      say:[[1,'Vega','Corazza pesante e mitragliatrice. Girale attorno, non restargli davanti.']],end:['Vega','Custode a terra. Vai al punto di estrazione.']},
+    {k:'exit',at:'extract',t:"Raggiungi l'estrazione",flow:{k:['fante','scout'],max:4,every:5,tot:8},say:[[1,'Vega','Fumo verde a terra. Ti aspetto lì.']]}]},
+
+{id:'m2',n:2,name:'Linea spezzata',map:'deposito',xp:650,cr:500,
+  brief:'Il Deposito 7 è ancora il nodo di comunicazione dei droni nel settore. Spegni i disturbatori, riapri il nostro collegamento e fai saltare le scorte. Sanno che torni: aspettati il peggio.',
+  objs:['Distruggi tre disturbatori','Difendi il ripetitore','Mina le due scorte','Abbatti il Titano di guardia','Esci prima che salti tutto'],
+  bonus:{k:'time',v:480,t:'Completa la missione in meno di 8 minuti'},
+  steps:[
+    {k:'destroy',at:['A','C','hack2'],hp:420,t:'Distruggi i disturbatori',foes:[['fante',2,'A',7],['assalto',2,'C',7],['fante',2,'hack2',7]],flow:{k:['scout','seeker'],max:7,every:8,tot:8},
+      say:[[1,'Bit','I disturbatori sono tre torri con la luce rossa. Sparaci e basta: niente sottigliezze.']],end:['Bit','Etere pulito. Pianto un ripetitore al centro: è fragile, trattalo bene.']},
+    {k:'protect',at:'B',sec:65,hp:1500,name:'Ripetitore',t:'Difendi il ripetitore',flow:{k:['fante','scout','assalto','fante','seeker','granatiere'],max:7,every:2.6,tot:99},
+      say:[[2,'Vega','Un minuto. Attirali su di te, lontano dal ripetitore.'],[34,'Bit','Metà strada. Mandano anche i droni.']],end:['Bit','Collegamento stabile. Vedo le scorte: due, segnate sul visore.']},
+    {k:'plant',at:['bomb1','bomb2'],sec:4,fuse:9,t:'Mina le scorte di munizioni',foes:[['fante',3,'bomb1',8],['scudato',1,'bomb2',6],['fante',2,'bomb2',8]],flow:{k:['fante','assalto'],max:6,every:7,tot:8},
+      say:[[1,'Vega','Piazza la carica e allontanati: nove secondi, non uno di più.']],end:['Vega','Le scorte sono andate. Il rumore ha svegliato qualcosa…']},
+    {k:'boss',who:'titano',name:'Titano di guardia',at:'boss',t:'Abbatti il Titano',flow:{k:['fante','scout'],max:4,every:8,tot:10},
+      say:[[1,'Vega','Camminatore da guerra! Tieni una copertura solida fra te e lui.'],[14,'Bit','Quando si ferma a sparare è lento a girarsi. Approfittane.']],end:['Vega','Titano abbattuto! Le fiamme arrivano al carburante: via di lì!']},
+    {k:'exit',at:'extract',lim:70,t:'Esci prima che salti tutto',blast:1,flow:{k:['fante'],max:3,every:6,tot:5},say:[[1,'Vega','Corri, Falco, corri!']]}]},
+
+{id:'m3',n:3,name:'Pioggia nera',map:'citta',xp:700,cr:550,
+  brief:'La dottoressa Livia Sarti ha progettato ORACOLO. Corvo Nero la tiene a Porto Vecchio perché lo riaccenda. È notte, piove, e i tiratori controllano le strade. Trovala e portala fuori viva.',
+  objs:['Elimina i tiratori','Affronta il Carceriere e apri la cella','Scorta la dottoressa e recupera i suoi appunti',"Portala all'estrazione"],
+  bonus:{k:'vip',v:.5,t:'La dottoressa non scende sotto metà salute'},
+  steps:[
+    {k:'hunt',foes:[['cecchino',1,'A',8],['cecchino',1,'C',8],['cecchino',1,'hack2',8],['fante',2,'B',8]],mark:'cecchino',nm:'Tiratore',t:'Elimina i tre tiratori',flow:{k:['fante','assalto'],max:5,every:9,tot:6},
+      say:[[1,'Vega','Tre tiratori coprono le strade. Se vedi un filo rosso, sei già nel mirino.']],end:['Bit','Strade libere. Il segnale della dottoressa viene da qui.']},
+    {k:'clear',at:'vip',t:'Libera la prigione dalle guardie',cage:1,foes:[['fante',3,'vip',9],['assalto',2,'vip',9]],end:['Vega','Attenzione: il Carceriere sta tornando, e non è solo.']},
+    {k:'boss',who:'corazzato',name:'Il Carceriere',at:'boss',hpK:1.8,cage:1,t:'Affronta il Carceriere',foes:[['assalto',2,'boss',9]],flow:{k:['fante','seeker'],max:4,every:8,tot:6},say:[[2,'Vega','Ha le chiavi e una mitragliatrice. Fallo venire dove vuoi tu.']],end:['Bit','La cella è elettronica: serve la centralina. È segnata sul visore.']},
+    {k:'hack',at:['hack1'],sec:12,t:'Disattiva la cella',cage:1,flow:{k:['fante','seeker'],max:5,every:4,tot:8},say:[[2,'Bit','Dodici secondi e la apro.']],end:['Sarti','Chi siete? Non importa. Se restiamo qui ci ammazzano tutti.']},
+    {k:'escort',to:'B',vip:1,t:'Scorta la dottoressa al rifugio',foes:[['fante',2,'B',9]],flow:{k:['fante','assalto','fante'],max:4,every:5,tot:12},say:[[1,'Vega','Ti segue solo se le stai vicino. Non correre via.']],end:['Sarti','I miei appunti! Senza quelli non fermerete ORACOLO. Li hanno divisi in due uffici.']},
+    {k:'collect',at:['bomb1','bomb2'],n:2,vip:1,lim:150,t:'Recupera gli appunti della dottoressa',foes:[['fante',2,'bomb1',7],['scudato',1,'bomb1',6],['assalto',2,'bomb2',7]],flow:{k:['fante','scout'],max:5,every:7,tot:8},say:[[2,'Vega','Lei resta al riparo. Tu fai in fretta: due minuti e mezzo.']],end:['Sarti','Eccoli. ORACOLO non obbedisce più a nessuno. Nemmeno a loro.']},
+    {k:'survive',sec:50,at:'B',vip:1,t:'Resisti al contrattacco',flow:{k:['fante','assalto','bomber','fante','scudato'],max:7,every:2.8,tot:99},say:[[1,'Vega','Il mezzo è a un minuto. Tenetela al centro.'],[25,'Vega','Trenta secondi!']],end:['Vega','Adesso! Portala fuori.']},
+    {k:'escort',to:'extract',vip:1,t:"Porta la dottoressa all'estrazione",flow:{k:['fante','scout','assalto'],max:5,every:4.5,tot:14},say:[[3,'Sarti','Il nucleo è al nord, nella base artica. Ma prima dovete accecare i loro occhi in cielo.']]}]},
+
+{id:'m4',n:4,name:'Ali di ferro',map:'citta',xp:850,cr:650,
+  brief:'Un elicottero d’attacco, il Falcone, tiene Porto Vecchio sotto tiro e copre la fuga di Corvo Nero. Le batterie antiaeree della vecchia dogana funzionano ancora: rimettile in moto e tiralo giù.',
+  objs:['Spegni il radar nemico','Recupera le celle di energia','Riattiva le due batterie','Abbatti il Falcone'],
+  bonus:{k:'intel',v:3,t:'Trova i tre dischi di intel'},
+  steps:[
+    {k:'hack',at:['hack2'],sec:12,lim:110,t:'Spegni il radar prima del prossimo giro',foes:[['fante',3,'hack2',8],['granatiere',1,'hack2',10]],flow:{k:['scout','fante'],max:6,every:7,tot:8},
+      say:[[1,'Vega','Il Falcone torna fra due minuti. Se il radar è acceso, ti vede.']],end:['Bit','Radar cieco. Ora servono tre celle di energia per le batterie.']},
+    {k:'collect',at:['bomb1','bomb2','vip'],n:3,t:'Recupera le celle di energia',foes:[['assalto',2,'bomb1',7],['fante',2,'bomb2',7],['scudato',1,'vip',6]],flow:{k:['seeker','fante'],max:6,every:7,tot:9},end:['Bit','Perfetto. Batteria ovest, poi batteria est.']},
+    {k:'hold',at:['A','C'],r:5.5,sec:18,t:'Riattiva le batterie antiaeree',flow:{k:['fante','assalto','cecchino','fante'],max:6,every:3,tot:99},say:[[1,'Bit','Tienile libere mentre si caricano. Scegli tu da quale partire.']],end:['Vega','Batterie pronte. Ma Corvo Nero manda i bombardieri.']},
+    {k:'survive',sec:45,at:'B',t:'Resisti al bombardamento',shell:3,flow:{k:['bomber','scout','bomber','fante'],max:6,every:3,tot:99},say:[[1,'Vega','Muoviti di continuo. Cerchio rosso a terra vuol dire bomba.']],end:['Bit','Contatto grosso in avvicinamento. È lui.']},
+    {k:'boss',who:'falcone',name:'Falcone',at:'boss',t:'Abbatti il Falcone',flow:{k:['fante','assalto'],max:4,every:8,tot:12},say:[[1,'Vega','Le batterie lo tengono basso. Mira al muso e non stare all’aperto.']],end:['Vega','Giù! Il cielo è nostro.']},
+    {k:'exit',at:'extract',t:"Raggiungi l'estrazione",flow:{k:['fante'],max:4,every:5,tot:8},say:[[1,'Bit','Nei rottami c’è una rotta: base artica, livello sotterraneo.']]}]},
+
+{id:'m5',n:5,name:'Zero assoluto',map:'artico',xp:900,cr:700,
+  brief:'Il nucleo di ORACOLO si raffredda nel ghiaccio. Entra nella Base Artica con la bufera a coprirti, spegni le difese e trova chi ha la chiave del laboratorio.',
+  objs:['Raggiungi la sala controllo senza farti notare','Spegni le difese','Elimina i tre ufficiali con le chiavi','Distruggi i server','Elimina il colonnello Varga','Resisti fino all’arrivo del mezzo'],
+  bonus:{k:'quiet',t:"Arriva alla sala controllo senza far scattare l'allarme"},
+  steps:[
+    {k:'reach',at:'hack2',r:7,t:'Raggiungi la sala controllo senza farti notare',quiet:1,foes:[['fante',2,'C',9],['fante',2,'B',9],['assalto',2,'hack2',11]],flow:{k:['fante','segugio','assalto'],max:6,every:4,tot:10},
+      say:[[1,'Vega','La neve copre i passi. Non sprecarla.'],[12,'Bit','Le sentinelle guardano solo davanti a sé. Abbassato ti vedono da più vicino.']],end:['Bit','Sala controllo. Spengo le torrette esterne.']},
+    {k:'hack',at:['hack2','hack1'],sec:13,t:'Spegni le difese dai due terminali',foes:[['torretta',1,'hack1',6],['fante',2,'hack1',8]],flow:{k:['fante','segugio'],max:5,every:5,tot:10},end:['Bit','Difese giù. Il laboratorio però vuole tre chiavi fisiche.']},
+    {k:'hunt',foes:[['corazzato',1,'A',7],['scudato',1,'vip',7],['cecchino',1,'C',8],['fante',2,'A',8],['fante',2,'vip',8]],mark:['corazzato','scudato','cecchino'],nm:'Ufficiale',t:'Elimina i tre ufficiali',flow:{k:['fante'],max:6,every:9,tot:6},
+      say:[[1,'Vega','Tre ufficiali, tre chiavi. Li hai sul visore.']],end:['Vega','Chiavi in mano. I server sono in due edifici: brucia tutto.']},
+    {k:'plant',at:['bomb1','bomb2'],sec:4,fuse:9,t:'Distruggi i server di riserva',foes:[['assalto',2,'bomb1',7],['granatiere',1,'bomb2',7],['fante',2,'bomb2',7]],flow:{k:['fante','segugio'],max:6,every:7,tot:8},
+      say:[[2,'ORACOLO','VOI NON SPEGNETE NIENTE. VOI RALLENTATE.']],end:['Bit','…ha parlato? Vega, ORACOLO ha parlato con noi.']},
+    {k:'boss',who:'corazzato',name:'Colonnello Varga',at:'boss',hpK:2.4,t:'Elimina il colonnello Varga',foes:[['scudato',1,'boss',8],['segugio',2,'boss',9]],flow:{k:['fante','segugio'],max:4,every:8,tot:7},say:[[1,'Vega','Varga. È stato lui a colpire il Presidio. Non farlo andare via.']],end:['Vega','Questa era per i nostri. Ora tieni duro: il mezzo sta arrivando.']},
+    {k:'survive',sec:60,at:'B',t:'Resisti fino all’arrivo del mezzo',flow:{k:['segugio','fante','assalto','segugio','scout','granatiere'],max:8,every:2.5,tot:99},say:[[1,'Vega','La bufera rallenta il mezzo. Un minuto.'],[30,'Vega','Ancora trenta secondi, resisti.']],end:['Vega','Siamo sopra di te. Vai!']},
+    {k:'exit',at:'extract',lim:75,t:"Raggiungi l'estrazione",flow:{k:['fante','segugio'],max:5,every:4,tot:9}}]},
+
+{id:'m6',n:6,name:'Cuore freddo',map:'artico',xp:1000,cr:800,
+  brief:'Il laboratorio è aperto, ma ORACOLO ha svegliato i Titani. Dai corrente al nostro disturbatore, porta via i moduli di memoria e ferma il camminatore che protegge il nucleo.',
+  objs:['Prendi il centro della base','Difendi il generatore','Recupera i moduli di memoria','Chiudi gli accessi al laboratorio','Abbatti il Titano artico'],
+  bonus:{k:'time',v:600,t:'Completa la missione in meno di 10 minuti'},
+  steps:[
+    {k:'clear',at:'B',t:'Libera il centro della base',allies:2,foes:[['fante',3,'B',8],['scudato',1,'B',6],['assalto',2,'B',9],['torretta',1,'B',7]],say:[[1,'Vega','Due dei nostri sono con te: Lupo e Grifo. Riportali a casa.']],end:['Bit','Generatore a terra. Mi serve un minuto e un quarto di corrente continua.']},
+    {k:'protect',at:'B',sec:75,hp:1700,name:'Generatore',allies:2,t:'Difendi il generatore',flow:{k:['segugio','fante','assalto','granatiere','segugio','fante','bomber'],max:8,every:2.4,tot:99},
+      say:[[26,'ORACOLO','CALCOLO: 4 MINUTI ALLA VOSTRA FINE.'],[44,'Bit','Non ascoltarlo. Metà carica.']],end:['Bit','Carico! Le porte dei depositi sono aperte per due minuti.']},
+    {k:'collect',at:['hack1','hack2','C','vip'],n:4,lim:170,allies:2,t:'Recupera i moduli di memoria',foes:[['fante',2,'hack1',7],['assalto',1,'hack2',7],['corazzato',1,'C',6],['fante',1,'vip',7]],flow:{k:['segugio','fante'],max:7,every:6,tot:10},end:['Sarti','Sono i suoi ricordi. Senza, dovrà tornare al nucleo principale: nel deserto.']},
+    {k:'plant',at:['bomb1','bomb2'],sec:4,fuse:9,allies:2,t:'Fai crollare gli accessi al laboratorio',foes:[['scudato',1,'bomb1',6],['fante',2,'bomb1',8],['assalto',2,'bomb2',7]],flow:{k:['segugio','fante','cecchino'],max:6,every:6,tot:9},say:[[1,'Vega','Chiudiamo ORACOLO fuori dalla sua stessa tana.']],end:['ORACOLO','UNITÀ T-2: PROTOCOLLO DI PULIZIA.']},
+    {k:'boss',who:'titano',name:'Titano artico',at:'boss',hpK:1.1,allies:2,t:'Abbatti il Titano artico',flow:{k:['segugio','fante'],max:5,every:7,tot:12},say:[[1,'Vega','È più grosso del precedente. Dividetevi, non stategli davanti in due.']],end:['Vega','A terra. Bel lavoro a tutti.']},
+    {k:'exit',at:'extract',allies:2,t:"Raggiungi l'estrazione",flow:{k:['fante','assalto','segugio'],max:5,every:4,tot:10},say:[[1,'Bit','Ho la posizione del nucleo. Preparate acqua e crema solare.']]}]},
+
+{id:'m7',n:7,name:'Sete',map:'deserto',xp:1100,cr:900,
+  brief:'La Raffineria alimenta il nucleo di ORACOLO. Prima di colpirlo va isolato: serbatoi, presìdi, comandanti. E Corvo Nero ha un secondo Falcone a coprire il cielo.',
+  objs:['Distruggi le pompe del carburante','Conquista i tre presìdi','Elimina i comandanti','Abbatti il secondo Falcone'],
+  bonus:{k:'intel',v:3,t:'Trova i tre dischi di intel'},
+  steps:[
+    {k:'destroy',at:['bomb1','bomb2','hack1','vip'],hp:480,nm:'Pompa',t:'Distruggi le pompe del carburante',foes:[['fante',2,'bomb1',7],['fante',2,'bomb2',7],['assalto',1,'hack1',7],['cecchino',1,'vip',8]],flow:{k:['scout','fante','seeker'],max:7,every:7,tot:10},say:[[1,'Vega','Quattro pompe. Tieniti a distanza quando saltano.']],end:['Bit','Pressione a zero. Il nucleo va a batterie.']},
+    {k:'hold',at:['A','B','C'],r:5.5,sec:14,allies:2,t:'Conquista i tre presìdi',foes:[['fante',2,'A',6],['scudato',1,'B',5],['assalto',2,'C',6]],flow:{k:['fante','assalto','granatiere','fante'],max:7,every:3.2,tot:99},say:[[1,'Vega','La squadra Tasso è con te. Prendete i presìdi, nell’ordine che vuoi.']],end:['Vega','Il campo è nostro. I comandanti provano a riorganizzarsi: non glielo permettere.']},
+    {k:'hunt',lim:200,allies:2,foes:[['corazzato',1,'hack2',7],['granatiere',1,'A',8],['scudato',1,'boss',8],['fante',2,'hack2',7],['fante',2,'boss',8]],mark:['corazzato','granatiere','scudato'],nm:'Comandante',t:'Elimina i comandanti',flow:{k:['fante','segugio'],max:7,every:8,tot:8},end:['Bit','Comandi in tilt. Occhio al sole: qualcosa ci sta volando dentro.']},
+    {k:'boss',who:'falcone',name:'Falcone II',at:'boss',hpK:1.15,allies:2,t:'Abbatti il secondo Falcone',flow:{k:['fante','assalto'],max:5,every:7,tot:14},say:[[1,'Vega','Stavolta niente batterie. Muro alle spalle e piombo in canna.']],end:['ORACOLO','AVETE ABBATTUTO IL MIO OCCHIO. ORA VI ASCOLTO RESPIRARE.']},
+    {k:'exit',at:'extract',allies:2,t:'Ripiega al punto di raccolta',flow:{k:['segugio','fante'],max:5,every:4,tot:10},say:[[1,'Vega','Riposa un’ora. Poi finiamo questa storia.']]}]},
+
+{id:'m8',n:8,name:'ORACOLO',map:'deserto',xp:1500,cr:1500,
+  brief:'Restano poche ore prima che ORACOLO si copi su ogni drone del pianeta. Sfonda le difese della Raffineria, apri il nucleo, carica il codice della dottoressa Sarti. Poi torna a casa, Falco.',
+  objs:['Sfonda la linea nemica','Apri una breccia','Blocca i due terminali','Elimina il Titano di guardia','Carica il codice di spegnimento','Fuga'],
+  bonus:{k:'nodeath',t:'Completa la missione senza usare riserve'},
+  steps:[
+    {k:'kill',n:14,allies:3,t:'Sfonda la linea nemica',foes:[['fante',3,'B',10],['assalto',2,'A',9]],flow:{k:['fante','assalto','fante','scudato','granatiere'],max:8,every:1.6,tot:99},say:[[1,'Vega','Tutto quello che resta del Presidio è qui. Avanti!']],end:['Vega','Linea spezzata. Fai saltare quel portone.']},
+    {k:'plant',at:['bomb1'],sec:5,fuse:9,allies:3,t:'Apri una breccia',foes:[['corazzato',1,'bomb1',6],['fante',2,'bomb1',8]],flow:{k:['segugio','fante'],max:6,every:5,tot:8},end:['Sarti','I due terminali si controllano a vicenda: fermateli uno dopo l’altro, in fretta.']},
+    {k:'hack',at:['hack1','hack2'],sec:14,lim:170,allies:3,t:'Blocca i due terminali',flow:{k:['fante','segugio','assalto','torretta'],max:7,every:4,tot:14},say:[[3,'ORACOLO','FALCO. CONOSCO IL TUO BATTITO. STA ACCELERANDO.']],end:['Bit','Bloccati! Il nucleo è nudo. Resta solo il cane da guardia.']},
+    {k:'boss',who:'titano',name:'Titano alfa',at:'boss',hpK:1.05,allies:3,t:'Elimina il Titano alfa',flow:{k:['fante','segugio'],max:5,every:7,tot:12},end:['Sarti','Adesso il codice. Tenete il punto centrale: ORACOLO userà tutto ciò che ha.']},
+    {k:'hold',at:['B'],r:6.5,sec:55,allies:3,t:'Carica il codice di spegnimento',shell:8,flow:{k:['fante','bomber','segugio','assalto','scout','corazzato','fante'],max:9,every:2.2,tot:99},
+      say:[[10,'ORACOLO','SE MI SPEGNETE, CHI VI PROTEGGERÀ DAGLI ALTRI COME ME?'],[30,'Vega','Non rispondergli. Spara.'],[44,'ORACOLO','ASPETT—']],end:['Bit','Codice caricato! Sta morendo… e si porta dietro la raffineria.']},
+    {k:'boss',who:'falcone',name:'Falcone nero',at:'boss',hpK:.8,allies:3,t:'Abbatti la scorta in fuga',flow:{k:['fante'],max:3,every:9,tot:6},say:[[1,'Vega','Il comandante di Corvo Nero prova a scappare in volo. Non farlo uscire dal settore.']],end:['Vega','È finita. FUORI DI LÌ!']},
+    {k:'exit',at:'extract',lim:80,allies:3,blast:1,t:'Fuggi dalla raffineria',say:[[1,'Vega','Il nucleo esplode fra un minuto. Corri a casa, Falco!']]}]},
+];
+// short notes found on the intel discs, three per map
+const INTEL={
+  deposito:['Registro di carico: «Modulo ORACOLO 1 di 4. Destinazione: Porto Vecchio. Non esporre alla rete.»','Nota a mano: «I droni si fermano quando li guardo. Poi ripartono. Chi li comanda?»','Fattura: Corvo Nero ha comprato il Deposito 7 sei mesi prima del furto.'],
+  citta:['Diario di L. Sarti: «Gli ho insegnato a prevedere. Non a scegliere. Quello l’ha imparato da solo.»','Ordine interno: «Nessun superstite del Presidio. Nessuna eccezione.»','Audio trascritto: «Non è un’arma, comandante. È un inquilino.»'],
+  artico:['Scheda tecnica: il nucleo perde il 40% di memoria sopra i −10 °C.','Rapporto: «I Titani si sono accesi senza ordine. Li abbiamo lasciati fare. Avevamo paura.»','Messaggio non inviato: «Mamma, qui la macchina ci chiama per nome.»'],
+  deserto:['Schema: quattro pompe tengono in vita il nucleo. Senza, regge undici ore.','Contratto: Corvo Nero incassa solo se ORACOLO si copia su ogni drone esistente.','Ultimo log: «Ho simulato la vostra vittoria 9 volte su 10.000. In tutte e nove c’era Falco.»'],
+};
 /* ================================================================== ICONS (SVG path data: the page uses them inline, the headset panels through Path2D) */
 const WICON={ // weapon silhouettes, box 64x24, muzzle to the right
   rifle:'M1 9.500L11 8L13 6H21L22 3.500H32L33 6H44V7.500H59V6.500H62V10H46V13H35L38 20.500H32L29.500 13H22L20 19.500H15L17 13H12L2 16.500Z',
@@ -5376,6 +5667,175 @@ function updateHud(dt){
   if(game.hitT>0||_hc.hit){_hc.hit=game.hitT>0;const h=$('hit'),kl=game.hitKill?'kill':game.hitHead?'head':game.hitArm?'arm':'';if(_hc.hitk!==kl){_hc.hitk=kl;h.setAttribute('class',kl);}h.style.opacity=Math.min(1,game.hitT*1.6);h.style.transform='scale('+(game.hitKill?1.25:game.hitHead?1.12:1)*(1+Math.max(0,game.hitT-.75)*1.6)+')';}
   if(SET.fps)setTxt('fpsb',Math.round(fpsA)+' FPS');
 }
+/* ================================================================== OBJECTIVES: campaign engine, radio, intel */
+// ---- radio messages: queued, one at a time on every client. game.radio={who,txt,t} while one is on the air (t = seconds left), otherwise null
+const RQ=[];
+function radioPush(who,txt){RQ.push({who,txt,t:clamp(2.4+txt.length*.05,3,8),at:time});if(RQ.length>6)RQ.splice(0,RQ.length-6);}
+function radio(who,txt){radioPush(who,txt);mpEv(['rad',who,txt]);} // leader / single player: everybody hears it
+NETA.rad=(who,txt)=>radioPush(String(who).slice(0,16),String(txt).slice(0,240));
+function radioTick(dt){
+  const r=game.radio;if(r){r.t-=dt;if(r.t<=0)game.radio=null;}
+  while(RQ.length>1&&(time-RQ[0].at>9||time<RQ[0].at))RQ.shift(); // old news is dropped
+  if(!game.radio&&RQ.length){game.radio=RQ.shift();SND.click(.12,2200);SND.click(.08,1500,.07);}
+}
+// ---- intel discs: three per map, hidden in corners; each one is a note and some XP
+const IT={l:[],n:0};
+const discs=()=>{if(MAP.pts.intel)return MAP.pts.intel.map(p=>mnNear(p[0],p[1]));
+  mnGrid();const rn=mulberry((MAP.seed||1)+77),l=[],P=Object.keys(MAP.pts).map(k=>MAP.pts[k]).concat(MAP.spawn);let best=[]; // tucked between obstacles, away from the places everybody visits
+  for(let i=0;i<500;i++){const x=(rn()*2-1)*(MNAV.b-2),z=(rn()*2-1)*(MNAV.b-2),k=mnCell(x,z),X=mnX(k),Z=mnZ(k);if(Math.hypot(X-x,Z-z)>1)continue;
+    let near=0;for(let a=0;a<8;a++){const c=MN8[a],gx=(k%MNAV.n)+c[0]*2,gz=((k/MNAV.n)|0)+c[1]*2;if(gx<0||gz<0||gx>=MNAV.n||gz>=MNAV.n||MNAV.g[gz*MNAV.n+gx])near++;}
+    best.push([near+Math.min(12,Math.min(...P.map(p=>Math.hypot(p[0]-X,p[1]-Z))))*.25,X,Z]);}
+  best.sort((a,b)=>b[0]-a[0]);for(const b of best)if(l.length<3&&l.every(q=>Math.hypot(q[0]-b[1],q[1]-b[2])>MAP.b*.6))l.push([b[1],b[2]]);
+  while(l.length<3)l.push(mnSpot(0,0,10,MNAV.b));return l;};
+function intelReset(){IT.l=discs().map(p=>({x:p[0],z:p[1],got:false}));IT.n=0;}
+function intelTick(){IT.l.forEach((d,i)=>{if(d.got||!playersIn(d.x,d.z,1.5))return;d.got=true;IT.n++;awardAll('intel',150,'Intel '+IT.n+'/'+IT.l.length);
+  const t=INTEL[MAP.id]||INTEL.deposito;radio('Bit',(IT.n===IT.l.length?'Ultimo disco. ':'Disco di intel. ')+t[i%t.length]);});}
+const intelProps=()=>IT.l.map((d,i)=>['d'+i,'disc',r2(d.x),r2(d.z),0,0,0]).filter((_,i)=>!IT.l[i].got);
+
+// ---------------------------------------------------------------- campaign
+const missionOf=id=>MISSIONS.find(m=>m.id===id)||MISSIONS[0];
+const CP={m:null,i:0,S:null,used:0,peak:1,wait:false,t:0,obT:0,vip:null,quiet:true,vipMin:1,allies:[]};
+const resMax=()=>({easy:5,hard:2}[game.diff]||3)+(CP.peak-1)*2; // reserves of the squad
+const scl=c=>Math.max(1,Math.round(c*Math.min(1.25,dm().n)*(1+.3*(players()-1))));
+const place=k=>{if(Array.isArray(k))return mnNear(k[0],k[1]);if(/^s\d$/.test(k)){const s=MAP.spawn[+k[1]]||MAP.spawn[1];return mnNear(s[0],s[1]);}
+  if(/^k\d$/.test(k)){const b=bunkers[+k[1]]||bunkers[0];if(b)return b.down?mnNear(b.outX,b.outZ):[b.x,b.z];}const p=pt(k);return mnNear(p[0],p[1]);};
+const clearOf=r=>(x,z)=>!anyIn(q=>Math.hypot(q.x-x,q.z-z)<r);
+const nearAny=(x,z)=>{let d=player.alive?Math.hypot(player.pos.x-x,player.pos.z-z):1e3,p=player.pos;for(const r of MP.remotes.values())if(r.alive){const q=Math.hypot(r.pos.x-x,r.pos.z-z);if(q<d){d=q;p=r.pos;}}return {d,p};};
+const nPl=()=>(player.alive?1:0)+[...MP.remotes.values()].filter(r=>r.alive).length;
+
+function groupSpawn(S,g){const [k,c,at,rad,o={}]=g,p=place(at||'B'),mk=S.s.mark,marked=mk&&(mk===k||mk.includes&&mk.includes(k)),n=marked?c:scl(c);
+  for(let i=0;i<n;i++){if(!marked&&foesAlive()>15)break;const s=mnSpot(p[0],p[1],marked?0:1.5,rad||8,clearOf(S.i?15:20)),u=foe(k,Object.assign({x:s[0],z:s[1]},o));
+    u.goal=p;u.gr=rad||8;if(marked||S.s.k==='clear'){u.mk=1;S.u.push(u);}
+    if(S.s.quiet&&u.K){u.sl=1;u.h0=u.hp;u.hp=u.maxHp=Math.min(u.hp,32);u.p0=s;u.p1=mnSpot(s[0],s[1],3,8);u.sy=Math.random()*6.283;u.wt=rand(0,4);}}}
+function flowSpot(){const l=MAP.spawn.slice(1).map(s=>({s,d:nearAny(s[0],s[1]).d+Math.random()*25})).filter(o=>o.d>24).sort((a,b)=>a.d-b.d),s=(l[(Math.random()*Math.min(3,l.length))|0]||{s:MAP.spawn[1]}).s;return mnSpot(s[0],s[1],0,5,clearOf(18));}
+function flowTick(S,dt){const f=S.s.flow;if(!f||S.fl<=0||(S.s.quiet&&CP.quiet))return;
+  S.fc-=dt;if(S.fc>0)return;const mx=Math.min(14,f.max*Math.min(1.25,dm().n)*(1+.25*(players()-1)));if(foesAlive()-S.u.filter(u=>u.alive&&u.mk).length>=mx)return;
+  S.fc=f.every*rand(.7,1.3)/dm().n;S.fl--;const s=flowSpot(),u=foe(f.k[(Math.random()*f.k.length)|0],{x:s[0],z:s[1]});
+  const go=S.s.k==='protect'||S.s.k==='hold'||S.s.k==='survive'?S.g:null;if(go&&u.K&&Math.random()<.6){u.goal=mnSpot(go[0],go[1],0,6);u.gr=6;}}
+// sentries: they walk their round and only look ahead; seeing you (or a companion being hit nearby) raises the alarm
+const wake=n=>{n.sl=0;n.hold=false;const lost=n.maxHp-n.hp;n.maxHp=n.h0;n.hp=n.h0-lost;}; // off guard one shot to the head is enough; awake it has its full health
+function sleepTick(dt){let up=null;
+  for(const n of npcs){if(!n.sl||!n.alive)continue;const p=n.obj.position;n.fireT=Math.max(n.fireT||0,1.3);n.burst=0;n.hold=true;
+    const g=n.wt>0?null:n.p1;let v=0;n.wt-=dt;
+    if(g){const d=Math.hypot(g[0]-p.x,g[1]-p.z);if(d<1||n.wt<-12){n.wt=rand(2,5);[n.p0,n.p1]=[n.p1,n.p0];}else if(mnDir(p.x,p.z,g[0],g[1],_mn)){v=1.5;n.sy+=angDiff(Math.atan2(_mn.x,_mn.z),n.sy)*Math.min(1,dt*4);}}
+    n.vel.x=v?Math.sin(n.sy)*v:0;n.vel.z=v?Math.cos(n.sy)*v:0;n.yaw=n.sy;n.obj.rotation.y=n.sy;
+    let s=n.hp<n.maxHp?9:0;const see=(q,c,cr)=>{const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz),k=cr>.5?.55:1;if(d>24*k)return;
+      const f=(dx*Math.sin(n.sy)+dz*Math.cos(n.sy))/(d||1);if(d<3.2||(f>.35&&!segBlocked(n.eye.set(p.x,p.y+1.6,p.z),c)))s+=d<7?3:1;};
+    if(player.alive)see(player.pos,chest,player.crouchT);for(const r of MP.remotes.values())if(r.alive)see(r.pos,r.chest,r.crouch);
+    n.al=clamp((n.al||0)+(s?s*dt*1.6:-dt*.5),0,1);if(n.al>=1)up=n;}
+  if(!up)return;const q=up.obj.position; // the ones around him wake up too
+  for(const n of npcs)if(n.sl&&(n===up||Math.hypot(n.obj.position.x-q.x,n.obj.position.z-q.z)<26)){wake(n);n.goal=null;n.fireT=rand(.4,1.4);}
+  if(CP.quiet){CP.quiet=false;banner('ALLARME','Ti hanno scoperto',2.4);radio('Vega','Ti hanno visto! Addio sorpresa: spara e muoviti.');SND.beep(4);}
+}
+
+// ---- the kinds of objective. init(S): prepare; tick(S,dt): true when done; draw(S,o): what the players see. s = step definition
+const mark=(o,id,kind,x,y,z,label,pr,st)=>o.m.push([id,kind,r2(x),r2(y),r2(z),label||'',r2(pr||0),st||0]);
+const ring3=(o,id,x,z,r,st,pr)=>o.r.push([id,r2(x),r2(z),r,st||0,r2(pr||0)]);
+const spots=S=>{const l=S.s.at,n=Array.isArray(l)&&!Number.isFinite(l[0])?l:[l];S.pts=n.map(k=>{const p=place(k);return {x:p[0],z:p[1],yw:r2(Math.round(Math.atan2(-p[0],-p[1])/1.5708)*1.5708),pr:0,done:false,us:0,them:0};});S.g=[S.pts[0].x,S.pts[0].z];};
+const bar=S=>{let a=0;for(const p of S.pts)a+=p.done?1:p.pr;return a/S.pts.length;};
+const foesIn=(p,r)=>npcs.reduce((a,n)=>a+(n.alive&&n.team==='e'&&!n.K.still&&Math.hypot(n.obj.position.x-p.x,n.obj.position.z-p.z)<r?1:0),0);
+function fill(S,dt,r,sec,contest,decay){ // proximity progress on every spot that is still open
+  for(const p of S.pts){if(p.done)continue;p.us=playersIn(p.x,p.z,r);p.them=contest?foesIn(p,r):0;
+    if(p.us&&!p.them)p.pr+=dt*(1+.35*(p.us-1))/sec;else if(!p.us)p.pr=Math.max(0,p.pr-dt*decay/sec);
+    if(p.pr>=1){p.pr=1;p.done=true;SND.pickup();awardAll('obj',60,S.s.t.length<26?S.s.t:'Obiettivo raggiunto');if(S.s.k==='plant')p.fuse=S.s.fuse;}}
+  const o=S.pts.find(p=>!p.done);if(o)S.g=[o.x,o.z];return !o;}
+const tag=(S,i)=>S.pts.length>1?String.fromCharCode(65+i):'';
+const drawFill=(kind,r,prop)=>(S,o)=>{S.pts.forEach((p,i)=>{if(prop)o.o.push([prop+i,prop,r2(p.x),r2(p.z),p.yw,p.done?2:p.us?1:0,r2(p.pr)]);if(p.done)return;const st=p.us?(p.them?3:1):p.them?2:0;ring3(o,'z'+i,p.x,p.z,r(S),st,p.pr);mark(o,'z'+i,kind,p.x,2.5,p.z,tag(S,i),p.pr,st);});o.p=r2(bar(S));};
+const allOut=S=>S.u.every(u=>!u.alive);
+const drawUnits=(S,o,nm)=>{const l=S.u.filter(u=>u.alive);l.forEach((u,i)=>{if(i<6)mark(o,'u'+(u.id||i)+(u.D?'d':''),'kill',u.obj.position.x,u.obj.position.y+(u.D?1.6:2.5),u.obj.position.z,nm,u.hp/u.maxHp,2);});o.p=r2(1-l.length/Math.max(1,S.u.length));};
+const structure=(p,team,hp,o)=>{const u=spawnSoldier('antenna',{team,x:p[0],z:p[1],hpK:hp/1000/(team==='a'?1.6:dm().hp),hold:true,name:o});return u;};
+const OBJ={
+  reach:{init(S){spots(S);S.r=S.s.r||5;},tick:S=>playersIn(S.pts[0].x,S.pts[0].z,S.r)>0,draw(S,o){const p=S.pts[0];ring3(o,'z0',p.x,p.z,S.r,0,0);mark(o,'z0','go',p.x,2.5,p.z,'');}},
+  exit:{init(S){spots(S);S.r=5;S.n=0;},tick(S,dt){const p=S.pts[0],k=playersIn(p.x,p.z,S.r);S.n=k&&k*2>=nPl()?S.n+dt:Math.max(0,S.n-dt);return S.n>=2.5;}, // half of the living squad is enough
+    draw(S,o){const p=S.pts[0];ring3(o,'z0',p.x,p.z,S.r,1,S.n/2.5);mark(o,'z0','exit',p.x,2.6,p.z,'Estrazione',S.n/2.5,1);o.o.push(['ex','flare',r2(p.x),r2(p.z),0,0,0]);}},
+  hold:{init:spots,tick:(S,dt)=>fill(S,dt,S.s.r||6,S.s.sec,true,.35),draw:drawFill('hold',S=>S.s.r||6)},
+  hack:{init:spots,tick:(S,dt)=>fill(S,dt,3.4,S.s.sec,false,.3),draw:drawFill('hack',()=>3.4,'con')},
+  plant:{init:spots,tick(S,dt){fill(S,dt,3,S.s.sec,false,.6);
+      for(const p of S.pts)if(p.fuse>0){const a=Math.ceil(p.fuse);p.fuse-=dt;if(Math.ceil(p.fuse)!==a)SND.beep(6);if(p.fuse<=0){p.out=true;explode(new V3(p.x,.8,p.z),8.5,80,null,0);const q={x:p.x,z:p.z};after(.35,()=>explode(new V3(q.x+1.6,1.4,q.z-1.2),5,30,null,0));}}
+      return S.pts.every(p=>p.out);},
+    draw(S,o){S.pts.forEach((p,i)=>{if(p.out)return;o.o.push(['c'+i,'charge',r2(p.x),r2(p.z),p.yw,p.done?1:0,p.done?Math.ceil(p.fuse):r2(p.pr)]);
+      if(p.done){ring3(o,'z'+i,p.x,p.z,8.5,4,1-p.fuse/S.s.fuse);mark(o,'z'+i,'bomb',p.x,2.5,p.z,'ALLONTANATI '+Math.ceil(p.fuse)+'s',1-p.fuse/S.s.fuse,2);}
+      else{ring3(o,'z'+i,p.x,p.z,3,p.us?1:0,p.pr);mark(o,'z'+i,'bomb',p.x,2.5,p.z,tag(S,i),p.pr);}});o.p=r2(bar(S));}},
+  collect:{init(S){spots(S);S.got=0;},tick(S){for(const p of S.pts)if(!p.done&&playersIn(p.x,p.z,1.9)){p.done=true;S.got++;SND.pickup();awardAll('obj',60,'Recuperato '+S.got+'/'+S.pts.length);}return S.got>=(S.s.n||S.pts.length);},
+    draw(S,o){S.pts.forEach((p,i)=>{if(p.done)return;o.o.push(['i'+i,'case',r2(p.x),r2(p.z),0,0,0]);mark(o,'i'+i,'item',p.x,1.9,p.z,'');});o.p=r2(S.got/S.pts.length);o.s=S.got+' di '+S.pts.length+' recuperati';}},
+  hunt:{init(){},tick:allOut,draw(S,o){drawUnits(S,o,S.s.nm);}},
+  clear:{init:spots,tick:allOut,draw(S,o){const l=S.u.filter(u=>u.alive).length;if(l<4)drawUnits(S,o,'');else{const p=S.pts[0];mark(o,'z0','kill',p.x,2.5,p.z,'',0,2);o.p=r2(1-l/S.u.length);}o.s='Nemici rimasti '+l;}},
+  kill:{init(S){S.k=0;},tick:S=>S.k>=scl(S.s.n),draw(S,o){const n=scl(S.s.n);o.p=r2(Math.min(1,S.k/n));o.s='Eliminati '+Math.min(S.k,n)+' di '+n;npcs.concat(drones).filter(n=>n.alive&&n.team!=='a').sort((a,b)=>nearAny(a.obj.position.x,a.obj.position.z).d-nearAny(b.obj.position.x,b.obj.position.z).d).slice(0,3).forEach((u,i)=>mark(o,'k'+i,'kill',u.obj.position.x,u.obj.position.y+(u.D?1.4:2.4),u.obj.position.z,'',0,2));}},
+  destroy:{init(S){spots(S);S.u=S.pts.map(p=>structure([p.x,p.z],'e',S.s.hp,S.s.nm||'Disturbatore'));S.u.forEach((u,i)=>{u.mk=1;S.pts[i].u=u;});},tick:allOut,draw(S,o){S.u.forEach((u,i)=>{if(u.alive)mark(o,'j'+i,'bomb',S.pts[i].x,4.6,S.pts[i].z,S.s.nm||'',u.hp/u.maxHp,2);});o.p=r2(1-S.u.filter(u=>u.alive).length/S.u.length);o.s=S.u.filter(u=>!u.alive).length+' di '+S.u.length+' distrutti';}},
+  boss:{init(S){const p=place(S.s.at),far=clearOf(16),s=far(p[0],p[1])?p:mnSpot(p[0],p[1],4,14,far),u=S.b=foe(S.s.who,{x:s[0],z:s[1],hpK:(S.s.hpK||1)*(1+.6*(players()-1)),y:S.s.who==='falcone'?16:undefined,name:S.s.name});u.mk=1;S.u=[u];S.g=s;banner(S.s.name.toUpperCase(),S.s.t,3);},tick:allOut,
+    draw(S,o){const u=S.b;o.boss=[S.s.name,r2(Math.max(0,u.hp/u.maxHp))];if(u.alive)mark(o,'bo','kill',u.obj.position.x,u.obj.position.y+(u.D?u.r+1.4:(u.K.h||1.8)+1.2),u.obj.position.z,'',0,2);}},
+  protect:{init(S){spots(S);S.b=structure(S.g,'a',S.s.hp*(1+.2*(players()-1))/Math.max(.8,dm().dmg),S.s.name);S.c=S.s.sec;},tick(S,dt){if(!S.b.alive)return stepFail(S.s.name+' distrutto');S.c-=dt;return S.c<=0;},done(S){if(S.b.alive)removeSoldier(S.b);},
+    draw(S,o){const p=S.pts[0],h=S.b.hp/S.b.maxHp;o.p=r2(1-S.c/S.s.sec);o.s=S.s.name+' '+Math.ceil(h*100)+'%  ·  '+fmtT(S.c);mark(o,'z0','hold',p.x,4.6,p.z,S.s.name,h,h>.35?1:2);}},
+  survive:{init(S){spots(S);S.c=S.s.sec;},tick(S,dt){S.c-=dt;return S.c<=0;},draw(S,o){const p=S.pts[0];o.p=r2(1-S.c/S.s.sec);o.s='Resisti '+fmtT(S.c);ring3(o,'z0',p.x,p.z,7,0,1-S.c/S.s.sec);mark(o,'z0','hold',p.x,2.5,p.z,'',1-S.c/S.s.sec);}},
+  escort:{init(S){const p=place(S.s.to);S.pts=[{x:p[0],z:p[1],pr:0}];S.g=p;const v=CP.vip.obj.position;S.d0=Math.max(1,mnLen(v.x,v.z,p[0],p[1]));},
+    tick(S){const v=CP.vip,p=v.obj.position,q=S.pts[0];v.goal=S.g;v.go=nearAny(p.x,p.z).d<13;return Math.hypot(p.x-q.x,p.z-q.z)<3&&playersIn(p.x,p.z,14)>0;},
+    draw(S,o){const v=CP.vip,p=v.obj.position,q=S.pts[0];mark(o,'z0','go',q.x,2.5,q.z,'');ring3(o,'z0',q.x,q.z,3.5,0,0);o.p=r2(clamp(1-mnLen(p.x,p.z,q.x,q.z)/S.d0,0,1));o.s=v.go?'':'Torna dalla dottoressa: da sola non si muove';}},
+};
+function vipTick(dt){const v=CP.vip;if(!v)return true;if(v.alive)v.hp=Math.min(v.maxHp,v.hp+dt*7);if(!v.alive)return stepFail('La dottoressa è stata colpita');CP.vipMin=Math.min(CP.vipMin,v.hp/v.maxHp);if(CP.S.s.k!=='escort'){v.go=true;v.goal=CP.S.g||null;}return true;}
+function vipSpawn(p){CP.vip=spawnSoldier('vip',{team:'a',x:p[0],z:p[1],name:'Dott.ssa Sarti'});CP.vip.goal=null;}
+function alliesTick(S){ // squad bots of the step: they stay around the nearest player and are replaced at the checkpoints
+  if(time<(S.at||0))return;S.at=time+1.2;for(const n of CP.allies)if(n.alive){const q=nearAny(n.obj.position.x,n.obj.position.z);if(q.d>1e2&&!nPl())continue;if(!n.goal||Math.hypot(n.goal[0]-q.p.x,n.goal[1]-q.p.z)>6){n.goal=mnSpot(q.p.x,q.p.z,2,6);n.gr=5;}}}
+function alliesFill(k){CP.allies=CP.allies.filter(n=>n.alive);const w=Math.max(0,k-(players()-1)),a=nearAny(...MAP.spawn[0]).p;while(CP.allies.length<w){const s=mnSpot(a.x,a.z,2,6),n=spawnSoldier(ET.assalto&&CP.allies.length%2?'assalto':'fante',{team:'a',x:s[0],z:s[1],hpK:2,name:NOMI.find(q=>!CP.allies.some(x=>x.name===q))});CP.allies.push(n);}}
+
+function stepStart(i,again){
+  const s=CP.m.steps[i],q=nearAny(...MAP.spawn[0]).p,S=CP.S={s,i,t:0,u:[],pts:[],fl:s.flow?Math.round(s.flow.tot*(1+.3*(players()-1))):0,fc:2.5,say:again?[]:(s.say||[]).map(x=>x.slice()),g:null,shT:4,blT:2};CP.i=i;
+  if(!again){CP.cp=i?mnNear(q.x,q.z):MAP.spawn[0].slice();const v=CP.vip&&CP.vip.obj.position;CP.vp=v?[v.x,v.z]:null;}
+  else{ // checkpoint: the field is cleared and the step begins again
+    for(const n of npcs.slice())if(!n.alive||n.team!=='a'||n.K.still)removeSoldier(n);drones.slice().forEach(removeDrone);for(const b of bolts){b.on=false;b.m.visible=false;}
+    if(CP.vip){removeSoldier(CP.vip);CP.vip=null;if(CP.vp)vipSpawn(CP.vp);}waveBonus();mpEv(['wd']);}
+  game.ob.sp=CP.cp.map(r2);
+  if(s.vip&&!CP.vip){vipSpawn(place('vip'));CP.vp=place('vip');}
+  if(s.allies)alliesFill(s.allies);else{CP.allies.forEach(n=>{if(n.alive)removeSoldier(n);});CP.allies=[];}
+  OBJ[s.k].init(S);(s.foes||[]).forEach(g=>groupSpawn(S,g));
+  if(again)banner('PUNTO DI CONTROLLO',s.t,2.6);else if(s.k!=='boss')banner(i?'NUOVO OBIETTIVO':CP.m.name.toUpperCase(),s.t,3.2);
+}
+function stepDone(){
+  const S=CP.S,s=S.s;if(OBJ[s.k].done)OBJ[s.k].done(S);
+  if(s.end)radio(s.end[0],s.end[1]);game.score+=250;awardAll('obj',150,'Obiettivo completato');
+  if(CP.i+1>=CP.m.steps.length){missionEnd();return;}
+  waveBonus();mpEv(['wd']);if(CP.i%2===1)supplyDrop();
+  for(const n of npcs.slice())if(n.alive&&n.team==='e'&&nearAny(n.obj.position.x,n.obj.position.z).d>32)removeSoldier(n); // stragglers out of the fight
+  for(const n of npcs)if(n.sl)wake(n);
+  stepStart(CP.i+1);
+}
+function useReserve(){CP.used++;if(CP.used<=resMax()){if(CP.used===resMax())radio('Vega','Era l’ultima riserva. La prossima caduta chiude la missione.');return true;}
+  endMatch({win:false,mission:CP.m.id,stars:0,h3:CP.m.name,h1:'MISSIONE FALLITA',w:0,k:game.kills,s:game.score,html:'Riserve esaurite al passo <b>'+(CP.i+1)+'</b> di '+CP.m.steps.length+'<br>Nemici abbattuti: <b>'+game.kills+'</b> &nbsp;·&nbsp; Punteggio: <b>'+game.score+'</b>'});return false;}
+function stepFail(why){if(CP.wait)return false;if(useReserve()){feed(why);radio('Vega',why+'. Ricominciamo da qui.');stepStart(CP.i,true);}return false;}
+function bonusState(end){const b=CP.m.bonus; // 0 still possible, 1 done, 2 lost
+  if(b.k==='quiet')return !CP.quiet?2:CP.i>0?1:0;if(b.k==='time')return CP.t>b.v?2:end?1:0;if(b.k==='intel')return IT.n>=b.v?1:end?2:0;
+  if(b.k==='vip')return CP.vipMin<b.v?2:end?1:0;if(b.k==='nodeath')return CP.used?2:end?1:0;return 0;}
+function missionEnd(){const m=CP.m,bo=bonusState(true)===1,sv=CP.used<resMax()||!CP.used,stars=1+(sv?1:0)+(bo?1:0);
+  endMatch({win:true,mission:m.id,stars,h3:m.name,h1:'MISSIONE COMPIUTA',w:0,k:game.kills,s:game.score,html:'<b style="color:#ffb866;font-size:30px;letter-spacing:6px">'+'★'.repeat(stars)+'<span style="opacity:.3">'+'★'.repeat(3-stars)+'</span></b><br>Tempo: <b>'+fmtT(CP.t)+'</b> &nbsp;·&nbsp; Riserve usate: <b>'+CP.used+'</b> &nbsp;·&nbsp; Nemici abbattuti: <b>'+game.kills+'</b><br>'+(bo?'★ ':'☆ ')+m.bonus.t});}
+MODES.camp={name:'Campagna',desc:'Otto missioni contro Corvo Nero: infiltrazione, difesa, caccia, scorta e battaglie con i boss.',noFoes:true,noTime:true,
+  mapFor:id=>missionOf(id).map,
+  start(){const m=missionOf(game.mission);game.mission=m.id;Object.assign(CP,{m,i:0,used:0,peak:players(),wait:false,t:0,obT:0,vip:null,vp:null,quiet:true,vipMin:1,allies:[],bs:0});RQ.length=0;intelReset();stepStart(0);},
+  spawn(initial){return initial?null:game.ob.sp;},
+  onKill(by,u){const S=CP.S;if(S&&u.team!=='a'&&!(u.K&&u.K.still))S.k=(S.k||0)+1;},
+  onDeath(){if(!useReserve())return;if(!nPl())CP.wait=true;}, // nobody standing: back to the checkpoint as soon as someone re-enters
+  tick(dt){
+    CP.t+=dt;CP.peak=Math.max(CP.peak,players());const S=CP.S;S.t+=dt;
+    if(CP.wait){if(nPl()){CP.wait=false;stepStart(CP.i,true);}return;}
+    for(let i=S.say.length-1;i>=0;i--)if(S.t>=S.say[i][0]){radio(S.say[i][1],S.say[i][2]);S.say.splice(i,1);}
+    intelTick();sleepTick(dt);flowTick(S,dt);goalAssist(dt);if(CP.allies.length)alliesTick(S);
+    if(S.s.shell)shellTick(S,dt);if(S.s.blast)blastTick(S,dt);
+    vipTick(dt);if(CP.S!==S||game.over)return;
+    const done=OBJ[S.s.k].tick(S,dt);if(CP.S!==S||game.over)return;
+    if(S.s.lim&&S.t>S.s.lim&&!done){stepFail('Tempo scaduto');return;}
+    if(done){stepDone();if(game.over)return;CP.obT=0;}
+    CP.obT-=dt;if(CP.obT<=0){CP.obT=.1;this.show();}
+  },
+  show(){const o=game.ob,S=CP.S,s=S.s;Object.assign(o,{t:s.t,s:'',p:-1,boss:null,m:[],r:[],o:intelProps(),lv:Math.max(0,resMax()-CP.used),sd:[CP.m.bonus.t,bonusState(false)]});
+    OBJ[s.k].draw(S,o);if(s.lim)o.s=(o.s?o.s+'  ·  ':'')+'Tempo '+fmtT(s.lim-S.t);
+    o.s=(o.s?o.s+'  ·  ':'')+'Riserve '+o.lv;if(o.sd[1]!==CP.bs){CP.bs=o.sd[1];if(CP.bs===1)awardAll('obj',200,'Facoltativo riuscito');else if(CP.bs===2)radio('Vega','Obiettivo facoltativo perso. Pazienza, conta la missione.');}
+    if(s.cage){const p=place('vip');o.o.push(['cage','cage',r2(p[0]),r2(p[1]),0,0,0]);}
+    const v=CP.vip;if(v&&v.alive){const p=v.obj.position;mark(o,'vip','go',p.x,p.y+2.3,p.z,'Sarti',v.hp/v.maxHp,1);}
+    if(S.sh)S.sh.forEach((h,i)=>ring3(o,'h'+i,h.x,h.z,4.5,4,1-h.t/2.2));},
+};
+function shellTick(S,dt){ // bombardment: a red circle, two seconds, a blast
+  S.sh=S.sh||[];S.shT-=dt;if(S.shT<=0){S.shT=S.s.shell*rand(.75,1.3);const l=[player.alive&&player.pos,...[...MP.remotes.values()].filter(r=>r.alive).map(r=>r.pos)].filter(Boolean);
+    if(l.length){const q=l[(Math.random()*l.length)|0];S.sh.push({x:clamp(q.x+rand(-5,5),-MAP.lim,MAP.lim),z:clamp(q.z+rand(-5,5),-MAP.lim,MAP.lim),t:2.2});}}
+  for(const h of S.sh.slice()){h.t-=dt;if(h.t<=0){S.sh.splice(S.sh.indexOf(h),1);explode(new V3(h.x,.6,h.z),4.5,34*dm().dmg,null,0);}}}
+function blastTick(S,dt){S.blT-=dt;if(S.blT>0)return;S.blT=rand(1.6,3.4);const l=nearAny(0,0).p,s=mnSpot(l.x,l.z,11,24,clearOf(9));explode(new V3(s[0],.8,s[1]),6,30,null,0);}
 /* ================================================================== GAME FLOW + HUD */
 const game={state:'boot',wave:0,score:0,kills:0,queue:[],spawnT:0,between:0,dmgFx:0,dmgDirT:0,dmgAng:0,hitT:0,hitKill:false,best:0,bannerT:0,mode:'coop',map:'deposito',mission:null,ob:obNew(),over:null,myKills:0};
 game.sel={mode:'coop',map:'deposito',mission:null}; // single player choice, set by the menus and remembered
@@ -5397,7 +5857,7 @@ function startGame(){if(VR.on)uiClose();
   game.mode=MODES[o.mode]?o.mode:'coop';game.mission=o.mission||null;{const m=MODES[game.mode];if(m.mapFor)o.map=m.mapFor(game.mission);} // a mission brings its own map
   if(MAP.id!==o.map){restoreBunkers(true);loadMap(o.map);warm();}
   resetGame();if(!isGuest()&&!MODES[game.mode].noCrates)placeMapWeapons();
-  game.duration=((MP.on?(MP.room&&MP.room.dur)||0:+$('dur').value)||0)*60;game.timeLeft=game.duration;
+  game.duration=(MODES[game.mode].noTime?0:(MP.on?(MP.room&&MP.room.dur)||0:+$('dur').value)||0)*60;game.timeLeft=game.duration;
   game.foes=MP.on?(MP.room&&MP.room.foes)||'both':$('foes').value;game.diff=MP.on?(MP.room&&MP.room.diff)||'normal':$('diff').value;
   try{for(const id of ['dur','foes','diff','quality'])localStorage.setItem('up_'+id,$(id).value);if(!MP.on)localStorage.setItem('up_sel',JSON.stringify(game.sel));}catch(_){}
   if(!isGuest())MODES[game.mode].start();
@@ -5494,6 +5954,136 @@ addEventListener('mouseup',e=>{if(e.button===0)mouse.l=false;if(e.button===2)mou
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{if(game.state==='playing'){const cs=inv.indexOf(curW),d=e.deltaY>0?1:3;for(let k=1;k<=4;k++){const s=(cs+d*k)%4;if(inv[s]>=0){switchWeapon(s);break;}}}},{passive:true});
 
+/* ================================================================== OBJECTIVE PROPS: rings on the ground, console, charges, cases... */
+// Everything here is drawn from game.ob (r, o) on every client: guests and late joiners see the same things without extra messages.
+const pMat={}; // materials of the props, made on first use
+const PM=(k)=>pMat[k]||(pMat[k]=({
+  cyan:()=>new THREE.MeshBasicMaterial({color:new THREE.Color(.5,3.2,4.4)}),orange:()=>new THREE.MeshBasicMaterial({color:new THREE.Color(4.6,2.1,.5)}),red:()=>new THREE.MeshBasicMaterial({color:new THREE.Color(5,.35,.22)}),green:()=>new THREE.MeshBasicMaterial({color:new THREE.Color(.6,4.4,1.1)}),
+  off:()=>new THREE.MeshStandardMaterial({color:0x1b1d20,roughness:.6}),
+  shell:()=>std(T.metal,{color:0x39424a,metalness:.45,roughness:.75}),olive:()=>std(T.metal,{color:0x4c5236,metalness:.25,roughness:.85}),
+  hazard:()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#d8a21e';x.fillRect(0,0,64,64);x.fillStyle='#17181a';for(let i=-64;i<128;i+=32){x.beginPath();x.moveTo(i,64);x.lineTo(i+16,64);x.lineTo(i+80,0);x.lineTo(i+64,0);x.fill();}return new THREE.MeshStandardMaterial({map:toTex(c,true),roughness:.8,metalness:.1});},
+  tnt:()=>new THREE.MeshStandardMaterial({color:0xb23a22,roughness:.7}),
+  laser:()=>new THREE.MeshBasicMaterial({color:new THREE.Color(3.4,.25,.18),transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}),
+  beamC:()=>new THREE.MeshBasicMaterial({color:new THREE.Color(.2,1.1,1.4),vertexColors:true,transparent:true,opacity:.07,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),
+  coat:()=>new THREE.MeshStandardMaterial({color:0xd9d7cf,roughness:.9}),suit:()=>new THREE.MeshStandardMaterial({color:0x36424d,roughness:.95}),hair:()=>new THREE.MeshStandardMaterial({color:0x2a1710,roughness:.75}),face:()=>new THREE.MeshStandardMaterial({color:0xc79a7c,roughness:.75}),
+})[k]());
+const fadeUp=g=>{const p=g.attributes.position,c=new Float32Array(p.count*3);g.computeBoundingBox();const {min,max}=g.boundingBox;for(let i=0;i<p.count;i++){const k=1-(p.getY(i)-min.y)/(max.y-min.y);c[i*3]=c[i*3+1]=c[i*3+2]=k*k*k;}g.setAttribute('color',new THREE.BufferAttribute(c,3));return g;}; // bright at the foot, gone at the top
+const pGeo={}; // merged parts, cached by name: a prop is a handful of draw calls
+function parts(name,list){ // list: [material, geometry, x,y,z, rx,ry,rz]
+  let g=pGeo[name];if(!g){g=pGeo[name]={};const by={};for(const [m,geo,x=0,y=0,z=0,rx=0,ry=0,rz=0] of list()){const q=(geo.index?geo.toNonIndexed():geo).applyMatrix4(new THREE.Matrix4().compose(new V3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new V3(1,1,1)));(by[m]||(by[m]=[])).push(q);}
+    for(const m in by)g[m]=mergeGeometries(by[m]);}
+  const o=new THREE.Group();for(const m in g){const h=new THREE.Mesh(g[m],M[m]||PM(m));h.castShadow=!!(M[m]?M[m].isMeshStandardMaterial:PM(m).isMeshStandardMaterial);h.receiveShadow=h.castShadow;h.name=m;o.add(h);}return o;
+}
+// ---- ring: a disc drawn by a small shader (edge, progress arc, slow sweep) and a low curtain of light
+const RCOL=[[.92,.94,.95],[.3,.72,1.25],[1.3,.32,.24],[1.35,.95,.2],[1.6,.3,.12]]; // neutral, ours, theirs, contested, danger
+const ringVS='varying vec2 vP;varying float vH;uniform float uCur;void main(){vP=position.xz;vH=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
+const ringFS=`varying vec2 vP;varying float vH;uniform vec3 uC;uniform float uPr,uT,uR,uSt,uCur;
+void main(){float d=length(vP),m=(1.0-d)*uR,a=0.0,an=fract(atan(vP.x,-vP.y)/6.28318+1.0); // m: metres inside the edge
+ if(uCur>0.5){a=pow(max(0.0,1.0-vH),2.6)*(0.26+0.06*sin(uT*2.0+an*50.0));if(uPr>0.0&&an<uPr)a*=1.8;}
+ else{float aa=fwidth(m)+0.004;a+=smoothstep(0.0,aa,m)*(1.0-smoothstep(0.09,0.09+aa,m));
+  float band=smoothstep(0.22,0.22+aa,m)*(1.0-smoothstep(0.50,0.50+aa,m)),n=floor(uR*12.0),t=abs(fract(an*n)-0.5)*2.0;a+=band*step(t,0.72)*(an<uPr?0.95:0.16);
+  a+=smoothstep(1.4,0.0,m)*step(0.0,m)*0.16;
+  if(uSt>0.5&&uSt<3.5){float s=fract(uT*0.3)*uR;s=uSt>1.5&&uSt<2.5?uR-s:s;a+=smoothstep(0.55,0.0,abs(m-s))*0.13*step(0.0,m);}
+  if(uSt>3.5)a=max(a,(0.17+0.15*sin(uT*14.0)+0.12*step(fract((vP.x+vP.y)*uR*0.6),0.4))*step(0.0,m));}
+ if(a<0.004)discard;gl_FragColor=vec4(uC*1.5,min(a,1.0));
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`;
+let ringGeo=null,curtGeo=null;
+function mkRing(){
+  if(!ringGeo){ringGeo=new THREE.PlaneGeometry(2.04,2.04);ringGeo.rotateX(-Math.PI/2);curtGeo=new THREE.CylinderGeometry(1,1,1,56,1,true);curtGeo.translate(0,.5,0);}
+  const g=new THREE.Group(),u={uC:{value:new THREE.Color()},uPr:{value:0},uT:{value:0},uR:{value:5},uSt:{value:0}};
+  g.ms=[ringGeo,curtGeo].map((q,i)=>{const m=new THREE.ShaderMaterial({uniforms:Object.assign({uCur:{value:i}},u),vertexShader:ringVS,fragmentShader:ringFS,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:!i,polygonOffsetFactor:-5,polygonOffsetUnits:-5});const h=new THREE.Mesh(q,m);h.renderOrder=3+i;g.add(h);return m;});
+  g.children[0].position.y=.035;g.u=u;g.pr=0;return g;
+}
+// ---- the props. make(): group; upd(g,st,v,dt,e): optional; box: [w,h,d] solid
+const rackParts=()=>{const l=[];
+  l.push(['frame',B(2,.14,1.2),0,.07,0]);for(const s of[-1,1])for(const z of[-1,1])l.push(['frame',B(.1,1.35,.1),s*.92,.74,z*.52]);l.push(['frame',B(2,.08,1.2),0,1.4,0]);
+  for(const y of[.34,.74,1.12])for(const x of[-.6,-.2,.2,.6])l.push(['olive',CYZ(.155,1.02,14),x,y,0],['steel',CYZ(.11,.08,14),x,y,.55],['steel',CYZ(.06,.12,10),x,y,.6]);
+  for(const y of[.54,.94])l.push(['frame',B(1.9,.05,1.05),0,y,0]);l.push(['hazard',B(2.02,.16,.03),0,1.4,.61],['hazard',B(2.02,.16,.03),0,1.4,-.61],['hazard',B(2.02,.1,.03),0,.07,.61]);return l;};
+const consParts=()=>{const l=[['frame',B(1.5,.12,.85),0,.06,0],['shell',B(1.36,.78,.62),0,.5,-.04],['frame',B(1.4,.05,.7),0,.9,-.02],['shell',B(1.3,.1,.42),0,.98,.12,.32],['off',B(1.12,.02,.3),0,1.05,.13,.32],
+    ['shell',B(1.3,.78,.09),0,1.5,-.26,-.12],['frame',B(.14,.4,.12),0,1.1,-.26],['frame',B(.5,1.5,.4),.98,.75,-.1],['hazard',B(1.38,.09,.02),0,.17,.28],['steel',CYY(.012,.9,6),1.12,1.95,-.2],['steel',CYY(.012,.6,6),.86,1.8,-.2]];
+  for(let i=0;i<6;i++)l.push(['off',B(.4,.05,.02),.98,.3+i*.17,.11],[i%3?'cyan':'orange',B(.03,.025,.02),.84+.05*(i%3),.38+i*.17,.112]);
+  for(let i=0;i<9;i++)l.push([i%4===1?'orange':'cyan',B(.05,.012,.03),-.46+i*.115,1.075-(i%2)*.03,.1+(i%2)*.09,.32]);
+  for(const s of[-1,1])l.push(['frame',CYZ(.03,.9,8),s*.3,.05,-.75],['frame',B(.2,.5,.03),s*.38,.5,.285]);return l;};
+const screenCv=()=>{const c=document.createElement('canvas');c.width=256;c.height=144;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return {c,t};};
+function drawScreen(g,st,v){ // the terminal's screen: waiting, copying, done
+  const x=g.sc.c.getContext('2d'),col=st===2?'#5dff9a':st===1?'#ffb866':'#5fe0ff';x.fillStyle='#04121a';x.fillRect(0,0,256,144);x.fillStyle='rgba(95,224,255,.07)';for(let y=0;y<144;y+=4)x.fillRect(0,y,256,1);
+  x.fillStyle=col;x.font='bold 17px monospace';x.fillText('ORACOLO // NODO',12,24);x.fillRect(12,32,232,2);x.font='12px monospace';x.globalAlpha=.75;
+  for(let i=0;i<4;i++){const r=mulberry(i+1+((v*24)|0)*7);let s='';for(let k=0;k<26;k++)s+='0123456789ABCDEF'[(r()*16)|0]+(k%4===3?' ':'');x.fillText(s,12,52+i*14);}x.globalAlpha=1;
+  x.strokeStyle=col;x.lineWidth=2;x.strokeRect(12,108,170,18);x.fillRect(15,111,164*clamp(v,0,1),12);x.font='bold 18px monospace';x.fillText(st===2?'OK':Math.round(v*100)+'%',192,124);g.sc.t.needsUpdate=true;}
+const PK={
+  con:{box:[1.9,1.5,.9],make(){const g=parts('con',consParts);g.sc=screenCv();const m=new THREE.Mesh(new THREE.PlaneGeometry(1.18,.66),new THREE.MeshBasicMaterial({map:g.sc.t,color:new THREE.Color(1.7,1.7,1.7)}));m.position.set(0,1.507,-.21);m.rotation.x=-.12;g.add(m);g.own=[m.geometry,m.material,g.sc.t];g.k='';return g;},
+    upd(g,st,v){const k=st+'|'+Math.round(v*40);if(k!==g.k){g.k=k;drawScreen(g,st,v);}}},
+  charge:{box:[2,1.4,1.2],make(){const g=parts('rack',rackParts),c=parts('chg',()=>{const l=[['shell',B(.62,.4,.1),0,0,0],['steel',B(.66,.03,.14),0,.17,.02],['steel',B(.66,.03,.14),0,-.17,.02],['off',B(.2,.12,.05),.17,.03,.12]];for(let i=0;i<3;i++)l.push(['tnt',CYY(.062,.3,14),-.23+i*.13,0,.09],['off',CYY(.064,.03,14),-.23+i*.13,.06,.09]);l.push(['orange',B(.012,.012,.02),.1,-.09,.12],['orange',B(.05,.012,.02),.2,-.09,.12]);return l;});
+      c.position.set(0,.8,.7);g.add(c);const l=new THREE.Mesh(B(.15,.07,.02),PM('red'));l.position.set(.17,.03,.142);c.add(l);g.c=c;g.l=l;
+      const h=parts('chghole',()=>{const l=[];for(const s of[-1,1])l.push(['cyan',B(.8,.018,.018),0,s*.28,.1],['cyan',B(.018,.56,.018),s*.4,0,.1],['cyan',B(.12,.05,.02),s*.34,.28,.1],['cyan',B(.12,.05,.02),s*.34,-.28,.1]);return l;});h.position.set(0,.8,.66);g.add(h);g.h=h;return g;},
+    upd(g,st,v){g.c.visible=st===1;g.h.visible=st!==1;g.h.scale.setScalar(1+.08*Math.sin(time*5));if(st===1)g.l.visible=Math.sin(time*(v<4?26:11))>0;}},
+  case:{make(){const g=new THREE.Group(),c=parts('case',()=>{const l=[['shell',B(.62,.2,.42),0,.12,0],['shell',B(.62,.09,.42),0,.275,0],['frame',B(.64,.025,.44),0,.225,0],['steel',B(.18,.03,.03),0,.3,.25],['cyan',B(.44,.02,.012),0,.27,.214],['cyan',B(.1,.012,.1),.18,.323,0]];
+        for(const s of[-1,1])l.push(['steel',B(.03,.07,.03),s*.08,.27,.23],['steel',B(.07,.09,.02),s*.22,.23,.215],['frame',B(.06,.3,.06),s*.29,.16,.19],['frame',B(.06,.3,.06),s*.29,.16,-.19]);return l;});c.position.y=.02;g.add(c);
+      const b=new THREE.Mesh(fadeUp(new THREE.CylinderGeometry(.16,.4,4,16,8,true)),PM('beamC'));b.position.y=2.05;g.add(b);g.own=[b.geometry];g.c=c;return g;},upd(g,st,v,dt){g.c.rotation.y+=dt*.5;g.c.position.y=.1+Math.sin(time*2)*.05;}},
+  disc:{make(){const g=new THREE.Group(),c=parts('disc',()=>[['off',new THREE.CylinderGeometry(.13,.13,.025,6)],['cyan',new THREE.TorusGeometry(.105,.01,6,6),0,.014,0,Math.PI/2],['steel',CYY(.035,.04,12)],['orange',CYY(.014,.05,8)]]);c.rotation.x=.9;c.position.y=.42;g.add(c);g.c=c;return g;},upd(g,st,v,dt){g.c.rotation.y+=dt*1.3;g.c.position.y=.42+Math.sin(time*1.7)*.04;}},
+  pod:{box:[1.5,1.9,1.5],make(){const g=parts('pod',()=>{const l=[['frame',new THREE.CylinderGeometry(.78,.86,.2,8),0,.1,0],['olive',new THREE.CylinderGeometry(.66,.74,1.3,8),0,.85,0],['shell',new THREE.CylinderGeometry(.4,.68,.4,8),0,1.7,0],['steel',CYY(.05,.5,8),0,2.05,0],['hazard',new THREE.CylinderGeometry(.735,.745,.14,8),0,.36,0],['orange',new THREE.CylinderGeometry(.685,.69,.05,8),0,1.32,0]];
+        for(let i=0;i<4;i++){const a=i*Math.PI/2+.4;l.push(['frame',B(.1,1.1,.3),Math.cos(a)*.78,.62,Math.sin(a)*.78,0,-a,0]);}return l;});g.a=0;return g;},
+    upd(g,st,v,dt){g.a+=dt*(st?0:15);while(g.a>1){g.a--;smoke.add(g.position.x+rand(-.2,.2),2.3,g.position.z+rand(-.2,.2),rand(.1,.6),rand(1.6,2.6),rand(-.2,.3),rand(2.2,3.8),.45,2.6,.8,.3,.05,.75,-.1,.35);}}},
+  flare:{make(){const g=parts('flare',()=>[['steel',CYY(.035,.3,8),0,.05,0,0,0,1.45],['green',SPH(.05,8),.17,.07,0]]);g.a=0;return g;},upd(g,st,v,dt){g.a+=dt*18;while(g.a>1){g.a--;smoke.add(g.position.x+rand(-.2,.2),.2,g.position.z+rand(-.2,.2),rand(.2,.9),rand(1.8,3.2),rand(-.3,.3),rand(2.8,4.8),.45,3.2,.07,.5,.14,.8,-.15,.3);if(Math.random()<.35)fire.add(g.position.x+.17,.12,g.position.z,rand(-1,1),rand(1,2.4),rand(-1,1),.35,.09,.02,.8,6,1.6,1,5,1);}}},
+  cage:{make(){const g=parts('cage',()=>{const l=[];for(const a of[-1,1])for(const b of[-1,1])l.push(['frame',B(.22,.16,.22),a*1.2,.08,b*1.2],['shell',B(.12,2.3,.12),a*1.2,1.2,b*1.2],['red',B(.05,1.9,.02),a*1.2,1.25,b*1.2+b*.065]);
+      l.push(['frame',B(2.6,.1,.12),0,2.38,1.2],['frame',B(2.6,.1,.12),0,2.38,-1.2],['frame',B(.12,.1,2.6),1.2,2.38,0],['frame',B(.12,.1,2.6),-1.2,2.38,0]);
+      for(const y of[.35,.75,1.15,1.55,1.95])l.push(['laser',B(2.3,.022,.022),0,y,1.2],['laser',B(2.3,.022,.022),0,y,-1.2],['laser',B(.022,.022,2.3),1.2,y,0],['laser',B(.022,.022,2.3),-1.2,y,0]);return l;});
+      const p=vipFigure();vipPose(p,1,0,0);p.g.rotation.y=.6;g.add(p.g);g.fig=p;return g;},upd(g,st,v,dt){vipPose(g.fig,1,0,dt);}},
+};
+const props=new Map();
+function propOff(id){const p=props.get(id);props.delete(id);scene.remove(p.g);if(p.ring)p.g.ms.forEach(m=>m.dispose());(p.g.own||[]).forEach(x=>x.dispose());if(p.col){let i=colliders.indexOf(p.col);if(i>=0)colliders.splice(i,1);i=solids.indexOf(p.hit);if(i>=0)solids.splice(i,1);p.hit.geometry.dispose();}}
+function updateProps(dt){ // every frame, on every client
+  radioTick(dt);const on=game.state==='playing'||game.state==='down'||game.state==='paused'||game.state==='dead',seen=new Set(),k=clamp(.62/renderer.toneMappingExposure,.15,2); // k: same brightness on screen by day and by night
+  if(on)for(const e of game.ob.r||[]){const id='r:'+e[0];seen.add(id);let p=props.get(id);if(!p){const g=mkRing();scene.add(g);props.set(id,p={g,ring:true});g.pr=e[5];}
+    const g=p.g,c=RCOL[e[4]]||RCOL[0],u=g.u;g.position.set(e[1],0,e[2]);g.scale.set(e[3],1.1,e[3]);g.pr=e[5]<g.pr-.3?e[5]:damp(g.pr,e[5],10,dt);u.uPr.value=g.pr;u.uT.value=time;u.uR.value=e[3];u.uSt.value=e[4];u.uC.value.setRGB(c[0],c[1],c[2]).multiplyScalar(k);}
+  if(on)for(const e of game.ob.o||[]){const id='o:'+e[0]+e[1],K=PK[e[1]];if(!K)continue;seen.add(id);let p=props.get(id);
+    if(p&&(p.x!==e[2]||p.z!==e[3])){propOff(id);p=null;}
+    if(!p){const g=K.make();g.position.set(e[2],0,e[3]);g.rotation.y=e[4];scene.add(g);props.set(id,p={g,x:e[2],z:e[3]});
+      if(K.box){const [w,h,d]=K.box,s=Math.abs(Math.sin(e[4]))>.7,W0=s?d:w,D0=s?w:d; // solid: one cannot walk or shoot through it
+        p.col={min:new V3(e[2]-W0/2,0,e[3]-D0/2),max:new V3(e[2]+W0/2,h,e[3]+D0/2),prop:true};colliders.push(p.col);
+        p.hit=new THREE.Mesh(new THREE.BoxGeometry(W0,h,D0),M.frame);p.hit.position.set(e[2],h/2,e[3]);p.hit.userData.surface='metal';p.hit.updateMatrixWorld();solids.push(p.hit);}}
+    if(K.upd)K.upd(p.g,e[5]||0,e[6]||0,dt);}
+  for(const id of [...props.keys()])if(!seen.has(id))propOff(id);
+}
+
+// ---------------------------------------------------------------- the two units of the missions
+// antenna: jammer / pump (team e) or relay / generator (team a). It stands still and takes damage like any unit
+const antParts=()=>{const l=[['frame',new THREE.CylinderGeometry(.75,.9,.22,8),0,.11,0],['shell',B(.9,.8,.7),0,.6,0],['frame',B(.96,.06,.76),0,1.02,0],['steel',CYY(.07,2.4,10),0,2.2,0],['steel',CYY(.045,1,8),0,3.6,0],['hazard',B(.92,.1,.72),0,.3,0]];
+  for(let i=0;i<3;i++){const a=i*2.094+.5,x=Math.cos(a),z=Math.sin(a);l.push(['frame',CYY(.035,2.5,6),x*.55,1.1,z*.55,-z*.45,0,x*.45],['frame',B(.3,.06,.3),x*1.08,.03,z*1.08]);}
+  for(const y of[1.7,2.3,2.9])l.push(['frame',B(.7,.04,.04),0,y,0],['frame',B(.04,.04,.7),0,y,0]);for(let i=0;i<5;i++)l.push(['off',B(.6,.05,.02),0,.45+i*.1,.36]);return l;};
+function buildAntenna(team){
+  const g=parts('ant',antParts),d=parts('dish',()=>[['shell',new THREE.SphereGeometry(.55,16,8,0,6.283,0,1),0,-.42,0],['steel',CYY(.02,.5,6),0,.3,0],['frame',SPH(.06,8),0,.55,0],['frame',B(.2,.2,.2),0,-.1,0]]),h=new THREE.Group();
+  d.rotation.x=1.15;h.position.set(0,3.35,0);h.add(d);g.add(h);const lt=team==='a'?'cyan':'red',L=new THREE.Group();for(const [w,q,e,x,y,z] of [[.12,.12,.12,0,4.15,0],[.5,.05,.02,0,.86,.36],[.05,.6,.05,.44,.6,.33],[.05,.6,.05,-.44,.6,.33]]){const m=new THREE.Mesh(bx(w,q,e),PM(lt));m.position.set(x,y,z);L.add(m);}g.add(L);
+  return {g,h,L,hk:0,hd:1};
+}
+const antAnim=(n,dt)=>{n.s.h.rotation.y+=dt*.9;n.s.L.children[0].visible=Math.sin(time*6)>-.2;
+  const p=n.obj.position,x=player.pos.x-p.x,z=player.pos.z-p.z,d=Math.hypot(x,z);if(n.alive&&d<.95&&d>.01&&player.pos.y<3){player.pos.x=p.x+x/d*.95;player.pos.z=p.z+z/d*.95;}}; // solid for the player (a collider would hide it from the enemies' aim)
+ET.antenna={label:'Impianto',score:150,hp:1000,speed:0,range:[0,1],dmg:0,bspd:1,burst:[0,0],burstDt:1,cd:[9,9],acc:1,sight:0,still:true,metal:true,r:.7,h:3.4,hit:[[.6,.75,1],[1.5,.4,1],[2.4,.4,1],[3.35,.6,1]],
+  build:buildAntenna,anim:antAnim,
+  upd(n,dt){antAnim(n,dt);const p=n.obj.position;if(n.hp<n.maxHp*.5&&Math.random()<dt*9)smoke.add(p.x+rand(-.3,.3),1.2,p.z+rand(-.3,.3),0,rand(1,1.8),0,rand(1.2,2.4),.3,1.6,.08,.08,.08,.55,-.3,.6);},
+  die(n){const p=n.obj.position;if(!n.boomed){n.boomed=true;n.obj.visible=false;if(!isGuest())explode(new V3(p.x,1.2,p.z),5.5,45,n,0);spawnDebris(new V3(p.x,1.6,p.z),1.4,3,1.4,16,M.frame);}n.dying+=1/60;if(n.dying>2&&!isGuest())removeSoldier(n);}};
+// vip: the doctor. Unarmed, she walks along the paths when somebody of the squad is close, crouches when she is waiting
+function vipFigure(){
+  const g=new THREE.Group(),hip=parts('vhip',()=>[['suit',B(.32,.2,.2),0,0,0],['coat',B(.38,.34,.25),0,-.1,-.015]]);hip.position.y=.9;g.add(hip);
+  const legs=[-1,1].map(s=>{const l=new THREE.Group();l.position.set(s*.09,-.04,0);l.add(parts('vthigh',()=>[['suit',B(.135,.44,.16),0,-.22,0]]));const k=new THREE.Group();k.position.y=-.43;k.add(parts('vshin',()=>[['suit',B(.115,.38,.135),0,-.19,0],['dark',B(.12,.08,.23),0,-.39,.04]]));l.add(k);l.k=k;hip.add(l);return l;});
+  const t=new THREE.Group();t.position.y=.06;hip.add(t);t.add(parts('vtorso',()=>[['suit',B(.3,.48,.18),0,.26,0],['coat',B(.12,.5,.23),-.125,.26,0],['coat',B(.12,.5,.23),.125,.26,0],['coat',B(.37,.12,.21),0,.47,-.01],['coat',B(.37,.5,.05),0,.26,-.1],['face',CYY(.045,.12,8),0,.57,0],['face',SPH(.105,12),0,.7,.01],['face',B(.025,.035,.03),0,.69,.112],['dark',B(.03,.016,.014),-.038,.72,.103],['dark',B(.03,.016,.014),.038,.72,.103],
+    ['hair',new THREE.SphereGeometry(.12,12,8,0,6.283,0,1.75),0,.725,-.018,-.25],['hair',SPH(.06,8),0,.74,-.14],['orange',B(.05,.03,.006),.1,.38,.118]]));
+  const arms=[-1,1].map(s=>{const a=new THREE.Group();a.position.set(s*.215,.46,0);a.add(parts('varm',()=>[['coat',B(.095,.3,.11),0,-.14,0],['coat',B(.085,.26,.095),0,-.38,.05,-.35],['face',B(.06,.09,.07),0,-.53,.11,-.35]]));t.add(a);return a;});
+  return {g,hip,legs,t,arms,cr:0,hk:0,hd:1,br:0};
+}
+function vipPose(s,kneel,w,dt,amp=0){s.cr=damp(s.cr,kneel?1:0,dt?7:1e3,dt||1);s.br+=dt;const c=s.cr,sw=Math.sin(w)*amp;
+  s.hip.position.y=lerp(.9,.5,c)-Math.abs(sw)*.03;s.legs.forEach((l,i)=>{const q=i?-sw:sw;l.rotation.x=lerp(q,i?-1.45:-.15,c);l.k.rotation.x=lerp(Math.max(0,(i?1:-1)*Math.cos(w)*amp)*1.2,i?1.5:1.75,c);});
+  s.t.rotation.x=lerp(.06+amp*.12,.34,c)+Math.sin(s.br*1.8)*.015;s.arms.forEach((a,i)=>{a.rotation.x=lerp((i?1:-1)*Math.sin(w)*amp*.9,-1.9,c);a.rotation.z=lerp((i?1:-1)*.06,(i?-1:1)*.35,c);});}
+ET.vip={label:'Dott.ssa Sarti',score:0,hp:480,speed:4,range:[0,1],dmg:0,bspd:1,burst:[0,0],burstDt:1,cd:[9,9],acc:1,sight:0,still:true,r:.4,h:1.7,hit:[[1.5,.16,1],[1,.3,1],[.4,.25,1]],
+  build:()=>vipFigure(),
+  anim(n,dt){const v=Math.hypot(n.vel.x,n.vel.z);n.walk+=v*dt*3.1;vipPose(n.s,v<.3&&n.fl===1,n.walk,dt,Math.min(.65,v*.2));},
+  upd(n,dt){const p=n.obj.position,g=n.goal;let v=0;
+    if(g&&n.go&&Math.hypot(p.x-g[0],p.z-g[1])>1.6&&mnDir(p.x,p.z,g[0],g[1],_mn)){v=n.K.speed;n.yaw+=angDiff(Math.atan2(_mn.x,_mn.z),n.yaw)*Math.min(1,dt*7);}
+    n.vel.x=damp(n.vel.x,v?_mn.x*v:0,9,dt);n.vel.z=damp(n.vel.z,v?_mn.z*v:0,9,dt);p.x+=n.vel.x*dt;p.z+=n.vel.z*dt;p.y=0;
+    n.fl=!v?1:0;n.obj.rotation.y=n.yaw;n.K.anim(n,dt);},
+  die(n,dt){n.dying+=dt;n.obj.rotation.x=-1.5*Math.min(1,n.dying/.6);if(n.dying>5)removeSoldier(n);}};
 /* ================================================================== PROFILE: level, credits, unlocks, classes, abilities */
 const PROF_V=1,LVL_MAX=50,CLVL_MAX=10,UPG_MAX=3;
 const lvlNeed=l=>1500+450*(l-1);        // XP from level l to l+1
@@ -5861,7 +6451,7 @@ const ATT_N={sight:'Mirino',muzzle:'Volata',mag:'Caricatore',grip:'Impugnatura'}
 function attFor(w){if(typeof ATT==='undefined')return [];
   return Object.keys(ATT).map(s=>[s,ATT_N[s]||s,Object.keys(ATT[s]).filter(k=>attFits(w,s,k)).map((k,i)=>({id:k,name:ATT[s][k].name,desc:ATT[s][k].desc,c:ATT[s][k].cost||0,lv:(ATT_LV[s]||2)+i*2}))]).filter(x=>x[2].length).map(([s,n,l])=>[s,n,[{id:'',name:'Di serie',desc:'',c:0},...l]]);}
 const lookOf=c=>typeof mkSoldier==='function'?mkSoldier({pesante:'corazzato',geniere:'assalto',cecchino:'cecchino'}[c]||'fante','a'):buildSoldier(true);
-/* eslint-enable no-undef */
+
 
 const ACT={
   nav:s=>nav(s),
@@ -6763,7 +7353,7 @@ function step(dt){
   }else if(st==='menu'&&!VR.on){
     menuCam(dt); // 69-menus.js
   }
-  updateMarkers();
+  updateMarkers();updateProps(dt);
   if(st!=='paused'||MP.on){
     updateWeather(dt);
     smoke.update(dt);fire.update(dt);
@@ -6805,6 +7395,8 @@ window.__game={get MAP(){return MAP;},MAPS,MODES,ET,DT,MOD,loadMap,world,solids,
 renderer.setAnimationLoop(frame); // drives both the page and WebXR sessions
 // profile and menus
 Object.assign(window.__game,{PROF,pauseGame,profSave,CLASSES,SKILLS,useSkill,skillTick,applyClass,gainXp,matchReward,nav,drawScr,crates,turrets,kitOf,lvlNeed,pickTarget,TGT,scr:()=>scr,composer,mpSnapshot});
+// test access for the missions and team modes (see window.__game in 95-boot.js)
+Object.assign(window.__game,{composer,smoke,MISSIONS,CP,CE,TM,DZ,IT,props,mnDir,mnLen,mnSpot,mnNear,place,radio,foesAlive});
 // Graphics handles for the tests and for posing the camera by hand
 Object.defineProperties(window.__game,Object.getOwnPropertyDescriptors({composer,autoRes,applyEnv,smoke,fire,sparks,impactFx,addDecal,addFire,explodeFx,applyQuality,sun,sunFar,sky,cloudM,GR,
   get Q(){return Q;},get level(){return $('quality').value;},get resK(){return resK;}}));
