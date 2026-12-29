@@ -85,6 +85,7 @@ function handle(ws, m) {
       if (!r || r.state !== 'playing') return;
       const out = { t: 'msg', from: ws.pid, data: m.data };
       if (m.to === 'host') { if (ws.pid !== r.host) send(r.players.get(r.host).ws, out); }
+      else if (ws.pid !== r.host) return;   // un ospite parla solo con il leader
       else if (m.to === 'all') cast(r, out, ws.pid);
       else { const p = r.players.get(+m.to); if (p && p.id !== ws.pid) send(p.ws, out); }
       return;
@@ -127,7 +128,7 @@ function start(port) {
       ws.bucket = Math.min(RATE, ws.bucket + (now - ws.bt) * RATE / 1000); ws.bt = now;
       if (--ws.bucket < 0) return ws.close(1008, 'troppi messaggi');
       let m; try { m = JSON.parse(raw); } catch (e) { return; }
-      if (m && typeof m === 'object' && typeof m.t === 'string') handle(ws, m);
+      if (m && typeof m === 'object' && typeof m.t === 'string') try { handle(ws, m); } catch (e) { console.error('messaggio scartato:', e.message); } // un valore costruito male non deve fermare il server
     });
     ws.on('close', () => leave(ws));
     ws.on('error', () => {});

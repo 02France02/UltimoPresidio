@@ -25,7 +25,7 @@ function spawnSoldier(kind='fante',o={}){ // o: {team:'e'|'a', x, z, y (standing
   n.maxHp=n.hp;n.obj.position.set(x,o.y||0,z);if((team==='a'&&!K.still)||o.name){const nm=o.name||CODEN[n.id%CODEN.length];if(!K.noTag)nameTag(n,nm);if(o.name)mpEv(['nm',n.id,nm]);}
   npcs.push(n);if(K.init)K.init(n,o);return n;
 }
-NETA.nm=(id,name)=>{const n=npcs.find(q=>q.id===id);if(n&&typeof name==='string')nameTag(n,name.slice(0,16));};
+NETA.nm=(id,name)=>{const n=npcs.find(q=>q.id===id);if(!n||typeof name!=='string')return;n.name=name.slice(0,16);if(!n.K.noTag)nameTag(n,n.name);};
 function removeSoldier(n){scene.remove(n.obj);freeRig(n.s);if(n.tag){n.tag.material.map.dispose();n.tag.material.dispose();}if(n.cov)n.cov.u=null;const i=npcs.indexOf(n);if(i>=0)npcs.splice(i,1);}
 let blastTeam=null; // side of the unit whose rocket/grenade is exploding right now: it does not hurt its own
 function damageSoldier(n,dmg,dir,head,by=0){
