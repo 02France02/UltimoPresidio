@@ -18,12 +18,12 @@ const EMB={assalto:'M12 3l9 8-2.4 2.6L12 7.6l-6.6 6L3 11zM12 11l9 8-2.4 2.6-6.6-
 const emb=c=>'<svg class="emb" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="'+EMB[c]+'"/></svg>';
 const icoUrl=new WeakMap();
 function wIcon(i){ // portrait made by 40-weapons (data URL, markup or canvas), or nothing
-  if(typeof weaponIcon!=='function')return '';let v=weaponIcon(i,{w:256,h:128}); // eslint-disable-line no-undef
+  if(typeof weaponIcon!=='function')return '';let v=weaponIcon(i,{w:256,h:128});
   if(v&&v.toDataURL){let u=icoUrl.get(v);if(!u)icoUrl.set(v,u=v.toDataURL());v=u;}return !v?'':typeof v==='string'&&v[0]==='<'?v:'<img src="'+esc(v)+'" alt="">';
 }
 const STATS=[['danno','Danno'],['cadenza','Cadenza'],['precisione','Precisione'],['controllo','Controllo'],['mobilita','Mobilità']];
 function barsOf(w){ // 0..1 from the numbers actually in use (upgrades and attachments included)
-  if(typeof wStats==='function')return wStats(w); // eslint-disable-line no-undef
+  if(typeof wStats==='function')return wStats(w);
   const c=v=>clamp(v,.04,1);if(w.melee)return {danno:c(w.dmg/120),cadenza:c(w.rpm/900),mobilita:1};
   if(w.grenade||w.res0<=5)return null;
   return {danno:c(Math.sqrt(w.dmg*(w.pellets||1)/210)),cadenza:c(w.rpm/1000),precisione:c(1-w.adsSpread*40-w.spread*20),controllo:c(1-w.kick*8),mobilita:c(((w.spd||1)-.6)/.5)};
@@ -90,7 +90,7 @@ const SCREENS={
 };
 // attachments (ATT and attFits in 40-weapons.js) that this weapon can mount: [slot, label, [{id,name,desc,lv,c}]]; the standard piece is always there
 const ATT_N={sight:'Mirino',muzzle:'Volata',mag:'Caricatore',grip:'Impugnatura'},ATT_LV={sight:2,muzzle:4,mag:6,grip:8};
-/* eslint-disable no-undef */
+
 function attFor(w){if(typeof ATT==='undefined')return [];
   return Object.keys(ATT).map(s=>[s,ATT_N[s]||s,Object.keys(ATT[s]).filter(k=>attFits(w,s,k)).map((k,i)=>({id:k,name:ATT[s][k].name,desc:ATT[s][k].desc,c:ATT[s][k].cost||0,lv:(ATT_LV[s]||2)+i*2}))]).filter(x=>x[2].length).map(([s,n,l])=>[s,n,[{id:'',name:'Di serie',desc:'',c:0},...l]]);}
 const lookOf=c=>typeof mkSoldier==='function'?mkSoldier({pesante:'corazzato',geniere:'assalto',cecchino:'cecchino'}[c]||'fante','a'):buildSoldier(true);
