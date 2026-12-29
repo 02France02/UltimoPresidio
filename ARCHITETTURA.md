@@ -170,7 +170,7 @@ Valori: vita, danno, intervallo di fuoco (più alto = più lento), numero, dispe
 | Tabella | Facile | Normale | Difficile |
 |---|---|---|---|
 | `DIFF` (Sopravvivenza) | .7 / .45 / 1.35 / .75 / 1.5 | .95 / .72 / 1.05 / 1 / 1.15 | 1.2 / .92 / .88 / 1.2 / .9 |
-| `DIFF_T` (Squadre contro, Dominio) | .9 / .75 / 1.15 / 1 / 1.3 | 1.5 / 1.43 / .81 / 1 / .85 | 1.65 / 1.8 / .7 / 1 / .7 |
+| `DIFF_T` (Squadre contro, Dominio) | .9 / .75 / 1.15 / 1 / 1.3 | 1.2 / 1.2 / .92 / 1 / .95 | 1.5 / 1.6 / .78 / 1 / .8 |
 
 In campagna (`campDiff`) si usa `DIFF` con il danno moltiplicato per 0,65 + 0,04 × numero della missione.
 
