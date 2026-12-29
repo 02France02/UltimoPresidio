@@ -1,6 +1,6 @@
 /* ================================================================== PROFILE: level, credits, unlocks, classes, abilities */
 const PROF_V=1,LVL_MAX=50,CLVL_MAX=10,UPG_MAX=3;
-const lvlNeed=l=>1500+450*(l-1);        // XP from level l to l+1
+const lvlNeed=l=>2500+900*(l-1);        // XP from level l to l+1
 const clsNeed=l=>2500+1500*(l-1);       // the same for the level of a class
 const lvlBonus=l=>100+10*l;             // credits for reaching level l
 // slot: 0 main, 1 side arm, 2 melee, 3 gear; lv: player level that opens the purchase; c: price when the weapon has no `cost`

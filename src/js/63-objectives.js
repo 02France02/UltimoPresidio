@@ -26,7 +26,7 @@ const intelProps=()=>IT.l.map((d,i)=>['d'+i,'disc',r2(d.x),r2(d.z),0,0,0]).filte
 // ---------------------------------------------------------------- campaign
 const missionOf=id=>MISSIONS.find(m=>m.id===id)||MISSIONS[0];
 const CP={m:null,i:0,S:null,used:0,peak:1,wait:false,t:0,obT:0,vip:null,quiet:true,vipMin:1,allies:[]};
-const resMax=()=>({easy:9,hard:4}[game.diff]||6)+(CP.peak-1)*2; // reserves of the squad
+const resMax=()=>({easy:9,hard:5}[game.diff]||6)+(CP.peak-1)*2; // reserves of the squad
 const scl=c=>Math.max(1,Math.round(c*Math.min(1.25,dm().n)*(1+.3*(players()-1))));
 const place=k=>{if(Array.isArray(k))return mnNear(k[0],k[1]);if(/^s\d$/.test(k)){const s=MAP.spawn[+k[1]]||MAP.spawn[1];return mnNear(s[0],s[1]);}
   if(/^k\d$/.test(k)){const b=bunkers[+k[1]]||bunkers[0];if(b)return b.down?mnNear(b.outX,b.outZ):[b.x,b.z];}const p=pt(k);return mnNear(p[0],p[1]);};
@@ -144,7 +144,7 @@ function missionEnd(){const m=CP.m,bo=bonusState(true)===1,sv=CP.used<resMax()||
   endMatch({win:true,mission:m.id,stars,h3:m.name,h1:'MISSIONE COMPIUTA',w:0,k:game.kills,s:game.score,html:'<b style="color:#ffb866;font-size:30px;letter-spacing:6px">'+'★'.repeat(stars)+'<span style="opacity:.3">'+'★'.repeat(3-stars)+'</span></b><br>Tempo: <b>'+fmtT(CP.t)+'</b> &nbsp;·&nbsp; Riserve usate: <b>'+CP.used+'</b> &nbsp;·&nbsp; Nemici abbattuti: <b>'+game.kills+'</b><br>'+(bo?'★ ':'☆ ')+m.bonus.t});}
 MODES.camp={name:'Campagna',desc:'Otto missioni contro Corvo Nero: infiltrazione, difesa, caccia, scorta e battaglie con i boss.',noFoes:true,noTime:true,
   mapFor:id=>missionOf(id).map,
-  start(){const m=missionOf(game.mission);game.mission=m.id;Object.assign(CP,{m,i:0,used:0,peak:players(),wait:false,t:0,obT:0,vip:null,vp:null,quiet:true,vipMin:1,allies:[],bs:0});RQ.length=0;intelReset();stepStart(0);},
+  start(){const m=missionOf(game.mission);game.mission=m.id;campDiff(m.n);Object.assign(CP,{m,i:0,used:0,peak:players(),wait:false,t:0,obT:0,vip:null,vp:null,quiet:true,vipMin:1,allies:[],bs:0});RQ.length=0;intelReset();stepStart(0);},
   spawn(initial){return initial?null:game.ob.sp;},
   onKill(by,u){const S=CP.S;if(S&&u.team!=='a'&&!(u.K&&u.K.still))S.k=(S.k||0)+1;},
   onDeath(){if(!useReserve())return;if(!nPl())CP.wait=true;}, // nobody standing: back to the checkpoint as soon as someone re-enters
