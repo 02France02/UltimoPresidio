@@ -27,25 +27,28 @@ function vrAttach(){const sx=SET.lefty?-1:1;
 vrC.forEach(c=>{
   rig.add(c);
   c.addEventListener('connected',e=>{c.userData.hand=e.data.handedness;c.userData.gp=e.data.gamepad;vrAttach();});
-  c.addEventListener('disconnected',()=>{c.userData.gp=null;});
+  c.addEventListener('disconnected',()=>{c.userData.gp=null;if(c===VR.ctl){mouse.l=false;tj.jump=false;}});
 });
 // names of the buttons as they are printed on the controllers
 const vrKey=a=>(SET.lefty?{reload:'Y',jump:'X',next:'A',pause:'B',take:'il grilletto destro'}:{reload:'B',jump:'A',next:'X',pause:'Y',take:'il grilletto sinistro'})[a];
 function vrPulse(c,power,ms){if(!SET.hapt)return;try{const a=c&&c.userData.gp&&c.userData.gp.hapticActuators;if(a&&a[0]&&a[0].pulse)a[0].pulse(power,ms);}catch(_){}}
 function vrNextSlot(dir){const cs=inv.indexOf(curW),d=dir>0?1:3;for(let k=1;k<=4;k++){const s=(cs+d*k)%4;if(inv[s]>=0){switchWeapon(s);break;}}}
-function vrTurn(a){ // turn around the head, not around the middle of the room
-  _t1.copy(camera.position).applyAxisAngle(_yUp,rig.rotation.y);const x=_t1.x,z=_t1.z;rig.rotation.y+=a;_t1.copy(camera.position).applyAxisAngle(_yUp,rig.rotation.y);player.pos.x+=x-_t1.x;player.pos.z+=z-_t1.z;
-}
-const _yUp=new V3(0,1,0);
+// The player's feet are always under the head: real steps in the room move player.pos (so walls, enemies and pick-ups agree with what you see), then the rig is put where the head falls on player.pos.
+// Turning the rig is therefore turning around the head, whatever corner of the room you are in.
+const vrOff=(o,x,z)=>{const a=rig.rotation.y,c=Math.cos(a),s=Math.sin(a);return o.set(x*c+z*s,0,z*c-x*s);}; // from the room to the world
+function vrStep(P){const x=camera.position.x,z=camera.position.z,dx=x-VR.hx,dz=z-VR.hz;VR.hx=x;VR.hz=z;if(!P.vault&&Math.hypot(dx,dz)<.5){vrOff(_t1,dx,dz);P.pos.x+=_t1.x;P.pos.z+=_t1.z;}} // a jump = the headset was recentred: you stay where you are
+function vrStand(P){vrOff(_t1,camera.position.x,camera.position.z);rig.position.set(P.pos.x-_t1.x,P.pos.y+SET.vrH,P.pos.z-_t1.z);} // vrH: height offset (seated players)
+function vrFace(yaw){_d.set(0,0,-1).applyQuaternion(camera.quaternion);rig.rotation.set(0,yaw-Math.atan2(-_d.x,-_d.z),0);} // look that way, however you are turned in the room
+const vrTurn=a=>{rig.rotation.y+=a;};
 function vrInput(dt){ // PC commands on the controllers; no crouch/sprint buttons (you crouch for real, a full stick push runs)
-  const P=player,dom=vrDom();let mx=0,my=0,grip=false;
+  const P=player,dom=vrDom();let mx=0,my=0,grip=false;vrStep(P);
   for(const c of vrC){
     const gp=c.userData.gp;if(!gp)continue;
     const h=c.userData.hand,a=gp.axes,b=gp.buttons,pv=VR.prev[h]||(VR.prev[h]=[]),ax=a[2]||0,ay=a[3]||0;
     const btn=i=>!!(b[i]&&b[i].pressed),edge=i=>btn(i)&&!pv[i]&&!vrUI.open;
     if(btn(1))grip=true;
     if(h===dom){
-      if(btn(0)){if(!pv[0])mouse.buf=.18;mouse.l=true;}else mouse.l=false;
+      if(!btn(0))VR.hold=false;if(btn(0)&&!VR.hold){if(!pv[0])mouse.buf=.18;mouse.l=true;}else mouse.l=false; // hold: the click that closed the menu is not a shot
       tj.jump=btn(4);if(edge(5))startReload(W[curW]);if(edge(3))quickGrenade();
       if(SET.turn){const t=Math.abs(ax)>.2?(Math.abs(ax)-.2)/.8*Math.sign(ax):0;if(t&&!vrUI.open){vrTurn(-t*SET.tspd*Math.PI/180*dt);VR.snapT=.1;}} // smooth turn
       else if(Math.abs(ax)>.7){if(!VR.snap&&!vrUI.open){VR.snap=1;VR.snapT=.18;vrTurn(-Math.sign(ax)*SET.snap*Math.PI/180);}}else if(Math.abs(ax)<.3)VR.snap=0; // snap turn
@@ -59,15 +62,13 @@ function vrInput(dt){ // PC commands on the controllers; no crouch/sprint button
   camera.getWorldDirection(_d);P.yaw=Math.atan2(-_d.x,-_d.z);P.pitch=Math.asin(clamp(_d.y,-1,1)); // heading = where the head looks
 }
 function vrCamera(P,dt){
-  rig.position.set(P.pos.x,P.pos.y+SET.vrH,P.pos.z); // vrH: height offset (seated players)
-  camera.getWorldPosition(_t1);chest.set(_t1.x,_t1.y-.35,_t1.z);
+  vrStand(P);chest.set(P.pos.x,rig.position.y+camera.position.y-.35,P.pos.z);
   P.crouchT=clamp((1.5-camera.position.y-SET.vrH)/.55,0,1); // you really crouch: the hit box shrinks with your head
   if(VR.ctl)vm.quaternion.identity(); // the weapon follows its own controller only
   shieldG.position.set(0,-.02,-.42);shieldG.rotation.set(0,0,0);shieldG.scale.setScalar(1.15);vrArm.visible=true; // the shield is held right in front of the eyes, the arm reaches forward with it
   const sp=Math.hypot(P.vel.x,P.vel.z);VR.snapT=Math.max(0,VR.snapT-dt);
   VR.vig=damp(VR.vig,(SET.vig?1:0)*(Math.min(1,sp/4.5)*.6+(VR.snapT>0?.55:0)),8,dt);vrVig.visible=VR.vig>.03;vrVig.material.opacity=Math.min(.85,VR.vig); // comfort vignette while moving/turning
   vrLaserUpdate();
-  vrFlash.visible=game.dmgFx>.02;if(vrFlash.visible)vrFlash.material.opacity=Math.min(.4,game.dmgFx*.5);
   camera.updateMatrixWorld(true);
 }
 // ---- what you see in the headset besides the world
@@ -121,6 +122,8 @@ const hitTex=[['#ffffff',9],['#ffc34a',12],['#ff3b2b',14],['#9fc6e2',7]].map(([c
 const vrHit=new THREE.Sprite(new THREE.SpriteMaterial({map:hitTex[0],depthTest:false,transparent:true,fog:false,toneMapped:false}));vrHit.renderOrder=994;vrHit.visible=false;scene.add(vrHit);
 function vrFx(dt){
   const on=!vrUI.open&&(game.state==='playing'||game.state==='down');
+  const red=!on?0:game.state==='down'?.35:Math.min(.4,game.dmgFx*.5),bl=on?bloodK()*.75:0;vrFlash.visible=red>.01;vrFlash.material.opacity=red;vrBlood.visible=bl>.01;vrBlood.material.opacity=bl;
+  if(!on)vrVig.visible=flashPl.visible=false; // nothing stays in front of the eyes over a menu
   dmgA.forEach((s,i)=>{const m=vrDmg[i];m.visible=on&&s.t>0;if(m.visible){m.material.opacity=Math.min(1,s.t*1.6);m.rotation.z=-(s.w+player.yaw);}});
   vrGw.visible=on&&gw.d<8;if(vrGw.visible){vrGw.position.set(Math.sin(gw.a)*.17,Math.cos(gw.a)*.17,-.6);vrGw.material.opacity=Math.sin(time*18)>-.3?1:.5;}
   vrHit.visible=on&&game.hitT>.02;
@@ -141,19 +144,22 @@ function vrFx(dt){
   const cp=Math.cos(vmS.pit);vrMsg.position.set(_t1.x-Math.sin(vmS.yaw)*cp*1.9,_t1.y+Math.sin(vmS.pit)*1.9,_t1.z-Math.cos(vmS.yaw)*cp*1.9);vrMsg.lookAt(_t1);
 }
 async function enterVR(){
-  if(VR.on||!navigator.xr)return;
+  if(VR.on||!navigator.xr)return;let s=null;
   try{
+    const q=navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']}); // first of all: the browser wants it right after the click
     applyQuality('vr'); // light but sharp: 1x resolution, antialiasing on the XR layer, 2048 shadows, no post-processing
-    const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});
+    s=await q;
     renderer.xr.setReferenceSpaceType('local-floor');renderer.xr.setFramebufferScaleFactor(1);try{renderer.xr.setFoveation(.25);}catch(_){}
     await renderer.xr.setSession(s);
     VR.session=s;VR.on=true;VR.prev={};VR.prevUI={};s.addEventListener('end',vrEnd);
+    s.addEventListener('visibilitychange',()=>{if(s.visibilityState!=='visible'&&(game.state==='playing'||game.state==='down'))uiOpen('pause');}); // Meta button, headset taken off
+    vrUI.wait=3;VR.face=game.state==='menu'?null:player.yaw; // the pose of the head is known after a couple of frames: vrPlace()
     camera.add(shieldG);
     for(const id of ['menu','pause','keysm','legm','mpm','invm','quitm','setm'])show(id,false);
     if(game.state==='menu')uiOpen('main'); // the menu appears in the headset: set things up, then start
     else if(game.state==='paused')uiOpen('pause');
     else if(game.state==='dead')uiOpen('end');
-  }catch(e){applyQuality($('quality').value);alert('VR non disponibile: '+e.message);}
+  }catch(e){VR.on=false;if(s)s.end().catch(()=>{});applyQuality($('quality').value);alert('VR non disponibile: '+e.message);}
 }
 function vrEnd(){
   uiClose();VR.on=false;VR.session=null;VR.ctl=VR.left=null;
@@ -163,7 +169,10 @@ function vrEnd(){
   rig.position.set(0,0,0);rig.rotation.set(0,0,0);vrFlash.visible=false;
   tj.x=tj.y=0;tj.sprint=tj.jump=tj.crouch=false;mouse.l=mouse.r=false;VR.snap=VR.sw=0;VR.prev={};VR.prevUI={};
   applyQuality($('quality').value);
-  VR.pausing=true;pauseGame();VR.pausing=false; // back on the flat page: pause menu
+  // back on the flat page: the eyes return to their place and the page shows the screen that fits
+  const P=player,st=game.state;camera.position.set(P.pos.x,P.pos.y+1.66,P.pos.z);camera.rotation.set(clamp(P.pitch,-1.5,1.5),P.yaw,0);
+  if(st==='menu')show(MP.room?'mpm':'menu',true);else if(st==='paused'){pauseInfo();show('pause',true);show('addplayer',MP.on);}else pauseGame();
+  if(game.state==='paused')updateWeapon(0); // the weapon goes back in front of the camera
 }
 const _vz=new V3(0,0,-1);
 // the arm that holds the shield reaches forward with it (only in VR)
@@ -176,13 +185,14 @@ const vrLaser=new THREE.Mesh(CYZ(.004,1,6),new THREE.MeshBasicMaterial({color:ne
 const vrDot=new THREE.Mesh(new THREE.SphereGeometry(.03,8,8),vrLaser.material);vrDot.visible=false;scene.add(vrDot);
 function vrLaserUpdate(){
   const w=W[curW],on=adsT>.25&&VR.ctl&&!vrUI.open&&w.muzzle.parent;vrLaser.visible=vrDot.visible=!!on;if(!on)return;
-  muzzleWorld(w,_t1);aimRay(_o,_d);ray.set(_t1,_d);ray.far=40;
-  const hs=ray.intersectObjects(solids,false),len=hs.length?hs[0].distance:40;
+  aimRay(_o,_d);ray.set(_o,_d);ray.far=60;const hs=ray.intersectObjects(solids,false);_o.addScaledVector(_d,Math.min(hs.length?hs[0].distance:60,aimT.on?aimT.dist:60)); // the dot is where the bullet lands, not beside it
+  muzzleWorld(w,_t1);const len=_d.copy(_o).sub(_t1).length();_d.divideScalar(len||1);
   vrLaser.position.copy(_t1).addScaledVector(_d,len/2);vrLaser.scale.set(1,1,len);vrLaser.lookAt(_t2.copy(_t1).addScaledVector(_d,len));vrDot.position.copy(_t1).addScaledVector(_d,len);
 }
 // dark edges while moving or snap turning: less motion sickness
-const vrVig=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),g=x.createRadialGradient(128,128,70,128,128,128);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,1)');x.fillStyle=g;x.fillRect(0,0,256,256);
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,opacity:0,depthTest:false,depthWrite:false}));m.position.z=-.45;m.renderOrder=996;m.visible=false;camera.add(m);return m;})();
+const edgeTex=cvTex(256,c=>{const g=c.createRadialGradient(128,128,26,128,128,62);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(255,255,255,1)');c.fillStyle=g;c.fillRect(0,0,256,256);}); // clear up to 30 degrees from the centre, full at 52
+const vrEdge=(color,ord)=>{const m=vrPlane(2.6,2.6,edgeTex,ord,{color,opacity:0});m.position.z=-.45;m.visible=false;camera.add(m);return m;};
+const vrVig=vrEdge(0x000000,996),vrBlood=vrEdge(0x7a0600,995); // blood: health is low
 
 // ---- menu inside the headset: a panel in front of you, the right controller is the pointer, the trigger clicks
 const vrUI={open:false,screen:'main',regs:[],hover:-1,code:'',t:0};
@@ -334,15 +344,23 @@ function uiDraw(){
 }
 function uiOpen(screen){
   vrUI.screen=screen;vrUI.hover=-1;const was=vrUI.open;vrUI.open=true;uiMesh.visible=true;
-  if(game.state==='menu'){rig.position.set(0,0,36);rig.rotation.set(0,0,0);uiMesh.position.set(0,1.5,34.1);uiMesh.rotation.set(0,0,0);} // menu: the panel is re-placed every time, also after leaving a match (the rig has just been moved)
-  else if(!was){camera.getWorldPosition(_t1);camera.getWorldDirection(_d);_d.y=0;_d.normalize();uiMesh.position.set(_t1.x+_d.x*1.9,_t1.y-.08,_t1.z+_d.z*1.9);uiMesh.rotation.set(0,Math.atan2(-_d.x,-_d.z),0);}
+  if(!was)uiPlace();
   if(screen==='pause'&&(game.state==='playing'||game.state==='down')){VR.pausing=true;pauseGame();VR.pausing=false;}
   vrBack.visible=true;
   uiDraw();
 }
-function uiClose(){vrUI.open=false;uiMesh.visible=false;uiRay.visible=false;vrBack.visible=false;}
+// the panel stands 1.9 m in front of the eyes, wherever you are and however you are turned
+function uiPlace(){
+  camera.getWorldPosition(_t1);camera.getWorldDirection(_d);const a=Math.atan2(-_d.x,-_d.z);uiMesh.position.set(_t1.x-Math.sin(a)*1.9,_t1.y-.08,_t1.z-Math.cos(a)*1.9);uiMesh.rotation.set(0,a,0);vrUI.away=0;
+}
+function uiFollow(dt){ // you turned round, walked off or recentred the headset: the panel comes back in front of you
+  camera.getWorldPosition(_t1);camera.getWorldDirection(_d);const x=uiMesh.position.x-_t1.x,z=uiMesh.position.z-_t1.z,off=Math.abs(angDiff(Math.atan2(-x,-z),Math.atan2(-_d.x,-_d.z)))>1||Math.hypot(x,z)>3||Math.hypot(x,z)<.7||Math.abs(uiMesh.position.y-_t1.y)>.6;
+  vrUI.away=off?(vrUI.away||0)+dt:0;if(vrUI.away>.45)uiPlace();
+}
+function uiClose(){VR.hold=true;vrUI.open=false;uiMesh.visible=false;uiRay.visible=false;vrBack.visible=false;}
 function uiResume(){uiClose();if(game.state==='paused')resumeGame();}
 function vrUiUpdate(dt){
+  if(vrUI.wait>0){uiMesh.visible=vrUI.open&&--vrUI.wait===0;if(vrUI.wait)return;if(VR.face!==null){vrFace(VR.face);VR.face=null;vrStand(player);rig.updateMatrixWorld(true);}VR.hx=camera.position.x;VR.hz=camera.position.z;uiPlace();}
   const R=VR.ctl,L=vrC.find(c=>c.userData.hand&&c.userData.hand!==vrDom()&&c.userData.gp),gpR=R&&R.userData.gp,pv=VR.prevUI;
   const bR=i=>!!(gpR&&gpR.buttons[i]&&gpR.buttons[i].pressed),bL=i=>!!(L&&L.userData.gp.buttons[i]&&L.userData.gp.buttons[i].pressed);
   const yEdge=bL(5)&&!pv.y,tEdge=bR(0)&&!pv.t;pv.y=bL(5);pv.t=bR(0);
@@ -350,7 +368,7 @@ function vrUiUpdate(dt){
   if(yEdge){if(!vrUI.open&&(game.state==='playing'||game.state==='down'))uiOpen('pause');else if(vrUI.open&&game.state==='paused')uiResume();}
   if(!vrUI.open)return;
   vrBack.visible=true;camera.getWorldPosition(vrBack.position);vrBack.material.opacity=(game.state==='menu'||game.state==='dead')?1:.6;
-  vrUI.t-=dt;if(vrUI.t<=0){vrUI.t=.5;uiDraw();} // lobby players, messages...
+  uiFollow(dt);vrUI.t-=dt;if(vrUI.t<=0){vrUI.t=.5;if(vrUI.screen==='mp'||MP.on)uiDraw();} // lobby players, messages...
   let hv=-1;
   if(R){R.getWorldPosition(_t1);R.getWorldQuaternion(_vq);_d.set(0,0,-1).applyQuaternion(_vq);uiRC.set(_t1,_d);
     const h=uiRC.intersectObject(uiMesh,false)[0];let len=3;

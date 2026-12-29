@@ -13,7 +13,7 @@ function step(dt){
     if(!player.alive&&player.respawnT>0){player.respawnT-=dt;if(player.respawnT<=0)revivePlayer();}
     if(game.duration&&!isGuest()){if(!game.over){game.timeLeft-=dt;if(game.timeLeft<=0){timeUp();return;}}}
     if(st==='playing'){updatePlayer(dt);updateWeapon(dt);}
-    else if(st==='down'){player.deadT=Math.min(1,player.deadT+dt*1.4);camera.position.y=lerp(camera.position.y,player.pos.y+.35,player.deadT*.2);camera.rotation.z=lerp(camera.rotation.z,.9,player.deadT*.12);}
+    else if(st==='down'&&!VR.on){player.deadT=Math.min(1,player.deadT+dt*1.4);camera.position.y=lerp(camera.position.y,player.pos.y+.35,player.deadT*.2);camera.rotation.z=lerp(camera.rotation.z,.9,player.deadT*.12);}
     if(isGuest()){for(const d of drones)updateDroneProxy(d,dt);for(const n of npcs)updateSoldierProxy(n,dt);}
     else{for(const d of drones.slice())updateDrone(d,dt);for(const n of npcs.slice())updateSoldier(n,dt);}
     updateBolts(dt);updateGrenades(dt);updatePickups(dt);if(!isGuest()&&!game.over)MODES[game.mode].tick(dt);
@@ -22,7 +22,7 @@ function step(dt){
     updateHud(dt);
   }else if(st==='dead'){
     player.deadT=Math.min(1,player.deadT+dt*1.4);const k=game.end&&game.end.win?0:player.deadT; // the winner stays on his feet
-    camera.position.y=lerp(camera.position.y,player.pos.y+.35,k*.2);camera.rotation.z=lerp(camera.rotation.z,.9,k*.12);
+    if(!VR.on){camera.position.y=lerp(camera.position.y,player.pos.y+.35,k*.2);camera.rotation.z=lerp(camera.rotation.z,.9,k*.12);} // the headset moves the camera by itself
     if(!isGuest())for(const d of drones.slice())updateDrone(d,dt);
     updateBolts(dt);
   }else if(st==='menu'&&!VR.on){
