@@ -1,5 +1,16 @@
 # Changelog — Ultimo Presidio
 
+## v1.2 — 2026-12-29
+- Colpo alla testa letale su bot e avversari del duello, anche con scudo e armatura. Oltre la distanza utile dell'arma servono due colpi. Al Corazzato salta prima il casco.
+- Danno per zona: massimo sul busto, ridotto del 20% su braccia e gambe.
+- I nemici sbagliano: la precisione dipende da distanza, movimento e difficoltà. Sibilo quando un colpo passa vicino.
+- Nuova mappa Quartiere Vecchio, più piccola: vicolo, corso, cortile e quattro locali in cui si entra.
+- Personaggi rifatti: corpi, volti, mani e tenute senza forme squadrate.
+- Quasi tutto si crepa e si rompe: casse, container, barriere, auto, pareti e vetri, con colpi, granate, razzi e droni che cadono.
+- Fortini più resistenti: circa 6 granate o 4 razzi per farli crollare.
+- L'aiuto alla mira sul telefono non si spegne più a tratti.
+- In rete il mondo viaggia per differenze.
+
 ## v1.1 — 2026-12-29
 - Corsa automatica: su PC basta W, sul telefono e nel visore il joystick in avanti fino in fondo. Con spinte più leggere la velocità cresce in modo graduale.
 - Mentre spari o miri non corri; la corsa riprende dopo 0,35 s. Q ora serve solo a trattenere il respiro nel mirino.

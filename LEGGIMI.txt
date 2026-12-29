@@ -76,7 +76,7 @@ VISORE (Meta Quest)
 
 
 MODALITÀ
-  Campagna ........ 8 missioni su 4 mappe, da soli o in squadra.
+  Campagna ........ 8 missioni su 4 mappe (la quinta, Quartiere Vecchio, è per le altre modalità), da soli o in squadra.
                     Se cadi torni al punto di controllo e usi una riserva.
                     Ogni missione vale fino a 3 stelle.
   Sopravvivenza ... ondate senza fine; ogni 5 ondate arriva un boss.

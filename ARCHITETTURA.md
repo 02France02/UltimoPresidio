@@ -1,6 +1,6 @@
 # Architettura — Ultimo Presidio
 
-> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v1.1**.
+> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v1.2**.
 > Se questo testo e il codice non dicono la stessa cosa, ha ragione il codice.
 
 ## 1. Panoramica e costruzione
@@ -49,8 +49,10 @@ Giro di costruzione:
 | `23-city.js` | Kit notturno di città: luce cotta, facciate, strade bagnate, neon |
 | `24-map-citta.js` | Mappa Porto Vecchio |
 | `26-map-artico.js` | Mappa Base Artica |
+| `27-map-strade.js` | Mappa Quartiere Vecchio (riusa gli aiuti di `24-map-citta.js` con `MAPS.citta.build(true)`) |
 | `28-map-deserto.js` | Mappa Raffineria |
 | `30-particles.js` | Particelle (fumo, fuoco, scintille) |
+| `31-wreck.js` | Pezzi distruttibili: stadi, crepe, detriti, fortini, ricostruzione, stato in rete |
 | `32-audio.js` | Audio Web Audio, suoni e ambiente (`setAmbience`) |
 | `34-post.js` | Post-processing, livelli di qualità, risoluzione automatica |
 | `36-weather.js` | Pioggia, neve, polvere |
@@ -60,6 +62,7 @@ Giro di costruzione:
 | `42-player.js` | Giocatore, tasti `KB`, `MOD`, scudo balistico, movimento, `hurt`, bersaglio dei nemici |
 | `44-shooting.js` | Spari, colpi, ricarica, cambio arma |
 | `48-unit-rig.js` | Scheletri di soldati, robot e droni (un disegno per unità) |
+| `49-body-kit.js` | Persone: superfici morbide (`surf`, `tube`, `slab`, `band`, `pad`, `strap`), anatomia, teste, mani |
 | `50-drones.js` | Droni (`DT`), difficoltà, proiettili nemici |
 | `51-soldier-look.js` | Aspetto e animazione dei soldati |
 | `52-soldiers.js` | Unità a terra: regole, tattica, `spawnSoldier`, `damageSoldier` |
@@ -67,7 +70,7 @@ Giro di costruzione:
 | `54-soldier-kinds.js` | Tipi speciali di nemici e composizione delle ondate |
 | `55-boss-titano.js` | Boss Titano |
 | `55-gunship.js` | Bombardiere e boss Falcone |
-| `56-explosions.js` | Esplosioni, barili, crolli |
+| `56-explosions.js` | Esplosioni e barili |
 | `57-grenades.js` | Granate, fumogeni, accecanti, razzi; granata rapida |
 | `58-pickups.js` | Bonus e armi a terra, casse nei bunker |
 | `59-places.js` | Griglia delle zone calpestabili per modalità, missioni e bot |
@@ -128,21 +131,21 @@ Flusso di avvio: la scelta da soli sta in `game.sel={mode,map,mission}`, online 
 
 | Cosa | Contratto |
 |---|---|
-| **Mappa** | `MAPS.id={id,name,desc,b,seed,spawn,pts,env,build()}`. `b` è il semilato dell'arena (50–58), terreno a y=0. `spawn[0]` partenza della squadra, `spawn[1]` base avversaria, poi altri 4 punti. `pts`: `A B C` (zone), `extract`, `hack1 hack2`, `bomb1 bomb2`, `boss`, `vip`. In `build()` si aggiunge a `world`, il caso si prende solo da `R()` (stessa mappa su ogni client), le cose animate hanno `userData.keep=true`. Collisioni solo AABB. Almeno 3 bunker: le casse arma usano i primi tre |
+| **Mappa** | `MAPS.id={id,name,desc,b,seed,spawn,pts,env,build()}`. `b` è il semilato dell'arena (41–58), terreno a y=0. `spawn[0]` partenza della squadra, `spawn[1]` base avversaria, poi altri 4 punti. `pts`: `A B C` (zone), `extract`, `hack1 hack2`, `bomb1 bomb2`, `boss`, `vip`. In `build()` si aggiunge a `world`, il caso si prende solo da `R()` (stessa mappa su ogni client), le cose animate hanno `userData.keep=true`. Collisioni solo AABB. Almeno 3 bunker: le casse arma usano i primi tre. Ogni parte che si rompe è un `piece(tipo,mesh,collider,o)` in `breakables`: l'indice è uguale su ogni client, quindi `build()` non deve creare pezzi diversi tra dispositivi. Vedi 6.9. Una mappa nuova aggiunge la sua tavolozza in `PAL_E` e `PAL_A` (51) e il colore in `MAPC` (85) |
 | **Modalità** | `MODES.id={name,desc,start,tick,onKill,onDeath,spawn,timeUp,noFoes,noTime,noCrates,mapFor}`. Le esegue solo il leader (o il giocatore da solo). `onKill(by,u)`: `by` 0 = nessuno. Fine con `endMatch({win,h3,h1,html,stars})` |
 | **Missione** | `{id,n,name,map,brief,objs,bonus:{k,v,t},xp,cr,steps}`. `steps[].k`: `reach hack collect hold destroy boss exit protect plant hunt clear escort survive kill`. `bonus.k`: `quiet time vip intel nodeath`. Obiettivi solo di vicinanza o di fuoco: non esiste un tasto "usa" |
 | **Unità a terra** | `ET.kind` e `spawnSoldier(kind,{team,x,z,y,hpK,hold,name,owner})`. `team`: `'e'` nemici, `'a'` alleati. `n.K` è il tipo, `n.fl` lo stato visibile che viaggia in rete |
 | **Droni** | `DT.type` e `spawnDrone(type,{x,y,z,hpK})`. Comportamenti speciali: `D.upd`, `D.die`, `D.anim` |
-| **Danno** | `damageSoldier(n,dmg,dir,head,by)`, `damageDrone(d,dmg,dir,by)`, `explode(pos,raggio,danno,src,owner)`. Dal giocatore locale si passa da `dealSoldier`/`dealDrone`, che gestiscono l'ospite |
-| **Armi** | Voce di `W`: `id,short,name,cls,cost,auto,rpm,dmg,mag,res0,resMax,reload,spread,…`; extra `melee, grenade, shield, scope, burst, pellets, spd`. `inv[4]` sono i 4 slot (-1 = vuoto). I nuovi id si aggiungono in coda |
+| **Danno** | `damageSoldier(n,dmg,dir,head,by)` (`head`: 0 no, 1 testa normale, 2 letale, 3 da troppo lontano, ne servono due), `damageDrone(d,dmg,dir,by)`, `explode(pos,raggio,danno,src,owner)`. Dal giocatore locale si passa da `dealSoldier`/`dealDrone`, che gestiscono l'ospite |
+| **Armi** | Voce di `W`: `id,short,name,cls,cost,auto,rpm,dmg,mag,res0,resMax,reload,spread,…`; `hs` = metri entro cui un colpo alla testa uccide un umano; extra `melee, grenade, shield, scope, burst, pellets, spd`. `inv[4]` sono i 4 slot (-1 = vuoto). I nuovi id si aggiungono in coda |
 | **Accessori** | `ATT={sight,muzzle,mag,grip}`. Compatibilità in `attFits`, effetti in `applyAtt`. Posseduti in `PROF.attOwn`, montati in `PROF.att` |
 | **Classi** | `CLASSES.id={name,lv,desc,prim,kit,perks,mod,skill}` e `SKILLS.id={name,cd,dur,desc}`. `applyClass()` riempie `MOD`, `loadout()` dà i 4 id, `useSkill()` attiva |
 | **Profilo** | `PROF={v,xp,lvl,cr,own,upg,att,attOwn,cls,clsXp,kits,done,stats,wk,med}`. Ogni campo letto viene controllato |
 | **Obiettivo** | L'HUD legge solo `game.ob` (`obNew()`): `t,s,p,a,b,g,boss,m,r,o,sp,lv,sd`. Viaggia negli snapshot: tenerlo piccolo |
 | **Eventi di rete** | `NETH.nome(from,…)` ospite → leader, con `mpToHost`. `NETA.nome(…)` leader → ospiti, con `mpEv`, `mpAll`, `mpDirect`. Argomenti JSON; chi riceve li controlla |
-| **Ambiente** | `MAP.env` cambia solo ciò che differisce da `ENV0`: sole o luna, cielo (`night`), nebbia, colori, meteo. `applyEnv(env)` lo applica. Meteo (`WTH`): nessuno, `rain`, `snow`, `dust`. Audio d'ambiente (`AMBS`): `wind, snow, desert, city, rain` |
+| **Ambiente** | `MAP.env` cambia solo ciò che differisce da `ENV0`: sole o luna, cielo (`night`), nebbia, colori, meteo. `applyEnv(env)` lo applica. Meteo (`WTH`): nessuno, `rain`, `snow`, `dust`. Audio d'ambiente (`AMBS`): `wind, snow, desert, city, borgo, rain` |
 
-Le mappe: `deposito` (Deposito 7, scalo container al tramonto), `citta` (Porto Vecchio, notte di pioggia), `artico` (Base Artica, alba fredda), `deserto` (Raffineria, mezzogiorno).
+Le mappe: `deposito` (Deposito 7, scalo container al tramonto), `citta` (Porto Vecchio, notte di pioggia), `artico` (Base Artica, alba fredda), `deserto` (Raffineria, mezzogiorno), `strade` (Quartiere Vecchio, centro storico di pomeriggio, la più piccola; nessuna missione).
 
 ## 6. Sistemi di gioco
 
@@ -158,10 +161,20 @@ Le mappe: `deposito` (Deposito 7, scalo container al tramonto), `citta` (Porto V
 | Bonus a terra | medikit +50, scudo +50, adrenalina 12 s, armatura +1, munizioni |
 | Caduta | rientro dopo 2 s, 2 s di protezione, caricatore pieno e almeno il 60% delle riserve iniziali |
 
+**Dove si colpisce** (umani, zone `HZ` agganciate alle ossa in 52-soldiers, anche per l'avversario nel duello):
+
+| Zona | Effetto |
+|---|---|
+| Testa | uccide subito entro `hs` (pistola 22 m, mitraglietta 25, magnum 35, mitragliatrice 40, fucile 42, carabina 45, precisione sempre, pompa 10 con almeno 3 pallini); oltre servono 2 colpi. Ignora scudo energetico, armatura e vita |
+| Petto / addome | danno ×1,15 / ×1,05 |
+| Braccia e gambe | danno ×0,8 |
+
+Eccezioni: robot, torrette, boss (`n.boss`). Al Corazzato il primo colpo alla testa toglie il casco (`n.hlm`), il secondo uccide. I colpi nemici sul giocatore: testa ×1,35 (mai letale da sola), busto ×1, arti ×0,8.
+
 ### 6.2 Scudo balistico
 
 Integrità 200. Rigenera 40/s dopo 3 s senza colpi. A 0 è rotto e torna attivo al 25%.
-Alzato ferma i colpi davanti (circa ±75°), lasciando scoperto il 5% in basso. Abbassato ferma i colpi alle spalle, escluso il 20% in basso. I nemici mirano dove lo scudo non copre.
+Alzato ferma i colpi davanti (circa ±75°), lasciando scoperto il 5% in basso. Abbassato ferma i colpi alle spalle, escluso il 20% in basso e la testa. I nemici mirano dove lo scudo non copre.
 
 ### 6.3 Difficoltà
 
@@ -170,9 +183,11 @@ Valori: vita, danno, intervallo di fuoco (più alto = più lento), numero, dispe
 | Tabella | Facile | Normale | Difficile |
 |---|---|---|---|
 | `DIFF` (Sopravvivenza) | .7 / .45 / 1.35 / .75 / 1.5 | .95 / .72 / 1.05 / 1 / 1.15 | 1.2 / .92 / .88 / 1.2 / .9 |
-| `DIFF_T` (Squadre contro, Dominio) | .9 / .75 / 1.15 / 1 / 1.3 | 1.2 / 1.2 / .92 / 1 / .95 | 1.5 / 1.6 / .78 / 1 / .8 |
+| `DIFF_T` (Squadre contro, Dominio) | .9 / .75 / 1.15 / 1 / 1.1 | 1.2 / 1.7 / .8 / 1 / .65 | 1.5 / 2.1 / .7 / 1 / .55 |
 
 In campagna (`campDiff`) si usa `DIFF` con il danno moltiplicato per 0,65 + 0,04 × numero della missione.
+
+La dispersione moltiplica l'errore di mira di `aimDir` (in metri sul bersaglio), uguale per soldati, droni, torrette, boss e bot alleati: cresce con distanza, movimento di entrambi e colpi subiti, e deriva da un colpo all'altro. In `DIFF_T`, `bb` è la dispersione tra bot. A normale un Fante colpisce chi sta fermo circa il 54% delle volte a 8 m, 39% a 15 m, 23% a 25 m.
 
 ### 6.4 Modalità
 
@@ -221,7 +236,7 @@ In campagna (`campDiff`) si usa `DIFF` con il danno moltiplicato per 0,65 + 0,04
 - A terra, con uno slot libero l'arma si prende da sola. Con 4 slot pieni si usa *Prendi*.
 - Casse arma: una nei primi tre bunker. I nemici lasciano un'arma nel 5% dei casi (droni) o nell'8% (soldati).
 - La granata rapida non cambia l'arma in mano. Finiti i lanci, lo slot sparisce e torna raccogliendo granate.
-- Esplosione: danno ridotto al 35% dietro un muro. Un bunker crolla alla terza esplosione interna.
+- Esplosione: danno ridotto al 35% dietro un muro. Un bunker crolla dopo circa 6 granate o 4 razzi (6.9).
 
 ### 6.8 Classi e progressi
 
@@ -240,6 +255,25 @@ In campagna (`campDiff`) si usa `DIFF` con il danno moltiplicato per 0,65 + 0,04
 - Accessori: mirino, volata, caricatore, impugnatura.
 - Nel duello potenziamenti e accessori non valgono. I tratti di classe restano attivi.
 - Non ci sono soldi veri. I progressi restano nel browser.
+
+### 6.9 Distruzione (`31-wreck.js`)
+
+Ogni pezzo ha punti vita e tre stadi: crepato, molto rovinato, distrutto (resta un residuo basso che non blocca). Lo rompono proiettili, granate, razzi, barili e droni che cadono; non il coltello. Colpi misurati:
+
+| | Fucile | Precisione | Pompa | Granate | Razzi | Drone piccolo |
+|---|---|---|---|---|---|---|
+| Cassa | 25 | 5 | 5 | 1 | 1 | 2 |
+| Sezione di container | 148 | 29 | 30 | 3 | 2 | 6 |
+| Pannello di muro (2 m) | 137 | 27 | 28 | 3 | 2 | 6 |
+| Barriera di cemento | 143 | 28 | 29 | 3 | 2 | 6 |
+| Muro di fortino | 193 | 38 | 39 | 4 | 3 | 7 |
+| Fortino al crollo | – | – | – | 6 | 4 | 13–16 |
+
+- **Non si rompono**: terreno, confini, pilastri, tetti, passerelle, scale, gru, serbatoi grandi. Gli edifici grandi perdono finestre, balconi e intonaco ma non crollano.
+- **Ricostruzione**: Sopravvivenza tra le ondate; Squadre, Dominio e Duello dopo 70–80 s se nessuno è vicino; campagna al punto di controllo; tutto intatto a ogni partita.
+- **Costruire**: gli aiuti del KIT (`container`, `crate`, `barrier`, `bunker`, `K.shed`, `K.jeep`…) sono già distruttibili. A mano: `K.brk('wall',()=>{…},{pan:'x',top:true})` ogni 2 m circa (`pan` direzione, `top` regge qualcosa), `K.wrap(tipo,fn)`, `K.fix(()=>{…})` per ciò che deve restare. Tipi: `wood metal sheet cont wall conc bunk car bags fence trim glass`; resistenze in `WK_MT` (20-world). `wkFinish` trasforma da solo gli ostacoli isolati.
+- **Disegno**: i pezzi sono intervalli di vertici nelle mesh unite (`p.runs`, `p.sh`), piegati o azzerati sul posto. Crepe, macerie e detriti sono istanze da `WPool`. Massimo 2 rotture per fotogramma. Collisioni con `colDrop`/`colBack`; chi ne tiene una mappa guarda `colV`.
+- **Limiti**: i proiettili attraversano le reti; i lampioni delle due città non si rompono; i crateri sugli edifici grandi non arrivano a chi entra dopo.
 
 ## 7. Input
 
@@ -323,6 +357,9 @@ Con *Mano dell'arma: sinistra* i comandi si specchiano (ricarica Y, salto X, arm
 - `warm()` compila gli shader con un fotogramma in cui tutto è visibile; all'avvio `warmWait()` aspetta il driver senza bloccare la pagina. Ogni mappa ha sempre due luci puntiformi: con un numero diverso si ricompilerebbe tutto. Un materiale creato solo quando serve va aggiunto a `warmG`.
 - Telefono e visore: ombra vicina a fotogrammi alterni, nemici oltre 28 m animati a metà passo, mappa e bussola disegnate a turno.
 
+- Soldati: tre dettagli per distanza (`LD`, scelti da `lodPick`), costruiti a fette (`warmUnits`, `askShape`); `rigGeo` accetta pelli pesate su due ossa.
+- Un suolo opaco grande si disegna dopo gli edifici (`renderOrder` > 0): si dipinge solo la parte visibile.
+
 ## 9. Multiplayer
 
 Cooperativo online o uno contro uno, anche tra PC, telefono e visore. Hosting: **Render** (Web Service Node con WebSocket).
@@ -347,8 +384,8 @@ Server → client: `joined`, `players`, `start`, `msg`, `closed` (`reason`: `hos
 
 ### 9.2 Modello di rete (client)
 **Il leader simula, gli ospiti rispecchiano.** Il server non sa nulla del gioco.
-- **Ospite → leader** (messaggio `p`, 20 Hz): stato del giocatore `[x,y,z,yaw,pitch,arma,flag,accovacciato,hp]` + eventi accodati: `h` colpo a drone/soldato/barile (id, danno, direzione), `pv` colpo a un giocatore (1v1), `kl` eliminazione subita (1v1), `t` richiesta di raccogliere un bonus, `thr` lancio di granate e razzi (tipo, posizione, velocità), `sk` abilità, `tr` traccia di sparo, `dn` sono a terra.
-- **Leader → tutti** (messaggio `s`, 15 Hz): snapshot con ondata/punteggio/nemici rimasti, droni `[id,tipo,x,y,z,yaw,morente]`, soldati, proiettili nemici, bonus `[id,tipo,x,y,z,keep]` (anche le casse arma), granate `gr`, tutti i giocatori (flag: vedi Avatar), bitmap del mondo (casse/container, barili, stato dei bunker e pezzi di muro staccati `c`) ed eventi: `dk` eliminazione (1v1), `b` esplosione (con il proprietario della granata), `ban` banner, `sh` sparo nemico, `wd` ondata finita, `tr` traccia.
+- **Ospite → leader** (messaggio `p`, 20 Hz): stato del giocatore `[x,y,z,yaw,pitch,arma,flag,accovacciato,hp]` + eventi accodati: `h` colpo a drone/soldato/barile (id, danno, direzione), `wkh` danni alla mappa (raggruppati, controllati e limitati dal leader), `pv` colpo a un giocatore (1v1; `h`, `pv` e `pd` portano per ultimo il livello "testa", controllato da `headOk`), `kl` eliminazione subita (1v1), `t` richiesta di raccogliere un bonus, `thr` lancio di granate e razzi (tipo, posizione, velocità), `sk` abilità, `tr` traccia di sparo, `dn` sono a terra.
+- **Leader → tutti** (messaggio `s`, 15 Hz): snapshot con ondata/punteggio/nemici rimasti, droni `[id,tipo,x,y,z,yaw,morente]`, soldati, proiettili nemici, bonus `[id,tipo,x,y,z,keep]` (anche le casse arma), granate `gr`, tutti i giocatori (flag: vedi Avatar) ed eventi: mondo (`wkp` pezzi [indice, stadio], `wkb` fortini, `wkr` barili, `wkf` stato completo ogni 6 s e a chi lo chiede con `wkq`), `dk` eliminazione (1v1), `b` esplosione (con il proprietario della granata), `ban` banner, `sh` sparo nemico, `wd` ondata finita, `tr` traccia.
 - **Eventi diretti** (`e`, subito): `pd` danno da un giocatore (1v1), `ph` un proiettile ti ha colpito (lo applichi tu con scudo/armatura/scudo balistico), `gv` bonus assegnato, `rv` rianimato, `ov` fine partita.
 - **Ognuno applica il danno al proprio giocatore**: salute, scudo, armatura e scudo balistico restano locali. Il mondo (nemici, bonus, distruzioni) è deciso solo dal leader.
 - **Proxy**: sugli ospiti `drones` e `npcs` contengono solo copie visive che inseguono lo snapshot; i colpi dell'ospite passano da `dealDrone/dealSoldier/dealBarrel` → evento `h` al leader.
