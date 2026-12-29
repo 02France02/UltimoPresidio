@@ -1,72 +1,132 @@
-ULTIMO PRESIDIO - sparatutto in prima persona
-=============================================
+ULTIMO PRESIDIO - versione 1.0
+==============================
 
-COME SI GIOCA
-1. Funziona su computer (mouse e tastiera) e su telefono/tablet in
-   orizzontale (controlli touch a schermo).
-2. Estrai lo zip: clic destro sul file .zip -> "Estrai tutto" (Windows)
-   oppure doppio clic (Mac). Non aprire il gioco da dentro lo zip.
-3. Apri la cartella "ultimo-presidio" e fai doppio clic su "index.html".
-   Si apre nel browser: usa Chrome, Edge o Firefox aggiornati.
-4. Tieni attiva la connessione a internet: all'avvio il gioco scarica
-   il motore 3D. Senza internet resta fermo su "Caricamento...".
-5. Premi "INIZIA MISSIONE" e clicca dentro la finestra per catturare il mouse.
+Sei Falco, l'ultimo operatore del Presidio. Corvo Nero ha rubato ORACOLO,
+l'intelligenza che comanda i droni. Devi fermarla.
 
-COMANDI
-  W A S D ............ movimento
-  Mouse .............. mira
-  Clic sinistro ...... fuoco
-  Clic destro ........ mira di precisione (con l'arma 4: alza lo scudo)
-  Q .................. corsa
-  Spazio ............. salto
-  Shift / C .......... accovacciati
-  R .................. ricarica
-  1 2 3 4 / rotellina  cambio slot (max 4 armi)
-  T .................. prendi/scambia l'arma a terra (slot pieni)
-  Esc ................ pausa
 
-TASTI E NEMICI
-  Menu iniziale/pausa -> "Comandi": cambia i tasti.
-  Scudo balistico: alzato copre il 90% davanti (piedi scoperti), altrimenti
-  sta sulla schiena e la protegge. Barra grigia = integrita', si rigenera
-  dopo 3 secondi senza colpi.
-  Oltre ai droni ci sono soldati a terra che sparano.
-  Un bunker crolla dopo 3 esplosioni al suo interno.
+COME SI APRE
+  Il modo più semplice: https://ultimo-presidio.onrender.com
+  Il primo accesso può essere lento: aspetta un minuto.
 
-BONUS E BUNKER
-  Raccogli a terra: Medikit (cura), Scudo, Adrenalina (boost 12 s),
-  Armatura (3 livelli: piu' protezione e scudo piu' grande).
-  Entra nei bunker per ripararti: dopo ogni ondata trovi rifornimenti dentro.
-  Le esplosioni distruggono casse e barriere.
+  Se hai ricevuto un file .zip:
+  1. Estrailo (Windows: clic destro -> "Estrai tutto"; Mac: doppio clic).
+  2. Apri la cartella e fai doppio clic su "index.html".
+  3. Usa Chrome, Edge o Firefox aggiornati.
+  Serve internet anche così: all'avvio il gioco scarica il motore 3D.
 
-PARTITA
-  Impostazioni (menu o pausa): sensibilita, campo visivo, volume, mirino, FPS, qualita.
-  Impostazioni (menu): nemici (droni, soldati o entrambi), difficolta e durata.
 
-EQUIPAGGIAMENTO
-  Si parte con fucile, pistola e coltello. Pompa, scudo e granate si trovano
-  nei bunker o cadono dai nemici. Con 4 armi premi T per scambiare quella in mano.
-  Menu iniziale: pulsanti Comandi (tasti, layout pulsanti) e Leggenda.
+PRIMI PASSI
+  Premi "Schierati" per giocare subito, oppure scegli "Campagna" o "Gioca".
+  Sul computer, clicca nella finestra per catturare il mouse.
 
-TELEFONO
-  Menu di pausa (tasto II) -> "Schermo intero". Su iPhone: Condividi -> Aggiungi alla
-  schermata Home e apri il gioco da li.
 
-REALTA' VIRTUALE (Meta Quest 3)
-  Apri il gioco dall'indirizzo https nel browser del Quest e premi "Entra in VR":
-  il menu compare nel visore (puntatore: controller destro, clic: grilletto destro).
-  Stick sx: muovi (a fondo = corsa) · stick dx: gira a scatti, su/giu cambia slot
-  Grilletto dx: fuoco · Grip: mira o alza lo scudo · A salta · B ricarica
-  X arma successiva · Grilletto sx: prendi arma · Y: pausa/menu
-  Accovacciati davvero (niente tasto). Fucile e pompa si usano con una mano sola.
+COMPUTER
+  W A S D .............. movimento
+  Mouse ................ mira
+  Clic sinistro ........ fuoco
+  Clic destro .......... mira (con lo scudo: lo alzi)
+  Q .................... corsa
+  Spazio ............... salto (contro un ostacolo basso lo scavalchi)
+  Shift / C ............ accovacciati (mentre corri: scivolata)
+  R .................... ricarica
+  F .................... abilità della classe
+  G .................... granata rapida
+  1 2 3 4 / rotellina .. cambio arma
+  T .................... prendi o scambia l'arma a terra
+  Esc .................. pausa
+  I tasti si cambiano in "Comandi".
 
-MULTIPLAYER (cooperativo fino a 4 giocatori, oppure 1v1 senza droni e soldati; anche PC + telefono)
-  Va aperto dall'indirizzo del server (non con doppio clic su index.html).
-  Menu -> Multiplayer: uno crea la partita e condivide il codice di 4 lettere,
-  gli altri lo inseriscono; solo il leader preme Avvia.
 
-SE NON PARTE
-- Resta su "Caricamento...": controlla la connessione e ricarica la pagina (F5).
-- Si apre come testo o non si apre: clic destro su index.html ->
-  "Apri con" -> Chrome (o Edge / Firefox).
-- Va a scatti: nel menu iniziale imposta "Qualita' grafica" su Media o Bassa.
+TELEFONO E TABLET
+  Gioca in orizzontale.
+  Sinistra: trascina per muoverti; spingi in alto fino in fondo per correre.
+  Destra: trascina per guardare, anche tenendo premuto Fuoco o Mira.
+  Pulsanti: Fuoco, Mira o scudo, Salto, Giù (scivolata se corri), Ricarica,
+  Granata, Abilità, Prendi, le 4 armi e Pausa.
+  Per spostarli: "Comandi" -> "Layout pulsanti".
+  In "Impostazioni" trovi "Aiuto alla mira" e "Fuoco automatico".
+  Schermo intero: pulsante nel menu. Su iPhone: Condividi ->
+  "Aggiungi alla schermata Home" e apri il gioco da lì.
+
+
+VISORE (Meta Quest)
+  Apri l'indirizzo del gioco nel browser del visore e premi "Entra in VR".
+  Il menu compare nel visore: punti col controller destro e premi il grilletto.
+
+  Stick sinistro ......... muoviti (spinto in fondo: corri)
+  Clic stick sinistro .... abilità
+  Stick destro destra/sin. giri
+  Stick destro su/giù .... cambia arma
+  Clic stick destro ...... granata rapida
+  Grilletto destro ....... fuoco
+  Grip ................... mira o alza lo scudo
+  A ...................... salta
+  B ...................... ricarica
+  X ...................... arma successiva
+  Grilletto sinistro ..... prendi l'arma
+  Y ...................... pausa
+
+  Per accovacciarti abbassati davvero. Ogni arma si tiene con una mano sola.
+  Al polso della mano libera trovi mappa, salute e munizioni.
+  In "Impostazioni" puoi scegliere rotazione, gioco da seduto, altezza degli
+  occhi e mano sinistra (i tasti si scambiano di lato; guarda "Comandi").
+  Le armi si comprano dal menu normale, fuori dal visore.
+
+
+MODALITÀ
+  Campagna ........ 8 missioni su 4 mappe, da soli o in squadra.
+                    Se cadi torni al punto di controllo e usi una riserva.
+                    Ogni missione vale fino a 3 stelle.
+  Sopravvivenza ... ondate senza fine; ogni 5 ondate arriva un boss.
+  Squadre contro .. con i compagni (anche comandati dal gioco) contro
+                    Corvo Nero; vince chi arriva a 50 eliminazioni.
+  Dominio ......... tieni le zone A, B e C; si vince a 250 punti.
+  Duello 1v1 ...... solo online, uno contro uno.
+
+
+CLASSI (scegli in "Classi")
+  Assalto ...... dal livello 1. Veloce e preciso. Abilità: Adrenalina.
+  Supporto ..... dal livello 1. Più munizioni. Abilità: Cassa rifornimenti.
+  Ricognitore .. dal livello 2. Il più veloce. Abilità: Scansione.
+  Pesante ...... dal livello 4. Più salute. Abilità: Corazza.
+  Geniere ...... dal livello 6. Regge le esplosioni. Abilità: Torretta.
+  Cecchino ..... dal livello 8. Mira rapida. Abilità: Occultamento.
+
+  Giocando guadagni esperienza e crediti. In "Armeria" compri armi, accessori
+  e potenziamenti. Non ci sono soldi veri. I progressi restano nel browser:
+  se cancelli i dati del sito, li perdi.
+
+
+SUL CAMPO
+  La salute torna da sola dopo 2 secondi senza colpi.
+  Se cadi rientri dopo 2 secondi.
+  Raccogli medikit, scudo, adrenalina, armatura e munizioni.
+  I bunker riparano; dopo tre esplosioni crollano.
+  I barili rossi esplodono.
+  Lo scudo balistico alzato copre davanti; abbassato copre la schiena.
+
+
+GIOCARE ONLINE (fino a 4, oppure 1 contro 1)
+  Apri il gioco dall'indirizzo https://ultimo-presidio.onrender.com
+  (non con il doppio clic sul file).
+  1. Uno sceglie "Multigiocatore" -> "Crea stanza".
+  2. Manda agli altri il codice di 4 lettere o il link di invito.
+  3. Gli altri lo scrivono in "Entra con un codice".
+  4. Chi ha creato la stanza preme "Avvia partita".
+  Se chi ha creato la stanza esce, la partita finisce per tutti.
+
+
+PROBLEMI COMUNI
+  Resta su "Caricamento..." o dice che non può caricare il motore 3D:
+    controlla internet e ricarica la pagina (F5).
+  Il file si apre come testo:
+    clic destro -> "Apri con" -> Chrome, Edge o Firefox.
+  Va a scatti:
+    "Impostazioni" -> "Qualità grafica" su Media o Bassa.
+  Il mouse non muove la visuale:
+    clicca dentro la finestra.
+  "Server non raggiungibile":
+    aspetta un minuto e riprova: il server si sta svegliando.
+  "Entra in VR" non compare:
+    apri l'indirizzo https nel browser del visore.

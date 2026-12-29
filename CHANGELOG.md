@@ -1,5 +1,34 @@
 # Changelog — Ultimo Presidio
 
+## v1.0 — 2026-12-29
+
+### Per chi gioca
+- Campagna di 8 missioni con storia, radio, punti di controllo, riserve, boss e fino a 3 stelle.
+- Quattro mappe: Deposito 7 (rifatto), Porto Vecchio, Base Artica e Raffineria, con meteo e suoni d'ambiente.
+- Nuove modalità Squadre contro e Dominio, con compagni comandati dal gioco. La Sopravvivenza ha eventi ogni due ondate e boss ogni cinque.
+- Nuovi nemici: Assaltatore, Cecchino, Granatiere, Scudato, Corazzato, Segugio, Torretta, Bombardiere e i boss Titano e Falcone.
+- Armi nuove: mitraglietta, fucile di precisione, mitragliatrice, carabina, revolver, lanciarazzi, granate accecanti e fumogene. Accessori e potenziamenti.
+- Sei classi con abilità, livelli, crediti, armeria, medaglie e profilo. I progressi restano nel browser.
+- Granata rapida (G) e abilità (F).
+- Menu, HUD, comandi touch e visore rifatti. Sul telefono ci sono aiuto alla mira e fuoco automatico. In VR ci sono rotazione fluida, gioco da seduto e mano sinistra.
+- La vita si rigenera a 8 PS/s invece di 4, sempre dopo 2 secondi senza colpi.
+- Grafica rivista, livello Ultra e risoluzione automatica.
+
+### Nel codice
+- I sorgenti sono in `src/` e `npm run build` genera `index.html`.
+- Mappe, modalità, missioni, unità, armi e classi sono registri (`MAPS`, `MODES`, `MISSIONS`, `ET`, `DT`, `W`, `CLASSES`).
+- L'obiettivo a schermo passa tutto da `game.ob`. Gli eventi di rete si registrano in `NETH` e `NETA`.
+- Navigazione a terra, unità a scheletro, nuovo motore grafico e passo finale.
+- Il server porta nella stanza modalità, mappa e missione; test aggiornati.
+
+### Correzioni importanti
+- Server: un messaggio costruito male non lo ferma più; gli ospiti parlano solo con il leader.
+- VR: nelle mappe caricate dal visore le ombre non sono più nere; menu sempre davanti; uscita e rientro corretti.
+- Nemici: tornano a sparare dopo l'accecamento; i loro colpi sono fermati dai muri lungo tutto il percorso. I nemici compaiono fuori vista.
+- Porto Vecchio: corretto un errore di calcolo che anneriva lo schermo; nemici più leggibili di notte.
+- La nebbia ha il colore della mappa (era sempre bianca).
+- La cattura del mouse riprende dopo Esc.
+
 ## v0.16 — 2026-12-06
 - VR: tolta la presa a due mani su fucile e pompa. Avvicinando la mano sinistra la canna si agganciava a quella mano ("il braccio sinistro si attacca al destro"); ora l'arma segue solo il controller destro e la sinistra resta libera. Avambraccio sinistro più corto.
 - File: `index.html`, `ARCHITETTURA.md`, `LEGGIMI.txt`
