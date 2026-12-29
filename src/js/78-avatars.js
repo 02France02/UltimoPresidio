@@ -1,7 +1,7 @@
 /* ================================================================== THE OTHER PLAYERS: body, weapon in hand, animation */
 // r (in MP.remotes) = what the network says of a player; r.u = a unit without a brain, moved by the soldiers' own animation (infAnim, soldierDeath).
 // State bits of a player on the network (mpState): 1 shield up, 2 shield broken, 4 alive, 8 owns the shield, 16 aiming, 32 reloading, 64 throwing or launching, 128 knife swing
-const TPLH={pistol:[.035,-.03,.03],shield:[.035,-.03,.03],magnum:[.035,-.03,.03],smg:[.02,-.01,.24],launcher:[.02,-.02,.24],knife:[.26,-.12,.02],gren:[.26,-.12,.02],flash:[.26,-.12,.02],smoke:[.26,-.12,.02]}; // left hand, in the space of the grip (the others: on the fore-end)
+const TPG=[0,.016,.3],TPLH={pistol:[.012,-.045,.012],shield:[.012,-.045,.012],magnum:[.012,-.045,.012],smg:[0,.012,.22],launcher:[0,.005,.24],knife:[.26,-.12,.02],gren:[.26,-.12,.02],flash:[.26,-.12,.02],smoke:[.26,-.12,.02]}; // left hand, in the space of the grip (the others: TPG, under the fore-end)
 const tpGeo=[];
 function tpGun(i){ // weapon in the hands of somebody else: the parts of the real model in one mesh, without hands and attachments
   if(tpGeo[i])return tpGeo[i];const w=W[i],l=[];
@@ -32,7 +32,7 @@ function remoteShot(r){ // a shot was heard from this player: recoil and flash
 }
 function poseRemote(r,dt){
   dressRemote(r);const u=r.u,s=r.s,o=r.obj,f=r.fl,w=W[r.wi];
-  if(r.gi!==r.wi){r.gi=r.wi;r.gun.geometry=tpGun(r.wi);s.gun={lh:TPLH[w.id]||[.02,-.01,.3]};}
+  if(r.gi!==r.wi){r.gi=r.wi;r.gun.geometry=tpGun(r.wi);s.gun={lh:TPLH[w.id]||TPG};}
   u.tx=r.pos.x;u.tz=r.pos.z;
   if(!r.alive){if(!u.dying){u.dying=.001;u.dk=u.thud=0;o.position.copy(r.pos);}if(u.dying<6)soldierDeath(u,dt);return;} // (it would remove a unit after 7 s: this one gets up again)
   if(u.dying){u.dying=0;o.rotation.set(0,0,0);s.cr=0;}

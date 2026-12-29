@@ -9,7 +9,6 @@ const PM=(k)=>pMat[k]||(pMat[k]=({
   tnt:()=>new THREE.MeshStandardMaterial({color:0xb23a22,roughness:.7}),
   laser:()=>new THREE.MeshBasicMaterial({color:new THREE.Color(3.4,.25,.18),transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}),
   beamC:()=>new THREE.MeshBasicMaterial({color:new THREE.Color(.2,1.1,1.4),vertexColors:true,transparent:true,opacity:.07,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),
-  coat:()=>new THREE.MeshStandardMaterial({color:0xd9d7cf,roughness:.9}),suit:()=>new THREE.MeshStandardMaterial({color:0x36424d,roughness:.95}),hair:()=>new THREE.MeshStandardMaterial({color:0x2a1710,roughness:.75}),face:()=>new THREE.MeshStandardMaterial({color:0xc79a7c,roughness:.75}),
 })[k]());
 const fadeUp=g=>{const p=g.attributes.position,c=new Float32Array(p.count*3);g.computeBoundingBox();const {min,max}=g.boundingBox;for(let i=0;i<p.count;i++){const k=1-(p.getY(i)-min.y)/(max.y-min.y);c[i*3]=c[i*3+1]=c[i*3+2]=k*k*k;}g.setAttribute('color',new THREE.BufferAttribute(c,3));return g;}; // bright at the foot, gone at the top
 const pGeo={}; // merged parts, cached by name: a prop is a handful of draw calls
@@ -74,7 +73,7 @@ const PK={
   cage:{make(){const g=parts('cage',()=>{const l=[];for(const a of[-1,1])for(const b of[-1,1])l.push(['frame',B(.22,.16,.22),a*1.2,.08,b*1.2],['shell',B(.12,2.3,.12),a*1.2,1.2,b*1.2],['red',B(.05,1.9,.02),a*1.2,1.25,b*1.2+b*.065]);
       l.push(['frame',B(2.6,.1,.12),0,2.38,1.2],['frame',B(2.6,.1,.12),0,2.38,-1.2],['frame',B(.12,.1,2.6),1.2,2.38,0],['frame',B(.12,.1,2.6),-1.2,2.38,0]);
       for(const y of[.35,.75,1.15,1.55,1.95])l.push(['laser',B(2.3,.022,.022),0,y,1.2],['laser',B(2.3,.022,.022),0,y,-1.2],['laser',B(.022,.022,2.3),1.2,y,0],['laser',B(.022,.022,2.3),-1.2,y,0]);return l;});
-      const p=vipFigure();vipPose(p,1,0,0);p.g.rotation.y=.6;g.add(p.g);g.fig=p;return g;},upd(g,st,v,dt){vipPose(g.fig,1,0,dt);}},
+      const p=vipFigure();vipPose(p,1,0,0);p.g.rotation.y=.6;g.add(p.g);g.fig=p;g.own=[p.mesh.skeleton];return g;},upd(g,st,v,dt){vipPose(g.fig,1,0,dt);}},
 };
 const props=new Map();
 function propOff(id){const p=props.get(id);props.delete(id);scene.remove(p.g);if(p.ring)p.g.ms.forEach(m=>m.dispose());(p.g.own||[]).forEach(x=>x.dispose());if(p.col){colDrop(p.col);cut(solids,p.hit);p.hit.geometry.dispose();}}
@@ -109,17 +108,12 @@ ET.antenna={label:'Impianto',score:150,hp:1000,speed:0,range:[0,1],dmg:0,bspd:1,
   upd(n,dt){antAnim(n,dt);const p=n.obj.position;if(n.hp<n.maxHp*.5&&Math.random()<dt*9)smoke.add(p.x+rand(-.3,.3),1.2,p.z+rand(-.3,.3),0,rand(1,1.8),0,rand(1.2,2.4),.3,1.6,.08,.08,.08,.55,-.3,.6);},
   die(n){const p=n.obj.position;if(!n.boomed){n.boomed=true;n.obj.visible=false;if(!isGuest())explode(new V3(p.x,1.2,p.z),5.5,45,n,0);spawnDebris(new V3(p.x,1.6,p.z),1.4,3,1.4,16,M.frame);}n.dying+=1/60;if(n.dying>2&&!isGuest())removeSoldier(n);}};
 // vip: the doctor. Unarmed, she walks along the paths when somebody of the squad is close, crouches when she is waiting
-function vipFigure(){
-  const g=new THREE.Group(),hip=parts('vhip',()=>[['suit',B(.32,.2,.2),0,0,0],['coat',B(.38,.34,.25),0,-.1,-.015]]);hip.position.y=.9;g.add(hip);
-  const legs=[-1,1].map(s=>{const l=new THREE.Group();l.position.set(s*.09,-.04,0);l.add(parts('vthigh',()=>[['suit',B(.135,.44,.16),0,-.22,0]]));const k=new THREE.Group();k.position.y=-.43;k.add(parts('vshin',()=>[['suit',B(.115,.38,.135),0,-.19,0],['dark',B(.12,.08,.23),0,-.39,.04]]));l.add(k);l.k=k;hip.add(l);return l;});
-  const t=new THREE.Group();t.position.y=.06;hip.add(t);t.add(parts('vtorso',()=>[['suit',B(.3,.48,.18),0,.26,0],['coat',B(.12,.5,.23),-.125,.26,0],['coat',B(.12,.5,.23),.125,.26,0],['coat',B(.37,.12,.21),0,.47,-.01],['coat',B(.37,.5,.05),0,.26,-.1],['face',CYY(.045,.12,8),0,.57,0],['face',SPH(.105,12),0,.7,.01],['face',B(.025,.035,.03),0,.69,.112],['dark',B(.03,.016,.014),-.038,.72,.103],['dark',B(.03,.016,.014),.038,.72,.103],
-    ['hair',new THREE.SphereGeometry(.12,12,8,0,6.283,0,1.75),0,.725,-.018,-.25],['hair',SPH(.06,8),0,.74,-.14],['orange',B(.05,.03,.006),.1,.38,.118]]));
-  const arms=[-1,1].map(s=>{const a=new THREE.Group();a.position.set(s*.215,.46,0);a.add(parts('varm',()=>[['coat',B(.095,.3,.11),0,-.14,0],['coat',B(.085,.26,.095),0,-.38,.05,-.35],['face',B(.06,.09,.07),0,-.53,.11,-.35]]));t.add(a);return a;});
-  return {g,hip,legs,t,arms,cr:0,hk:0,hd:1,br:0};
-}
-function vipPose(s,kneel,w,dt,amp=0){s.cr=damp(s.cr,kneel?1:0,dt?7:1e3,dt||1);s.br+=dt;const c=s.cr,sw=Math.sin(w)*amp;
-  s.hip.position.y=lerp(.9,.5,c)-Math.abs(sw)*.03;s.legs.forEach((l,i)=>{const q=i?-sw:sw;l.rotation.x=lerp(q,i?-1.45:-.15,c);l.k.rotation.x=lerp(Math.max(0,(i?1:-1)*Math.cos(w)*amp)*1.2,i?1.5:1.75,c);});
-  s.t.rotation.x=lerp(.06+amp*.12,.34,c)+Math.sin(s.br*1.8)*.015;s.arms.forEach((a,i)=>{a.rotation.x=lerp((i?1:-1)*Math.sin(w)*amp*.9,-1.9,c);a.rotation.z=lerp((i?1:-1)*.06,(i?-1:1)*.35,c);});}
+const vipFigure=()=>{const s=mkSoldier('civile','a');s.g.scale.setScalar(.94);return s;}; // body in 51-soldier-look.js
+function vipPose(s,kneel,w,dt,amp=0){s.cr=damp(s.cr,kneel?1:0,dt?7:1e3,dt||1);s.br+=dt;const c=s.cr,b=s.b,sn=Math.sin(w)*amp,cs=Math.cos(w)*amp;let y=0;
+  for(const i of[0,1]){const S=i?-1:1,t=lerp(-S*sn-amp*.1,i?-1.42:.12,c),k=lerp(Math.max(0,S*cs)*1.5+amp*.25+.04,i?1.45:1.62,c),q=i?'L':'R';b['th'+q].rotation.set(t,0,(i?1:-1)*.03);b['sh'+q].rotation.x=k;b['ft'+q].rotation.x=clamp(-(t+k)+Math.max(0,S*cs)*.6+(i?0:1.9*c),-1.6,1.1);
+    y=Math.max(y,TH*Math.cos(t)+Math.max(SHN*Math.cos(t+k)+.085,.07));
+    b['ua'+q].rotation.set(lerp(S*sn*.9+.03,-.75,c),0,(i?1:-1)*lerp(.07,-.22,c));b['fa'+q].rotation.x=lerp(-.22-amp*.7,-1.5,c);}
+  b.hip.position.y=.02+y;b.hip.rotation.y=-sn*.12;b.chest.rotation.set(lerp(.03+amp*.10,.34,c)+Math.sin(s.br*1.8)*.012,sn*.2,0);b.head.rotation.set(lerp(-.03-amp*.06,-.12,c),-sn*.1+Math.sin(s.br*.5)*.12,0);}
 ET.vip={label:'Dott.ssa Sarti',score:0,hp:480,speed:4,range:[0,1],dmg:0,bspd:1,burst:[0,0],burstDt:1,cd:[9,9],acc:1,sight:0,still:true,r:.4,h:1.7,hit:[[1.5,.16,1],[1,.3,1],[.4,.25,1]],
   build:()=>vipFigure(),
   anim(n,dt){const v=Math.hypot(n.vel.x,n.vel.z);n.walk+=v*dt*3.1;vipPose(n.s,v<.3&&n.fl===1,n.walk,dt,Math.min(.65,v*.2));},

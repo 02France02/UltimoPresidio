@@ -13,7 +13,7 @@ const ET={
 // [bone, from x,y,z, to x,y,z, radius, zone]. Zones: 0 head, 1 chest, 2 belly, 3 arms and legs. ZK: damage factor of each
 const ZK=[2.5,1.15,1.05,.8],BH={t:0,z:0},_za=new V3(),_zb=new V3(),_zc=new V3();
 const HZ=[['head',0,.07,.005,0,.205,-.005,.125,0],['chest',0,.06,0,0,.28,0,.205,1],['hip',0,-.01,0,0,.09,0,.18,2]];
-for(const s of['R','L'])HZ.push(['ua'+s,0,0,0,0,-.28,0,.085,3],['fa'+s,0,0,0,0,-.26,0,.07,3],['th'+s,0,-.05,0,0,-TH,0,.11,3],['sh'+s,0,0,0,0,-SHN,0,.088,3],['ft'+s,0,-.03,-.03,0,-.04,.14,.06,3]);
+for(const s of['R','L'])HZ.push(['ua'+s,0,0,0,0,-.28,0,.085,3],['fa'+s,0,0,0,0,-.26,0,.07,3],['ha'+s,0,0,0,0,.03,.09,.055,3],['th'+s,0,-.05,0,0,-TH,0,.11,3],['sh'+s,0,0,0,0,-SHN,0,.088,3],['ft'+s,0,-.03,-.03,0,-.04,.14,.06,3]);
 function rayCap(o,d,a,b,r){ // distance at which a ray enters a capsule, -1 if it misses
   const x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,u=o.x-a.x,v=o.y-a.y,w=o.z-a.z,bb=x*x+y*y+z*z,bd=x*d.x+y*d.y+z*d.z,bo=x*u+y*v+z*w,od=u*d.x+v*d.y+w*d.z,oo=u*u+v*v+w*w,A=bb-bd*bd,B=bb*od-bo*bd,h=B*B-A*(bb*oo-bo*bo-r*r*bb);
   if(h<0)return -1;const t=A>1e-9?(-B-Math.sqrt(h))/A:0,s=bo+t*bd;if(A>1e-9&&s>0&&s<bb)return t;
