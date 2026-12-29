@@ -12,7 +12,8 @@ const chest=new V3();
 const ACTIONS=[['forward','Avanti'],['back','Indietro'],['left','Sinistra'],['right','Destra'],['sprint','Corsa'],['crouch','Accovacciati'],['jump','Salto'],['reload','Ricarica'],['w1','Slot 1'],['w2','Slot 2'],['w3','Slot 3'],['w4','Slot 4'],['take','Prendi / scambia arma'],['skill','Abilità'],['gren','Granata rapida']];
 const KB_DEF={forward:['KeyW',''],back:['KeyS',''],left:['KeyA',''],right:['KeyD',''],sprint:['KeyQ',''],crouch:['ShiftLeft','KeyC'],jump:['Space',''],reload:['KeyR',''],w1:['Digit1',''],w2:['Digit2',''],w3:['Digit3',''],w4:['Digit4',''],take:['KeyT',''],skill:['KeyF',''],gren:['KeyG','']};
 const KB=JSON.parse(JSON.stringify(KB_DEF));
-try{const s=JSON.parse(localStorage.getItem('up_keys')||'null');if(s)for(const a in KB_DEF)if(Array.isArray(s[a])&&s[a].length===2&&s[a].every(c=>typeof c==='string'))KB[a]=s[a];}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('up_keys')||'null');if(s)for(const a in KB_DEF)if(Array.isArray(s[a])&&s[a].length===2&&s[a].every(c=>typeof c==='string'))KB[a]=s[a];
+  if(s)for(const a in KB_DEF)if(!s[a])KB[a]=KB[a].map(c=>Object.values(s).flat().includes(c)?'':c);}catch(e){} // actions added after the keys were saved: the player's own keys win
 const down=a=>KB[a].some(c=>c&&keys[c]);
 // 1 when something travelling along (vx,vz) comes straight at the player's face, -1 from behind (shield only covers the front)
 const faceDot=(vx,vz)=>(vx*Math.sin(player.yaw)+vz*Math.cos(player.yaw))/(Math.hypot(vx,vz)||1);
