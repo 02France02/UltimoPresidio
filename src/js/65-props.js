@@ -79,9 +79,9 @@ const PK={
 const props=new Map();
 function propOff(id){const p=props.get(id);props.delete(id);scene.remove(p.g);if(p.ring)p.g.ms.forEach(m=>m.dispose());(p.g.own||[]).forEach(x=>x.dispose());if(p.col){let i=colliders.indexOf(p.col);if(i>=0)colliders.splice(i,1);i=solids.indexOf(p.hit);if(i>=0)solids.splice(i,1);p.hit.geometry.dispose();}}
 function updateProps(dt){ // every frame, on every client
-  radioTick(dt);const on=game.state==='playing'||game.state==='down'||game.state==='paused'||game.state==='dead',seen=new Set();
+  radioTick(dt);const on=game.state==='playing'||game.state==='down'||game.state==='paused'||game.state==='dead',seen=new Set(),k=clamp(.62/renderer.toneMappingExposure,.15,2); // k: same brightness on screen by day and by night
   if(on)for(const e of game.ob.r||[]){const id='r:'+e[0];seen.add(id);let p=props.get(id);if(!p){const g=mkRing();scene.add(g);props.set(id,p={g,ring:true});g.pr=e[5];}
-    const g=p.g,c=RCOL[e[4]]||RCOL[0],u=g.u;g.position.set(e[1],0,e[2]);g.scale.set(e[3],1.1,e[3]);g.pr=e[5]<g.pr-.3?e[5]:damp(g.pr,e[5],10,dt);u.uPr.value=g.pr;u.uT.value=time;u.uR.value=e[3];u.uSt.value=e[4];u.uC.value.setRGB(c[0],c[1],c[2]);}
+    const g=p.g,c=RCOL[e[4]]||RCOL[0],u=g.u;g.position.set(e[1],0,e[2]);g.scale.set(e[3],1.1,e[3]);g.pr=e[5]<g.pr-.3?e[5]:damp(g.pr,e[5],10,dt);u.uPr.value=g.pr;u.uT.value=time;u.uR.value=e[3];u.uSt.value=e[4];u.uC.value.setRGB(c[0],c[1],c[2]).multiplyScalar(k);}
   if(on)for(const e of game.ob.o||[]){const id='o:'+e[0]+e[1],K=PK[e[1]];if(!K)continue;seen.add(id);let p=props.get(id);
     if(p&&(p.x!==e[2]||p.z!==e[3])){propOff(id);p=null;}
     if(!p){const g=K.make();g.position.set(e[2],0,e[3]);g.rotation.y=e[4];scene.add(g);props.set(id,p={g,x:e[2],z:e[3]});

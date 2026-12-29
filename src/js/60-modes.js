@@ -88,7 +88,7 @@ function coopEvents(dt){
 }
 // ---------------------------------------------------------------- team modes: the squad + allied bots against Corvo Nero bots
 const NOMI=['Lupo','Grifo','Lince','Orso','Tasso','Astore'],TM={a:0,e:0,rt:{a:0,e:0},half:0,near:0,lead:0};
-const teamUnits=t=>npcs.filter(n=>n.alive&&n.team===t&&!n.K.still);
+const teamUnits=t=>npcs.filter(n=>n.alive&&n.team===t&&!n.K.still&&!n.owner); // n.owner: a player's turret, not a member of the team
 const teamSize=t=>t==='a'?Math.max(0,5-players()):({easy:4,hard:6}[game.diff]||5);
 const oppDist=(t,x,z)=>{let d=t==='e'?(player.alive?Math.hypot(player.pos.x-x,player.pos.z-z):1e3):1e3;if(t==='e')for(const r of MP.remotes.values())if(r.alive)d=Math.min(d,Math.hypot(r.pos.x-x,r.pos.z-z));
   for(const n of npcs)if(n.alive&&n.team!==t)d=Math.min(d,Math.hypot(n.obj.position.x-x,n.obj.position.z-z));return d;}; // distance of the nearest opponent
@@ -119,8 +119,8 @@ MODES.tdm={name:'Squadre contro',desc:'Presidio contro Corvo Nero: vince la squa
   start(){teamStart(50);game.ob.t='Elimina la squadra avversaria';banner('SQUADRE CONTRO','Prima squadra a 50 eliminazioni',3);radio('Vega','Corvo Nero contende il campo. Restate uniti e colpite per primi.');},
   tick(dt){teamTick(dt,()=>{ // bots converge on a hot spot that moves around the map
     const z=['A','B','C','boss','vip'].filter(k=>MAP.pts[k]);if(!TM.hot||time>TM.hott||!MAP.pts[TM.hot]){TM.hot=z[(Math.random()*z.length)|0]||'B';TM.hott=time+28;}
-    for(const n of npcs)if(n.alive&&(!n.goal||time>n.gn)){const r=Math.random()<.65?TM.hot:z[(Math.random()*z.length)|0]||'B';n.goal=mnSpot(...pt(r),0,8);n.gr=5;n.gn=time+rand(14,24);}});},
-  onKill(by,u){if(u.team==='a')TM.e++;else if(u.K&&!u.K.still)TM.a++;},
+    for(const n of npcs)if(n.alive&&!n.owner&&(!n.goal||time>n.gn)){const r=Math.random()<.65?TM.hot:z[(Math.random()*z.length)|0]||'B';n.goal=mnSpot(...pt(r),0,8);n.gr=5;n.gn=time+rand(14,24);}});},
+  onKill(by,u){if(u.owner)return;if(u.team==='a')TM.e++;else if(u.K&&!u.K.still)TM.a++;},
   onDeath(){TM.e++;},
   spawn:initial=>initial?null:teamSpot('a'),
 };
@@ -131,7 +131,7 @@ MODES.dom={name:'Dominio',desc:'Conquista e tieni le zone A, B e C: ogni zona tu
     teamStart(250);game.ob.t='Conquista e tieni le zone';this.show();banner('DOMINIO','Tieni A, B e C · primi a 250 punti',3);radio('Vega','Tre zone, una sola regola: chi ne tiene di più vince. Muoversi!');},
   tick(dt){
     let mine=0,theirs=0;
-    for(const z of DZ){const q=n=>Math.hypot(n.obj.position.x-z.x,n.obj.position.z-z.z)<5;let a=playersIn(z.x,z.z,5),e=0;for(const n of npcs)if(n.alive&&q(n)){if(n.team==='a')a++;else e++;}
+    for(const z of DZ){const q=n=>Math.hypot(n.obj.position.x-z.x,n.obj.position.z-z.z)<5;let a=playersIn(z.x,z.z,5),e=0;for(const n of npcs)if(n.alive&&!n.owner&&q(n)){if(n.team==='a')a++;else e++;}
       z.ct=!!(a&&e);if(!z.ct&&(a||e)){const s=a?1:-1,k=Math.min(3,a||e),o=z.v;z.v=clamp(z.v+s*dt*(.55+.45*k)/6,-1,1); // 1 person: 6 s to full, 3: about half
         if(o*z.v<=0&&z.own&&Math.sign(z.v)!==(z.own===1?1:-1)){z.own=0;}
         const w=z.v>=1?1:z.v<=-1?2:0;if(w&&w!==z.own){z.own=w;TM.ot=0;if(w===1){awardAll('obj',100,'Zona '+z.k+' conquistata');}else radio('Vega','Abbiamo perso la zona '+z.k+'.');}}
