@@ -21,7 +21,7 @@ function mpDrop(r){removeSoldier(r.u);MP.remotes.delete(r.id);}
 function dressRemote(r){ // the uniform follows the map (the avatar may be older than the map)
   const key=MAP.id+duel();if(r.look===key)return;r.look=key;if(r.s){r.obj.remove(r.s.g);freeRig(r.s);}
   const s=r.s=r.u.s=mkSoldier('giocatore',duel()?'e':'a'),m=r.gun=new THREE.Mesh(tpGun(r.wi),WMAT);r.gi=-1;
-  if(duel()){s.mesh.material=UM.clone();s.mesh.material.color.lerp(new THREE.Color(0xc03020),.6);} // the opponent is tinted red
+  if(duel()){s.mesh.material=UM.clone();s.mesh.material.color.setRGB(2.2,1.05,.9);} // the opponent leans to red, and brighter than the troops: he must be seen at night too
   m.castShadow=m.receiveShadow=true;s.b.gun.add(m);
   const p=r.plate=new THREE.Group();p.rotation.y=Math.PI;p.position.y=.2;for(const q of shieldG.children.slice(0,2)){const c=new THREE.Mesh(q.geometry,q.material);c.position.copy(q.position);c.castShadow=!q.material.transparent;p.add(c);}s.b.ext.add(p); // the same shield one holds, window included
   r.obj.add(s.g);if(r.gh)ghost(r.obj,true);
