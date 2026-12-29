@@ -43,7 +43,7 @@ const DT={
 }; // optional: upd(d,dt) own behaviour, anim(d,dt) also on the guests' copies (d.fl travels), die(d,selfDet), fall(d,dt) the way it comes down, armor(d,dmg,dir,by)
 const DIFF={easy:{hp:.7,dmg:.45,cd:1.35,n:.75,acc:1.5},normal:{hp:.95,dmg:.72,cd:1.05,n:1,acc:1.15},hard:{hp:1.2,dmg:.92,cd:.88,n:1.2,acc:.9}}; // enemy health / damage / fire interval / count / spread
 // team modes: half of the enemies are busy with our bots, so each of them has to count more
-const DIFF_T={easy:{hp:.9,dmg:.75,cd:1.15,n:1,acc:1.3},normal:{hp:1.35,dmg:1.2,cd:.85,n:1,acc:.88},hard:{hp:1.65,dmg:1.8,cd:.7,n:1,acc:.7}};
+const DIFF_T={easy:{hp:.9,dmg:.75,cd:1.15,n:1,acc:1.3},normal:{hp:1.43,dmg:1.35,cd:.83,n:1,acc:.85},hard:{hp:1.65,dmg:1.8,cd:.7,n:1,acc:.7}};
 const DIFF_C={};function campDiff(n){for(const k in DIFF)DIFF_C[k]={...DIFF[k],dmg:DIFF[k].dmg*(.65+.04*n)};} // campaign: the first missions hurt less, the last one as much as survival
 campDiff(1);
 const dm=()=>{const D=game.mode==='tdm'||game.mode==='dom'?DIFF_T:game.mode==='camp'?DIFF_C:DIFF;return D[game.diff]||D.normal;};
@@ -51,7 +51,7 @@ const FOES_L={both:'droni e soldati',drones:'solo droni',soldiers:'solo soldati'
 const drones=[];let droneId=0,npcId=0;
 function spawnDrone(type,o={}){ // o: {x,y,z,hpK}
   const D=DT[type],a=Math.random()*6.283,rr=MAP.b*rand(1.32,1.6);
-  const d={id:++droneId,type,D,team:'e',hp:D.hp*(1+game.wave*.05)*dm().hp*(o.hpK||1),r:D.r,vel:new V3(),alive:true,dying:0,ang:Math.random()*6.283,dir:Math.random()<.5?-1:1,
+  const d={id:++droneId,type,D,team:'e',hp:D.hp*(1+game.wave*(D.boss?.02:.05))*dm().hp*(o.hpK||1),r:D.r,vel:new V3(),alive:true,dying:0,ang:Math.random()*6.283,dir:Math.random()<.5?-1:1,
     dist:D.dist?rand(D.dist[0],D.dist[1]):0,alt:D.alt?rand(D.alt[0],D.alt[1]):2,fireT:rand(1.5,3.5),burst:0,burstT:0,los:false,losT:rand(.3),blocked:0,
     yaw:0,bobP:Math.random()*6.283,repath:rand(3,7),spin:new V3(),smokeA:0,beepT:0,rotors:[]};
   d.obj=protos[type].clone();d.obj.rotation.order='YXZ';d.obj.traverse(o=>{if(o.name==='rotor')d.rotors.push(o);});

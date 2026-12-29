@@ -38,7 +38,7 @@ MODES.coop={name:'Sopravvivenza',desc:'Ondate infinite di droni e soldati: resis
   tick(dt){
     game.ob.boss=bossBar();
     if(game.between>0){game.between-=dt;if(game.between<=0)startWave(game.wave+1);return;}
-    if(game.queue.length&&foesAlive()<11){game.spawnT-=dt;if(game.spawnT<=0){game.spawnT=rand(.6,1.4);const k=game.queue.pop();if(ET[k])spawnSoldier(k);else spawnDrone(k);}}
+    if(game.queue.length&&foesAlive()<(game.ob.boss?6:11)){game.spawnT-=dt;if(game.spawnT<=0){game.spawnT=rand(.6,1.4);const k=game.queue.pop();if(ET[k])spawnSoldier(k);else spawnDrone(k);}}
     if(!game.queue.length&&foesAlive()===0&&drones.length===0){
       game.between=6;game.score+=game.wave*150;waveBonus();mpEv(['wd']);
       restoreBunkers();restoreBreakables();const arm=supplyDrop();

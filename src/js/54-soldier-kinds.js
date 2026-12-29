@@ -114,7 +114,7 @@ ET.torretta={label:'Torretta',score:160,hp:230,speed:0,range:[0,1],dmg:5,bspd:75
 const WAVE_D={scout:[1,3,.55,8],seeker:[2,1,.6,6],heavy:[3,1,.35,4],bomber:[4,1,.3,3]},WAVE_S={fante:[1,2,.6,8],assalto:[2,1,.45,5],segugio:[3,2,.4,6],cecchino:[3,1,.25,3],granatiere:[4,1,.25,3],scudato:[5,1,.3,3],corazzato:[6,1,.2,3],torretta:[7,1,.2,2]};
 function waveQueue(n,foes,k){ // -> list of kinds, the last one enters first. Bosses: Titano at 5, 15..., Falcone at 10, 20...
   const q=[],both=foes!=='drones'&&foes!=='soldiers',boss=n%5===0?(n%10===5?(foes==='drones'?'falcone':'titano'):(foes==='soldiers'?'titano':'falcone')):null;
-  for(const T of[foes!=='soldiers'&&WAVE_D,foes!=='drones'&&WAVE_S])if(T)for(const t in T){const [f,a,g,m]=T[t];if(n>=f)for(let i=Math.round(Math.min(m,a+(n-f)*g)*k*(both?.75:1.25)*(boss?.5:1)+(n===f?.4:0));i>0;i--)q.push(t);}
+  for(const T of[foes!=='soldiers'&&WAVE_D,foes!=='drones'&&WAVE_S])if(T)for(const t in T){const [f,a,g,m]=T[t];if(n>=f)for(let i=Math.round(Math.min(m,a+(n-f)*g)*k*(both?.75:1.25)*(boss?.4:1)+(n===f?.4:0));i>0;i--)q.push(t);}
   for(let i=q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]];}
   if(boss)q.push(boss);return q;
 }
