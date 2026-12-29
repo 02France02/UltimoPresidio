@@ -194,7 +194,9 @@ function wkSet(p,st,fx=true){ // the one place where a piece changes; on the gue
   if(st===3){for(const m of p.sol)cut(solids,m);for(const c of p.cols){colDrop(c);clearMarks(c);}sunFarN=0;WRK.plan=true;if(p.mt!=='bags'&&(p.mt==='wall'||p.mt==='conc'||p.mt==='bunk')&&!(p.bk&&p.bk.down))wkRubble(p.rb,p.box,Math.ceil(5*WQ+2),wkCol(p),groundAt(p.pos.x,p.pos.z,p.box.min.y+.1));p.at=time;}
   else if(old===3){for(const m of p.sol)solids.push(m);for(const c of p.cols)colBack(c);sunFarN=0;WRK.plan=true;chunkP.drop(p.rb);}
   if(p.li)for(const l of p.li)l.dead=st===3;wkPaint(p);if(st===3||old===3)wkSides(p);if(fx&&st>old)wkFx(p,st);
-  if(isGuest())return;if(!st)p.hp=p.max;if(MP.host)WRK.out.push(p.i,st);
+  if(isGuest())return;
+  if(st===3)for(const n of npcs){const q=n.obj.position,b=p.box;if(n.alive&&q.y>.2&&q.y>b.max.y-.4&&q.x>b.min.x-.3&&q.x<b.max.x+.3&&q.z>b.min.z-.3&&q.z<b.max.z+.3){const g=groundAt(q.x,q.z,q.y+.05);if(g<.1)n.fall=true;else q.y=g;}} // who was standing on it comes down
+  if(!st)p.hp=p.max;if(MP.host)WRK.out.push(p.i,st);
   if(st===3)for(const o of p.kids)if(o.st<3&&(o.any||o.bases.filter(q=>q.st<3).length<o.bases.length*.5))after(.06,()=>{if(p.st===3)wkBreak(o);});
 }
 const wkGo=(p,st)=>{if(st>p.q){p.q=st;if(!WRK.q.includes(p))WRK.q.push(p);}},wkBreak=p=>wkGo(p,3);
@@ -214,7 +216,7 @@ function wkBlast(pos,R0,dmg,pw=clamp(20+dmg*1.3+R0*4,20,190)){
 function wkSoft(p){const l=softG.get(softK(p.x,p.z));let b=null,v=1e9;if(l)for(const q of l){const c=q.box,e=.14;if(q.st<3&&p.x>c.min.x-e&&p.x<c.max.x+e&&p.y>c.min.y-e&&p.y<c.max.y+e&&p.z>c.min.z-e&&p.z<c.max.z+e&&q.rad<v){v=q.rad;b=q;}}return b;} // window, sign or shop front at this point of a wall
 function wkShot(obj,at,dmg){ // a bullet of the local player: obj = what the ray met
   const p=obj.userData.pc||wkSoft(at);if(!p||p.K.hp>1e6)return;dmg*=p.K.bl;if(isGuest())WRK.hit.set(p.i,(WRK.hit.get(p.i)||0)+dmg);else wkHurt(p,dmg);}
-function wkBolt(c,at,heavy){const p=c&&c.pc||wkSoft(at);if(p)wkHurt(p,(heavy?14:7)*Math.min(1,p.K.bl*(p.mt==='glass'?1:1)));} // a shot of enemies or allies: about a third of a rifle's
+function wkBolt(c,at,heavy){const p=c&&c.pc||wkSoft(at);if(p)wkHurt(p,(heavy?30:16)*p.K.bl);} // a shot of enemies or allies: a bit more than half of a rifle's
 NETH.wkh=(from,...a)=>{let sum=0;for(let i=0;i+1<Math.min(a.length,48);i+=2){const p=breakables[a[i]],d=+a[i+1];if(!Number.isInteger(a[i])||!p||!(d>0))continue;const k=Math.min(d,60,120-sum);if(k<=0)break;sum+=k;wkHurt(p,k);}};
 function wkTick(dt){
   for(let k=0;k<2&&WRK.q.length;k++){const p=WRK.q.shift();if(p.q>p.st)wkSet(p,p.q);}

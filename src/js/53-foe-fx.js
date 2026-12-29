@@ -5,6 +5,7 @@ Object.assign(SND,{
   foeSmg(d,pan){const g=1/(1+d*.07);sNoise(.07,{f0:3200,f1:900,gain:.28*g,pan});},
   snipe(d,pan){const g=1/(1+d*.02);sNoise(.5,{f0:3400,f1:170,gain:.9*g,pan});sNoise(.1,{type:'highpass',f0:2400,gain:.4*g,pan});sTone(.2,{f0:190,f1:45,gain:.6*g,pan});},
   snipeWarn(d,pan){sTone(.09,{type:'triangle',f0:1250,gain:.13,pan});sTone(.13,{type:'triangle',f0:1650,gain:.13,pan,delay:.13});}, // two rising notes: a laser is on you
+  whiz(pan){sNoise(.12,{type:'bandpass',f0:4200,f1:1100,q:1.5,gain:.3,pan});}, // a bullet passes close to your head
   foeLaunch(d,pan){const g=1/(1+d*.04);sNoise(.16,{f0:700,f1:180,gain:.8*g,pan});sTone(.12,{f0:210,f1:80,gain:.45*g,pan});},
   missile(d,pan){const g=1/(1+d*.03);sNoise(.7,{type:'bandpass',f0:500,f1:2600,q:.8,gain:.5*g,pan,att:.05});},
   spinUp(d,pan){const g=1/(1+d*.06);sTone(1,{type:'sawtooth',f0:90,f1:420,gain:.07*g,pan,att:.2});},

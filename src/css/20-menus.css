@@ -205,7 +205,7 @@
     .g_arm,.g_cls{grid-template-columns:minmax(0,25%) minmax(0,1fr) minmax(0,45%)}
     .ov .ml button{min-height:46px;padding:5px 9px;gap:9px}.ml b{font-size:17px}.ml em{font-size:20px;width:16px}.ml .emb{width:24px;height:24px}.ml.md small{display:none}.ov .mdd{display:block}.st i{width:12px;height:12px}
     .brf{gap:12px}.plan{width:112px;height:112px}
-    .maps{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));margin-top:8px}.ov .mapc{height:66px}.mapc b{font-size:15px;left:8px;bottom:6px}
+    .maps{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));margin-top:8px}.ov .mapc{height:66px}.mapc b{font-size:15px;left:8px;bottom:6px}
     .ov .wl button{min-height:46px;padding:4px 8px}.wl b{font-size:16px}.wl .wi{display:none}.kit .wi{display:none}
     .prk b{font-size:15px;min-width:112px}.abil{padding:8px 10px;margin-bottom:8px}.abil b{font-size:18px}.kit b,.upg b{font-size:16px}.ov .kit button{min-height:48px;padding:5px 9px}
     .plv{margin:8px 0}.plv>b{font-size:44px}.mds{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}

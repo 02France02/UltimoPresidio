@@ -9,7 +9,7 @@ MAPS.citta={id:'citta',name:'Porto Vecchio',desc:'Quartiere portuale di notte, s
   env:{el:29,az:157,sunC:[.62,.74,1],sunI:1.5,hemi:[0x7186c0,0x3c3638,1.4],fog:[.052,.062,.092],fogD:.0088,exp:.95,gnd:[.02,.022,.03],
     clouds:true,cLit:[.085,.085,.12],cSun:[.42,.46,.6],cShade:[.03,.033,.05],cCov:.02,
     night:{top:[.010,.016,.040],bot:[.060,.066,.100],glow:[.17,.105,.065],stars:.5},weather:'rain',amb:'rain'},
-  build(){
+  build(kit){ // kit: only the helpers, for the other town map (27)
     const C=cityMats(),K=KIT,lights=[],B={},PI=Math.PI;for(const k of ['fac','wall','brick','corr','slat','wood','paint','iron','quay','glass','glow','sign'])B[k]=new CBatch();const HA=new CBatch(),CO=new CBatch();
     const pick=a=>a[(R()*a.length)|0],IRON=[.018,.02,.022],STONE=[.42,.40,.37],DARK=[.03,.03,.034];
     // ---- basic pieces
@@ -107,6 +107,7 @@ MAPS.citta={id:'citta',name:'Porto Vecchio',desc:'Quartiere portuale di notte, s
     const festoon=(a,b,sag,n,c)=>{const v=t=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t)-sag*4*t*(1-t),lerp(a[2],b[2],t)];for(let i=0;i<n;i++){bar('iron',v(i/n),v((i+1)/n),.018,DARK);if(i){const p=v(i/n);B.glow.cbox(p[0],p[1]-.17,p[2],.09,.13,.09,c);halo(p[0],p[1]-.1,p[2],.55,mul(c,.06));}}};
     const laundry=(x0,x1,y,z)=>{bar('paint',[x0,y,z],[x1,y,z],.012,[.3,.3,.3]);for(let x=x0+.7;x<x1-.8;x+=.75+R()*.5){const w=.4+R()*.35,h=.5+R()*.6,c=pick([[.6,.6,.6],[.35,.1,.08],[.12,.2,.35],[.55,.5,.38]]);B.wall.quad(x,y-h,z,w,0,0,0,h,0,c,0,0,.2,.2);B.wall.quad(x+w,y-h,z,-w,0,0,0,h,0,c,0,0,.2,.2);}};
 
+    if(kit)return {C,B,pick,mul,IRON,STONE,DARK,UB,ICO,BUSH,solid,ply,block,bar,cyl,side,P,lb,lq,street,wlamp,railing,face,flat,hip,bld,frame,shutter,shop,door,awning,car,dumpster,planter,sandbags,jersey,bench,table,laundry};
     // ================================================================ GROUND AND WATER
     const flr=(mat,x0,z0,x1,z1,y,ts,surf)=>{const b=new CBatch();b.quad(x0,y,z1,x1-x0,0,0,0,0,z0-z1,[1,1,1],x0/ts,-z1/ts,x1/ts,-z0/ts);const m=b.mesh(mat,false,true);m.renderOrder=-1;m.userData.surface=surf;solids.push(m);return m;};
     flr(C.setts,-260,-260,24,260,0,2.4,'concrete');flr(C.slab,31,-260,54.7,260,0,3000,'concrete');

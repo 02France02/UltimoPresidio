@@ -142,7 +142,7 @@ function aimScan(dt){
   for(const n of npcs)if(n.alive&&n.team!=='a'){const p=n.obj.position;for(const h of n.K.hit||AIM_H)test(n,p.x,p.y+h[0],p.z,h[1]);}
   for(const d of drones)if(d.alive){const p=d.obj.position;test(d,p.x,p.y,p.z,d.r);}
   if(duel())for(const r of MP.remotes.values())if(r.alive&&!(time<r.cloakU))test(r,r.pos.x,r.pos.y+1.1,r.pos.z,.35);
-  if(best&&(segBlocked(_ao,_ap)||best.fl&256))best=null;
+  if(best&&segBlocked(_ao,_ap))best=null;
   aimT.u=best;aimT.ang=best?ba:9;aimT.on=!!best&&bon;
 }
 // who is firing: every new bolt marks the unit it comes from (works on the guests too, where only the bolts arrive)

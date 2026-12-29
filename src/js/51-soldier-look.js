@@ -24,7 +24,7 @@ const GUNS={
   minigun:{lh:[.12,.09,.24],mz:.86,f(a,P){a('gun',cb(.17,.19,.34,.03),0x202226,SF.armor,0,.02,.08);a('gun',cylZ(.075,.075,.1,10),0x3a3d42,SF.steel,0,.02,.29);a('gun',cb(.05,.05,.22,.012),0x141517,SF.gun,.05,.15,.16);a('gun',cb(.13,.02,.2,.006),P.acc,SF.plate,0,.125,.06);}},
 };
 const KGUN={fante:'rifle',assalto:'shotgun',cecchino:'sniper',granatiere:'launcher',scudato:'smg',corazzato:'minigun'};
-const JBON=SBON.concat([['p4',7,0,.02,.3]]); // spinning barrels
+const JBON=SBON.concat([['p4',7,0,.02,.3],['p5',2,0,0,0]]); // spinning barrels, helmet that comes off
 function fillSoldier(kind,P,v,ally){return a=>{
   const jug=kind==='corazzato',asl=kind==='assalto',snp=kind==='cecchino',gr=kind==='granatiere',shd=kind==='scudato',U=P.uni,V=P.vest,uni=SF.camo;
   // ---- pelvis and legs
@@ -74,8 +74,8 @@ function fillSoldier(kind,P,v,ally){return a=>{
   if(face)a('head',loft([[.04,.034,.042,.03],[.06,.056,.074,.016],[.105,.073,.094,.011]],10,2.3),P.mask,SF.cloth);
   if(snp){a('head',loft([[.06,.1,.105,-.035],[.14,.112,.122,-.022],[.23,.11,.12,-.018],[.3,.075,.085,-.024],[.325,.02,.03,-.03]],10,2.3),U,uni);for(let i=0;i<9;i++){const t=.9+i*.56;a('head',cb(.085,.12,.018,.005,.7),i%2?P.pack:U,SF.camo,Math.sin(t)*.115,.17-(i%3)*.03,-.025+Math.cos(t)*.115,-.2,t,((i*7)%5-2)*.1);}
     a('head',cb(.13,.045,.03,.012),0x0d0e10,SF.glass,0,.165,.098);a('head',cb(.035,.02,.012,.004),P.glow,SF.glow,-.034,.166,.112);}
-  else if(jug){a('head',loft([[-.02,.13,.135],[.05,.142,.15],[.2,.142,.152],[.28,.115,.12],[.325,.04,.05]],10,3),P.helm,SF.armor);a('head',cb(.2,.05,.03,.01),0x060606,SF.glass,0,.165,.148);a('head',cb(.17,.018,.014,.004),P.glow,SF.glow,0,.167,.16);
-    a('head',cb(.13,.09,.05,.02),V,SF.armor,0,.06,.15);for(const s of[-1,1])a('head',cylZ(.026,.026,.05,8),0x141517,SF.hard,s*.05,.055,.18);a('chest',loft([[.34,.2,.17],[.42,.18,.17],[.5,.165,.165]],12,2.6),V,SF.armor);}
+  else if(jug){a('p5',loft([[-.02,.13,.135],[.05,.142,.15],[.2,.142,.152],[.28,.115,.12],[.325,.04,.05]],10,3),P.helm,SF.armor);a('p5',cb(.2,.05,.03,.01),0x060606,SF.glass,0,.165,.148);a('p5',cb(.17,.018,.014,.004),P.glow,SF.glow,0,.167,.16);
+    a('p5',cb(.13,.09,.05,.02),V,SF.armor,0,.06,.15);for(const s of[-1,1])a('p5',cylZ(.026,.026,.05,8),0x141517,SF.hard,s*.05,.055,.18);a('chest',loft([[.34,.2,.17],[.42,.18,.17],[.5,.165,.165]],12,2.6),V,SF.armor);}
   else{
     a('head',loft([[.13,.094,.118,-.012],[.17,.104,.128,-.006],[.23,.105,.13,-.004],[.28,.088,.112,-.006],[.315,.055,.072,-.008],[.33,.015,.02,-.01]],12,2.3),P.helm,SF.plate);
     a('head',cb(.2,.016,.045,.006),P.helm,SF.plate,0,.19,.122,.25);a('head',cb(.055,.045,.03,.01),0x111214,SF.hard,0,.245,.125,-.3);

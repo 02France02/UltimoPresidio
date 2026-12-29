@@ -1,18 +1,18 @@
 /* ================================================================== GROUND ENEMIES: the special kinds, and how each one is beaten */
-const infantry=(kind,o)=>{ET[kind]=Object.assign({bspd:BSPD,acc:1,sight:62,build:team=>mkSoldier(kind,team),anim:infAnim,hit:SOLD_HIT,r:.42,h:1.8},o);};
+const infantry=(kind,o)=>{ET[kind]=Object.assign({bspd:BSPD,acc:1,sight:62,build:team=>mkSoldier(kind,team),anim:infAnim,hum:true,hit:SOLD_HIT,r:.42,h:1.8},o);};
 // ---- assault: runs in zigzag, deadly up close, harmless beyond ~16 m -> keep the distance, shoot while it closes in
 infantry('assalto',{label:'Assaltatore',score:150,hp:125,speed:4.5,range:[3.5,9],dmg:4.6,bspd:58,cd:[.95,1.5],sight:55,mag:6,rl:2.4,cov:true,rush:19,
   gun(n,dt,dist){const K=n.K;if(n.rlT>0){n.rlT-=dt;if(n.rlT<=0)n.mag=K.mag;return;}if(n.mag<=0){n.rlT=K.rl;return;}
     n.fireT-=dt;n.up=n.mode==='cov'&&dist<18;if(n.fireT>0||!n.los||dist>15||n.blindT>0)return;n.fireT=rand(K.cd[0],K.cd[1])*(n.team==='e'?dm().cd:.8);n.mag--;
-    const o=muzzleOf(n);for(let i=0;i<6;i++)foeBolt(n,o,aimDir(n,o,null,K.bspd,i?4.2:1.4),K.bspd,K.dmg);shotFx(n,o,'foeShotgun');}});
-// ---- sniper: far away, a red laser follows you for ~1.2 s, stops, fires -> break the line of sight or move when the beam freezes; any hit makes it lose the aim
+    const o=muzzleOf(n);aimDir(n,o,null,K.bspd,1);for(let i=0;i<6;i++)foeBolt(n,o,_bq.set(_bd.x+rand(-.05,.05),_bd.y+rand(-.04,.04),_bd.z+rand(-.05,.05)).normalize(),K.bspd,K.dmg);shotFx(n,o,'foeShotgun');}});
+// ---- sniper: far away, a red laser follows you (ahead of you if you run) for ~1.2 s, stops, fires -> break the line of sight or change direction when the beam freezes; any hit makes it lose the aim
 const beamGeo=(()=>{const g=new THREE.CylinderGeometry(.012,.012,1,5,1,true);g.rotateX(Math.PI/2);g.translate(0,0,.5);return g;})(),beamMat=new THREE.MeshBasicMaterial({color:new THREE.Color(6,.25,.15),transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false}),_bq=new V3();
 infantry('cecchino',{label:'Cecchino',score:220,hp:85,speed:3,range:[30,46],dmg:29,bspd:150,cd:[2.2,3.6],sight:95,mag:5,rl:3,cov:true,
   gun(n,dt,dist,seen){const K=n.K;if(n.rlT>0){n.rlT-=dt;if(n.rlT<=0)n.mag=K.mag;n.aimP=null;n.sp=0;return;}if(n.mag<=0){n.rlT=K.rl;n.up=false;n.chT=0;return;}
     if(n.chT>0){ // aiming: the point follows the target, then freezes
       if(!n.los&&n.chT>.35||n.sup>1.1||n.blindT>0){n.chT=0;n.sp=0;n.aimP=null;n.fireT=rand(1.2,2);n.up=false;return;}
-      n.chT-=dt;if(n.chT>.32){const k=1-Math.exp(-(7/dm().acc)*dt);n.lz.lerp(TGT.chest,k);}n.aimP=n.lz;n.sp=1;
-      if(n.chT<=0){const o=muzzleOf(n);_bd.copy(n.lz).sub(o).normalize();foeBolt(n,o,_bd,K.bspd,K.dmg,2);n.mag--;shotFx(n,o,'snipe');n.sp=0;n.aimP=null;n.fireT=rand(K.cd[0],K.cd[1])*dm().cd;n.shotT=.5;}
+      n.chT-=dt;if(n.chT>.32){const k=1-Math.exp(-(7/dm().acc)*dt);n.lz.lerp(_bq.copy(TGT.chest).addScaledVector(TGT.vel,.5+dist/K.bspd),k);}n.aimP=n.lz;n.sp=1;
+      if(n.chT<=0){const o=muzzleOf(n);foeBolt(n,o,aimDir(n,o,n.lz,K.bspd,.13+5.7/dist),K.bspd,K.dmg,2);n.mag--;shotFx(n,o,'snipe');n.sp=0;n.aimP=null;n.fireT=rand(K.cd[0],K.cd[1])*dm().cd;n.shotT=.5;}
       return;}
     if(n.shotT>0){n.shotT-=dt;if(n.shotT<=0)n.up=false;}
     n.fireT-=dt;if(n.fireT>0||!seen||n.blindT>0)return;
@@ -33,22 +33,23 @@ infantry('granatiere',{label:'Granatiere',score:180,hp:135,speed:3,range:[17,28]
 infantry('scudato',{label:'Scudato',score:200,hp:150,speed:2.5,range:[5,11],dmg:3.2,bspd:60,burst:[4,6],burstDt:.09,cd:[1,1.8],sight:45,mag:18,rl:2.4,snd:'foeSmg',rush:60,
   gun(n,dt,dist){const K=n.K;n.opT=Math.max(0,(n.opT||0)-dt);n.shd=n.opT>0||n.rlT>0||n.blindT>0;if(n.opT>0){n.burst=0;return;}
     if(n.rlT>0){n.rlT-=dt;if(n.rlT<=0)n.mag=K.mag;return;}if(n.mag<=0){n.rlT=K.rl;n.burst=0;return;}n.fireT-=dt;
-    if(n.burst>0){n.burstT-=dt;if(n.burstT<=0){n.burstT=K.burstDt;n.burst--;n.mag--;const o=muzzleOf(n);o.x-=Math.cos(n.yaw)*.22;o.z+=Math.sin(n.yaw)*.22;foeBolt(n,o,aimDir(n,o,null,K.bspd,1.6),K.bspd,K.dmg);shotFx(n,o,K.snd);if(!n.burst)n.fireT=rand(K.cd[0],K.cd[1])*dm().cd;}}
+    if(n.burst>0){n.burstT-=dt;if(n.burstT<=0){n.burstT=K.burstDt;n.burst--;n.mag--;const o=muzzleOf(n);o.x-=Math.cos(n.yaw)*.22;o.z+=Math.sin(n.yaw)*.22;foeBolt(n,o,aimDir(n,o,null,K.bspd,1.15),K.bspd,K.dmg);shotFx(n,o,K.snd);if(!n.burst)n.fireT=rand(K.cd[0],K.cd[1])*dm().cd;}}
     else if(n.fireT<=0&&n.los&&dist<26&&!(n.blindT>0)){n.burst=K.burst[0]+((Math.random()*3)|0);n.burstT=0;}},
   armor(n,dmg,dir,head,by){if(!dir){if(dmg>18){n.opT=2.2;n.shd=true;n.fl|=32;}return dmg*.75;} // a blast knocks the shield aside
     if(n.shd||facing(n,dir)<=.35||(by&&hitY(n,by,dir)<.42))return dmg;return 0;}});
-// ---- juggernaut: minigun that needs a second to spin up and then overheats, plates that fly off, glowing cell on the back -> get behind it, or run between covers while it fires
-infantry('corazzato',{label:'Corazzato',score:500,hp:620,speed:1.75,range:[9,20],dmg:3.6,bspd:62,cd:[1.6,2.6],sight:60,mag:999,rl:2,rush:70,h:2.05,r:.5,hit:[[1.93,.19,2],[1.45,.36,1],[1.05,.32,1],[.5,.28,.7]],
+// ---- juggernaut: minigun that needs a second to spin up and then overheats, plates that fly off, glowing cell on the back -> get behind it, or run between covers while it fires; a first shot to the head takes the helmet off, the second kills
+infantry('corazzato',{label:'Corazzato',score:500,hp:620,speed:1.75,range:[9,20],dmg:3.6,bspd:62,cd:[1.6,2.6],sight:60,mag:999,rl:2,rush:70,h:2.05,r:.5,zr:1.2,hit:[[1.93,.19],[1.45,.36],[1.05,.32],[.5,.28]],
   init(n){n.obj.scale.setScalar(1.14);n.pl=0;},
   gun(n,dt,dist){const K=n.K;n.fireT-=dt;
     if(n.gT===undefined)n.gT=0; // gT>0 spinning/firing, <0 cooling
     if(n.gT<0){n.gT=Math.min(0,n.gT+dt);n.sp=0;if(Math.random()<dt*12){const p=n.obj.position;smoke.add(p.x+Math.sin(n.yaw)*1,p.y+1.2,p.z+Math.cos(n.yaw)*1,0,1.2,0,.8,.12,.6,.7,.7,.7,.4,-.3,1);}return;}
     if(n.gT===0){n.sp=0;if(n.los&&n.fireT<=0&&dist<40&&!(n.blindT>0)){n.gT=.001;foeSnd('spinUp',n.obj.position);}return;}
     n.gT+=dt;n.sp=1;if(n.blindT>0||(!n.los&&n.seeT>1.6)||n.gT>1.05+3.1){n.gT=n.gT>2.2?-2.4:0;n.fireT=rand(K.cd[0],K.cd[1])*dm().cd;return;}
-    if(n.gT>1.05){n.burstT-=dt;if(n.burstT<=0){n.burstT=.085;const o=muzzleOf(n);o.y-=.18;o.x-=Math.cos(n.yaw)*.15;o.z+=Math.sin(n.yaw)*.15;foeBolt(n,o,aimDir(n,o,n.los?null:n.lk,K.bspd,2.6),K.bspd,K.dmg);shotFx(n,o,'foeSmg');}}},
-  armor(n,dmg,dir,head){const f=facing(n,dir);let k=1;if(dir){if(f<-.35)k=2.4;else if(!head)k=n.pl===7?.85:n.pl?.6:.38;else k=.7;} // behind: the power cell
+    if(n.gT>1.05){n.burstT-=dt;if(n.burstT<=0){n.burstT=.085;const o=muzzleOf(n);o.y-=.18;o.x-=Math.cos(n.yaw)*.15;o.z+=Math.sin(n.yaw)*.15;foeBolt(n,o,aimDir(n,o,n.los?null:n.lk,K.bspd,1.2),K.bspd,K.dmg);shotFx(n,o,'foeSmg');}}},
+  armor(n,dmg,dir,head){const f=facing(n,dir);if(head>1&&!n.hlm){n.hlm=1;n.s.hk=1;const p=n.obj.position;throwPlates(n,2,4);mpEv(['pt',r2(p.x),2,r2(p.z),4]);if(!n.boss)return 0;}
+    let k=1;if(dir){if(f<-.35)k=2.4;else if(!head)k=n.pl===7?.85:n.pl?.6:.38;else k=.56;} // behind: the power cell
     const out=dmg*k,left=(n.hp-out)/n.maxHp,want=left<.3?7:left<.55?3:left<.78?1:0;if(want>n.pl&&left>0){n.pl=want;throwPlates(n,1.5,5);const p=n.obj.position;mpEv(['pt',r2(p.x),1.5,r2(p.z),5]);n.gT=Math.min(n.gT||0,0);n.fireT=1.2;}return out;},
-  fx(n){const f=(n.fl>>14)&7,b=n.s.b;b.p2.scale.setScalar(f&1?.001:1);b.p1.scale.setScalar(f&2?.001:1);b.p3.scale.setScalar(f&4?.001:1);if(n.obj.scale.x===1)n.obj.scale.setScalar(1.14);}});
+  fx(n){const f=(n.fl>>14)&15,b=n.s.b;b.p2.scale.setScalar(f&1?.001:1);b.p1.scale.setScalar(f&2?.001:1);b.p3.scale.setScalar(f&4?.001:1);b.p5.scale.setScalar(f&8?.001:1);if(n.obj.scale.x===1)n.obj.scale.setScalar(1.14);}});
 for(const k in ET){const K=ET[k];if(K.cov){K.std=K;K.low=Object.assign(Object.create(K),{hit:CR_HIT,h:1.35});}}
 
 // ---- hound: fast quadruped robot, crouches for a moment (eyes bright) and leaps -> sidestep the leap, shoot while it recovers
@@ -104,7 +105,7 @@ ET.torretta={label:'Torretta',score:160,hp:230,speed:0,range:[0,1],dmg:5,bspd:75
     n.losT-=dt;if(n.losT<=0){n.losT=.15;n.los=seen&&!(n.blindT>0)&&d<K.sight&&sees(_se.set(p.x,p.y+1,p.z),TGT.chest);}if(!seen)n.los=false;
     const want=n.los?Math.atan2(dx,dz):n.yaw+Math.sin(time*.7+n.id)*.6,df=angDiff(want,n.yaw),mx=(n.los?(n.A?4:2.3):.7)*dt;n.yaw+=clamp(df,-mx,mx);n.obj.rotation.y=n.yaw;
     n.pit=damp(n.pit,n.los?clamp(Math.atan2(TGT.chest.y-p.y-.95,d),-.9,.95):0,8,dt);n.fl=(Math.round((n.pit+1)*31.5)&63)<<8;
-    if(n.los&&!n.was){n.was=true;n.fireT=Math.max(n.fireT,n.A?.25:.75);foeSnd('turret',p);}if(!n.los&&n.seeT>2)n.was=false;n.seeT=n.los?0:n.seeT+dt;
+    if(n.los&&!n.was){n.was=true;n.aeS=time;n.fireT=Math.max(n.fireT,n.A?.25:.75);foeSnd('turret',p);}if(!n.los&&n.seeT>2)n.was=false;n.seeT=n.los?0:n.seeT+dt;
     n.fireT-=dt;if(n.burst>0){n.burstT-=dt;if(n.burstT<=0){n.burstT=.1;n.burst--;const o=_bo.set(p.x+Math.sin(n.yaw)*.85,p.y+.95+Math.sin(n.pit)*.8,p.z+Math.cos(n.yaw)*.85);foeBolt(n,o,aimDir(n,o,null,K.bspd,n.A?.5:1.1),K.bspd,K.dmg*(n.A?1.5:1));n.s.fk=1;shotFx(n,o,'foeSmg');}}
     else if(n.los&&Math.abs(df)<.12&&n.fireT<=0){n.burst=n.A?6:9;n.burstT=0;n.fireT=(n.A?.9:rand(1.3,2.1)*dm().cd);}
     n.K.anim(n,dt);},

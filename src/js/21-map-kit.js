@@ -233,7 +233,7 @@ const KIT=(()=>{
   function ladder(m,x,z,ry,h,y=0){group(x,y,z,ry,()=>{for(const s of[-1,1])box(m,0,0,s*.22,.05,h,.05,{cast:false});for(let i=.3;i<h;i+=.32)box(m,0,i,0,.03,.03,.44,{cast:false});});} // decoration
   // ---------------------------------------------------------------- cover and fences
   const bagGeo=()=>{const g=new THREE.SphereGeometry(1,7,4),p=g.attributes.position;for(let i=0;i<p.count;i++){const f=v=>Math.sign(v)*Math.pow(Math.abs(v),.55);p.setXYZ(i,f(p.getX(i))*.33,f(p.getY(i))*.115,f(p.getZ(i))*.2);}g.computeVertexNormals();return g;};
-  const wrap=(mt,f)=>(...a)=>{brk(mt,()=>f(...a));}; // the whole object is one piece
+  const wrap=(mt,f,o)=>(...a)=>{brk(mt,()=>f(...a),o);}; // the whole object is one piece
   const bags=wrap('bags',(m,x,z,len,ax,rows=4,o={})=>{ // sandbag wall
     const c=ax==='x';for(let r=0;r<rows;r++)for(let i=0,n=Math.round(len/.6);i<n+(r%2);i++){const t=clamp((i+.5-(r%2)/2)*len/n-len/2,-len/2+.15,len/2-.15);
       add(bagGeo(),m,c?x+t:x+(R()-.5)*.05,(o.y||0)+r*.205+.11,c?z+(R()-.5)*.05:z+t,{ry:(c?0:Math.PI/2)+(R()-.5)*.16,cast:false});}

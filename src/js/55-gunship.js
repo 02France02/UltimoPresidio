@@ -43,7 +43,7 @@ DT.falcone={hp:3000,r:2.1,speed:15,score:2500,label:'Falcone',dmg:8,boss:true,
     d.hpk=d.hp/d.maxHp;d.st=d.st||'orbit';if(d.sT===undefined){d.sT=6;d.nf=.78;d.flT=0;}d.sT-=dt;d.flT-=dt;let tx,ty=13.5,tz,sp=D.speed*.6,face=null;const go=(s,t)=>{d.st=s;d.sT=t;d.k=0;d.n=0;};
     if(d.hpk<d.nf){d.nf-=.26;d.flT=2.6;spawnPickup('ammo',inArena(p.x),inArena(p.z));flares(p.x,p.y,p.z);mpEv(['fla',r2(p.x),r2(p.y),r2(p.z)]);if(d.st==='orbit')d.sT=Math.min(d.sT,1);}
     if(d.st==='orbit'){d.ang+=d.dir*.3*dt;tx=TGT.pos.x+Math.sin(d.ang)*25;tz=TGT.pos.z+Math.cos(d.ang)*25;ty=12.5+Math.sin(time*.4)*2;
-      if(d.los&&dh<46){d.fireT-=dt;if(d.fireT<=0){d.fireT=.09;d.n=(d.n||0)+1;if(d.n%16===0)d.fireT=rand(.6,1.1)*dm().cd;falGun(d,null,1.5);}}
+      if(d.los&&dh<46){d.fireT-=dt;if(d.fireT<=0){d.fireT=.09;d.n=(d.n||0)+1;if(d.n%16===0)d.fireT=rand(.6,1.1)*dm().cd;falGun(d,null,1.1);}}
       if(d.sT<=0){const foot=npcs.reduce((a,n)=>a+(n.alive&&n.team==='e'?1:0),0),r=Math.random();if(r<.36){const l=dh||1;d.rx=dx/l;d.rz=dz/l;go('back',4.5);}else if(r<.72||foot>5||game.foes==='drones')go('rock',3.6);else{const s=openSpot(TGT.pos.x+(p.x-TGT.pos.x)*.6,TGT.pos.z+(p.z-TGT.pos.z)*.6,6);d.lx=s[0];d.lz=s[1];go('drop',9);}}}
     else if(d.st==='back'){tx=TGT.pos.x-d.rx*36;tz=TGT.pos.z-d.rz*36;ty=10;sp=D.speed;if(Math.hypot(tx-p.x,tz-p.z)<5||d.sT<=0){const l=dh;d.rx=dx/l;d.rz=dz/l;go('run',4.6);d.k=dh-12;for(let i=0;i<7;i++){const q=dh-14+i*4.6,x=p.x+d.rx*q,z=p.z+d.rz*q;if(Math.abs(x)<MAP.b&&Math.abs(z)<MAP.b){warnRing(x,0,z,1.5,1.3+i*.22);mpEv(['wr',r2(x),0,r2(z),1.5,r2(1.3+i*.22)]);}}foeSnd('charge',p);d.sx=p.x;d.sz=p.z;}}
     else if(d.st==='run'){d.wt=(d.wt||0)+dt;const go2=4.6-d.sT;tx=d.sx+d.rx*90;tz=d.sz+d.rz*90;ty=8.5;sp=go2<.7?3:D.speed*1.25;face=Math.atan2(d.rx,d.rz);
@@ -61,5 +61,5 @@ DT.falcone={hp:3000,r:2.1,speed:15,score:2500,label:'Falcone',dmg:8,boss:true,
     d.smokeA+=dt*46;while(d.smokeA>1){d.smokeA--;const v=rsphere(1);smoke.add(p.x+v.x,p.y+.8,p.z+v.z,v.x,1.4,v.z,rand(1.5,3),.9,3.4,.05,.05,.05,.65,-.5,.7);if(Math.random()<.5)fire.add(p.x+v.x*.6,p.y+.8,p.z+v.z*.6,v.x,1,v.z,.4,1.1,.2,8,3,.7,.9);}
     if(!isGuest()&&(p.y<groundAt(p.x,p.z)+1.1||t>7)){const q=p.clone();for(let i=0;i<4;i++)spawnPickup(['med','ammo','shield','ammo'][i],inArena(q.x+rand(-3,3)),inArena(q.z+rand(-3,3)),true);removeDrone(d);blastTeam=d.team;explode(q,8.5,34,null,0);explode(q.setY(q.y+2.5),4,0,null,0);blastTeam=null;spawnDebris(q,3,2,3,26,M.dDark);}},
 };
-const _fg={lead:.95,team:'e',owner:0,obj:null};
+const _fg={team:'e',owner:0,obj:null};
 function falGun(d,at,acc){const p=d.obj.position,sn=Math.sin(d.yaw),cs=Math.cos(d.yaw),o=_bo.set(p.x+sn*3,p.y-1.2,p.z+cs*3);_fg.obj=d.obj;foeBolt(_fg,o,aimDir(_fg,o,at,72,acc),72,d.D.dmg,0);fire.add(o.x,o.y,o.z,0,0,0,.06,1,.3,9,4,1.2,1);foeSnd('foeSmg',o);}
