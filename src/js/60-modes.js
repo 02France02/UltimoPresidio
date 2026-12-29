@@ -102,7 +102,7 @@ function teamKind(t){const lv=game.ob.g?Math.max(TM.a,TM.e)/game.ob.g:0,has=k=>n
 function teamSpot(t){ // domination: near a zone of ours with nobody around, otherwise the base (it also runs on the guests: only game.ob is read)
   const z=game.mode==='dom'?game.ob.m.filter(m=>m[7]===(t==='a'?1:2)&&oppDist(t,m[2],m[4])>16):[];if(!z.length)return mnSpot(...teamBase(t),0,5);
   const e=z[(Math.random()*z.length)|0];return mnSpot(e[2],e[4],7,12,(x,y)=>oppDist(t,x,y)>14);}
-function teamSpawn(t){const s=teamSpot(t),used=npcs.map(n=>n.name);return foe(teamKind(t),{team:t,x:s[0],z:s[1],hpK:t==='a'?(game.diff==='hard'?1:.7):1.3,name:t==='a'?NOMI.find(n=>!used.includes(n))||'Presidio':''});}
+function teamSpawn(t){const s=teamSpot(t),used=npcs.map(n=>n.name);return foe(teamKind(t),{team:t,x:s[0],z:s[1],hpK:t==='a'?(game.diff==='hard'?1:.7):game.mode==='dom'?1.2:1.4,name:t==='a'?NOMI.find(n=>!used.includes(n))||'Presidio':''});}
 function teamStart(g){Object.assign(TM,{a:0,e:0,half:0,near:0,lead:0,rt:{a:0,e:0},ot:0});game.ob.g=g;for(const t of['a','e'])for(let i=teamSize(t);i>0;i--)teamSpawn(t);}
 function teamTick(dt,orders){
   for(const t of['a','e'])if(teamUnits(t).length<teamSize(t)){TM.rt[t]+=dt;if(TM.rt[t]>3.5){TM.rt[t]=0;teamSpawn(t);}}else TM.rt[t]=0;
