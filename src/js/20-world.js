@@ -73,7 +73,7 @@ for(let i=0,n=0;i<400&&n<max;i++){const s=R()<.5?1.2:.9,x=(R()*2-1)*L,z=(R()*2-1
     if(R()<.45){const x2=x+(R()<.5?-1:1)*(s+.15),s2=.9;if(free(x2,z,s2,s2,.05)){crate(x2,0,z,s2);contact(x2,z,s2,s2);}}
   }
 }
-const barrelGeo=new THREE.CylinderGeometry(.29,.29,.88,20), ribGeo=new THREE.TorusGeometry(.295,.014,6,20), capGeo=new THREE.CylinderGeometry(.27,.27,.02,20);
+const barrelGeo=new THREE.CylinderGeometry(.29,.29,.88,20), ribGeo=new THREE.TorusGeometry(.295,.014,3,16), capGeo=new THREE.CylinderGeometry(.27,.27,.02,20);
 function addBarrel(x,z,red=true){const sp={x,z,red};barrelSpecs.push(sp);spawnBarrel(sp);contact(x,z,.3,.3);return sp;} // red ones explode
 function scatterBarrels(red,blue){const L=MAP.b-4,l=[];
   for(let i=0;i<600&&l.length<red+blue;i++){const x=(R()*2-1)*L,z=(R()*2-1)*L;if(free(x,z,.6,.6,.35)&&!l.some(b=>Math.hypot(b[0]-x,b[1]-z)<1.1))l.push([x,z]);}
@@ -111,6 +111,7 @@ function bakeWorld(){
   const dyn=new Set();for(const b of breakables)b.meshes.forEach(m=>dyn.add(m));for(const b of bunkers)b.pieces.forEach(m=>dyn.add(m));
   for(const b of breakables)mergeBy(b.meshes.filter(m=>!m.userData.isSolid&&bakeable(m)),l=>{const n=mergeMeshes(l);l.forEach(m=>{m.removeFromParent();m.geometry.dispose();b.meshes.splice(b.meshes.indexOf(m),1);});b.meshes.push(n);world.add(n);dyn.add(n);});
   mergeBy(world.children.filter(m=>bakeable(m)&&!dyn.has(m)),l=>{const n=mergeMeshes(l);n.userData.baked=true;l.forEach(m=>{if(m.userData.isSolid){m.visible=false;m.updateMatrix();m.matrixAutoUpdate=false;}else{m.removeFromParent();m.geometry.dispose();}});world.add(n);});
+  batchDynamic(); // 21-map-kit.js: breakables, bunkers and barrels drawn in a few calls
 }
 function loadMap(id){
   const m=MAPS[id]||MAPS.deposito;if(MAP===m)return;

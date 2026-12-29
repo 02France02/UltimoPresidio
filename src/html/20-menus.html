@@ -1,42 +1,49 @@
 <div id="menu" class="ov hidden">
-  <div class="mwrap">
-    <div class="mbrand">
-      <h3>Sparatutto in prima persona</h3>
-      <h1>ULTIMO<br>PRESIDIO</h1>
-      <div class="mbar"></div>
-      <p>Droni da combattimento fuori controllo hanno invaso il deposito. Sei l'ultimo operatore rimasto: resisti, ondata dopo ondata.</p>
-      <span id="best"></span>
+  <header id="mtop">
+    <button id="mback" class="hidden" data-a="nav:home"><i></i>Indietro</button>
+    <h2 id="mtitle"></h2>
+    <button id="mprof" data-a="nav:prof" aria-label="Profilo"><b id="mlvl">1</b><span><em id="mname"></em><i class="xpb"><i id="mxpb"></i></i></span></button>
+    <div id="mcr"><b id="mcrn">0</b> crediti</div>
+  </header>
+  <section id="s_home">
+    <div class="hl">
+      <h1 class="logo"><span>Ultimo</span>Presidio</h1>
+      <nav class="hn">
+        <button data-a="nav:camp"><b>Campagna</b><span id="h_camp"></span></button>
+        <button data-a="nav:play"><b>Gioca</b><span id="h_play"></span></button>
+        <button id="mpbtn"><b>Multigiocatore</b><span>In squadra fino a 4, o uno contro uno</span></button>
+        <button data-a="nav:arm"><b>Armeria</b><span id="h_arm"></span></button>
+        <button data-a="nav:cls"><b>Classi</b><span id="h_cls"></span></button>
+      </nav>
+      <button class="btn prim" id="start"><b>Schierati</b><span id="h_sel"></span></button>
     </div>
-    <div class="mnav">
-      <button class="btn prim" id="start">Inizia missione</button>
-      <div class="mgrid">
-        <button class="btn nav" id="mpbtn">Multiplayer</button>
-        <button class="btn nav" id="setbtn">Impostazioni</button>
-        <button class="btn nav" id="openkeys">Comandi</button>
-        <button class="btn nav" id="legbtn">Leggenda</button>
-        <button class="btn nav hidden" id="vrbtn">Entra in VR</button>
-        <button class="btn nav tonly" id="fsbtn">Schermo intero</button>
-      </div>
-      <p id="thint" class="hidden" style="font-size:12px;margin:0">Sinistra: joystick (al massimo = corsa) · Destra: trascina per guardare · tasti a destra</p>
-    </div>
-  </div>
-  <div class="mfoot"><span>ULTIMO PRESIDIO</span><span>v0.16</span></div>
+    <aside id="h_card"></aside>
+    <footer>
+      <button id="setbtn">Impostazioni</button><button id="openkeys">Comandi</button><button id="legbtn">Guida</button>
+      <button class="tonly" id="fsbtn">Schermo intero</button><button class="hidden" id="vrbtn">Entra in VR</button>
+      <span id="best"></span><span class="ver">v1.0</span>
+    </footer>
+  </section>
+  <section id="s_gen" class="hidden"></section>
+  <div id="mload" class="hidden">Carico la mappa</div>
 </div>
 
-<div id="pause" class="ov hidden"><h3>In pausa</h3><h1 style="font-size:48px">PAUSA</h1><button class="btn" id="resume">Riprendi</button><button class="btn sm tonly" id="fsbtn2" style="margin-top:12px">Schermo intero</button><button class="btn sm hidden" id="addplayer" style="margin-top:12px">Aggiungi giocatore</button>
-  <div class="secs"><button class="btn sec" id="setbtn2">Impostazioni</button><button class="btn sec" id="openkeys2">Comandi</button><button class="btn sec" id="legbtn2">Leggenda</button><button class="btn sec hidden" id="vrbtn2">Entra in VR</button></div>
-  <button class="btn dng" id="quitbtn">Abbandona partita</button></div>
-<div id="dead" class="ov hidden"><h3 id="deadh3">Fine della partita</h3><h1 id="deadh1" style="font-size:56px">PARTITA TERMINATA</h1><p id="deadtxt"></p><button class="btn" id="retry">Riprova</button></div>
-<div id="mpm" class="ov hidden" style="overflow-y:auto"><h3>Cooperativo online</h3><h1 style="font-size:44px">LOBBY</h1>
-  <div id="mp1"><input class="inp" id="mpname" maxlength="16" placeholder="Il tuo nome" autocomplete="off"><br>
-    <div style="margin-top:12px;font-size:13px"><label>Modalità <select id="mpmode"><option value="coop">Cooperativo (droni e soldati)</option><option value="duel">1v1 (duello, senza NPC e droni)</option></select></label></div>
-    <div style="margin-top:8px;font-size:13px"><label>Nemici <select id="mpfoes"><option value="both">Droni e soldati</option><option value="drones">Solo droni</option><option value="soldiers">Solo soldati</option></select></label></div>
-    <div style="margin-top:8px;font-size:13px"><label>Difficoltà <select id="mpdiff"><option value="easy">Facile</option><option value="normal" selected>Normale</option><option value="hard">Difficile</option></select></label></div>
-    <div style="margin-top:8px;font-size:13px"><label>Durata partita <select id="mpdur"><option value="5">5 min</option><option value="10" selected>10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="0">Illimitata</option></select></label></div>
-    <button class="btn sm" id="mpcreate" style="margin-top:12px">Crea partita</button>
-    <div style="margin-top:18px"><input class="inp" id="mpcode" maxlength="4" placeholder="CODICE" autocomplete="off" style="text-transform:uppercase"> <button class="btn sm" id="mpjoin">Unisciti</button></div></div>
-  <div id="mp2" class="hidden"><div id="mpcodebig"></div><div id="mpdurtxt" style="font-size:13px"></div><p style="margin:2px 0 10px">Condividi questo codice con gli altri giocatori</p><div id="mplist"></div>
-    <button class="btn sm" id="mpstart" style="margin-top:14px">Avvia partita</button><p id="mpwait" class="hidden">In attesa che il leader avvii…</p>
-    <button class="btn sm" id="mpcopy" style="margin-top:8px">Copia link invito</button></div>
-  <p id="mpmsg" style="min-height:18px;color:#ffb0a0"></p>
-  <button class="btn sm" id="mpleave" style="margin-top:6px">Indietro</button></div>
+<div id="pause" class="ov side hidden">
+  <div class="pbox"><h3 id="pmode"></h3><h1>Pausa</h1><p id="pinfo"></p>
+    <button class="btn" id="resume">Riprendi</button>
+    <nav class="plist">
+      <button class="hidden" id="addplayer">Aggiungi giocatore</button><button id="setbtn2">Impostazioni</button><button id="openkeys2">Comandi</button><button id="legbtn2">Guida</button>
+      <button class="tonly" id="fsbtn2">Schermo intero</button><button class="hidden" id="vrbtn2">Entra in VR</button><button class="dng" id="quitbtn">Abbandona partita</button>
+    </nav></div></div>
+
+<div id="dead" class="ov hidden">
+  <div class="ewrap">
+    <div class="el"><h3 id="deadh3">Fine della partita</h3><h1 id="deadh1">PARTITA TERMINATA</h1><div id="endstars" class="hidden"><i></i><i></i><i></i></div><p id="deadtxt"></p></div>
+    <div class="er">
+      <div class="etot"><div><b id="endxp">+0</b>esperienza</div><div><b id="endcr">+0</b>crediti</div></div>
+      <div id="endrows"></div>
+      <div class="elv"><b id="endlvl">1</b><span><i class="xpb"><i id="endbar"></i></i><em id="endneed"></em></span></div>
+      <ul id="endups"></ul>
+    </div>
+    <div class="eact"><button class="btn hidden" id="endnext">Prossima missione</button><button class="btn sec" id="retry">Riprova</button><button class="btn sec" id="endmenu">Menu</button></div>
+  </div></div>

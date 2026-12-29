@@ -1,33 +1,60 @@
-<div id="invm" class="ov hidden" style="background:rgba(0,0,0,.92)"><h3>Aggiungi giocatore</h3><h1 style="font-size:36px">INVITA</h1>
-  <div id="invcode"></div><p style="margin:2px 0">Chi vuole entrare apre il link, scrive il nome e preme <b>Unisciti</b>; oppure inserisce il codice da Multiplayer.</p>
-  <div id="invlink"></div><div id="invcount" style="font-size:13px;margin-bottom:6px"></div>
-  <div style="display:flex;gap:12px"><button class="btn sm" id="invcopy">Copia link</button><button class="btn sm hidden" id="invshare">Condividi</button><button class="btn sm" id="invclose">Chiudi</button></div>
-  <p id="invmsg" style="min-height:18px;color:#9fe0a0"></p></div>
-<div id="quitm" class="ov hidden" style="background:rgba(0,0,0,.92)"><h3>Conferma</h3><h1 style="font-size:36px">ABBANDONARE?</h1><p id="quittxt"></p>
-  <div style="display:flex;gap:14px"><button class="btn dng" id="quityes">Sì, abbandona</button><button class="btn sm" id="quitno" style="margin-top:14px">Continua a giocare</button></div></div>
-<div id="setm" class="ov hidden" style="background:rgba(0,0,0,.92)"><h3>Gioco</h3><h1 style="font-size:40px">IMPOSTAZIONI</h1>
-  <div class="sgrid">
-    <div id="setmatch" class="sgrid" style="margin:0;min-width:0">
-      <label>Nemici<select id="foes"><option value="both">Droni e soldati</option><option value="drones">Solo droni</option><option value="soldiers">Solo soldati</option></select></label>
-      <label>Difficoltà<select id="diff"><option value="easy">Facile</option><option value="normal" selected>Normale</option><option value="hard">Difficile</option></select></label>
-      <label>Durata partita<select id="dur"><option value="5">5 min</option><option value="10" selected>10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="0">Illimitata</option></select></label>
-      <p style="font-size:12px;margin:0;opacity:.7">Valgono per le partite da soli; online le sceglie chi crea la stanza.</p>
+<div id="mpm" class="ov sheet hidden">
+  <div class="shead"><button class="bk" id="mpleave"><i></i>Indietro</button><h2>Multigiocatore</h2></div>
+  <div class="sbody">
+    <div id="mp1" class="mp2c">
+      <div class="pn"><h4>Crea una stanza</h4>
+        <label class="fld">Il tuo nome<input class="inp" id="mpname" maxlength="16" placeholder="Nome" autocomplete="off"></label>
+        <label class="fld">Modalità<select id="mpmode"><option value="coop">Sopravvivenza</option><option value="duel">Duello 1v1</option></select></label>
+        <p id="mpdesc"></p>
+        <label class="fld" id="r_mpmis">Missione<select id="mpmis"></select></label>
+        <label class="fld" id="r_mpmap">Mappa<select id="mpmap"></select></label>
+        <label class="fld" id="r_mpfoes">Nemici<select id="mpfoes"><option value="both">Droni e soldati</option><option value="drones">Solo droni</option><option value="soldiers">Solo soldati</option></select></label>
+        <label class="fld" id="r_mpdiff">Difficoltà<select id="mpdiff"><option value="easy">Facile</option><option value="normal" selected>Normale</option><option value="hard">Difficile</option></select></label>
+        <label class="fld">Durata<select id="mpdur"><option value="5">5 minuti</option><option value="10" selected>10 minuti</option><option value="15">15 minuti</option><option value="20">20 minuti</option><option value="30">30 minuti</option><option value="0">Illimitata</option></select></label>
+        <button class="btn" id="mpcreate">Crea stanza</button></div>
+      <div class="pn"><h4>Entra con un codice</h4><p>Chi ha creato la stanza ti dà quattro lettere.</p>
+        <input class="inp code" id="mpcode" maxlength="4" placeholder="ABCD" aria-label="Codice della stanza" autocomplete="off" autocapitalize="characters"><button class="btn sec" id="mpjoin">Entra</button></div>
     </div>
-    <label>Qualità grafica<select id="quality"><option value="alta">Alta</option><option value="media">Media</option><option value="bassa">Bassa</option></select></label>
-    <label>Sensibilità<input id="sens" type="range" min="0.4" max="2.5" step="0.05" value="1"></label>
-    <label>Sensibilità in mira<input id="adssens" type="range" min="0.3" max="1" step="0.05" value="0.55"></label>
-    <label>Campo visivo<input id="fovs" type="range" min="60" max="100" step="1" value="75"></label>
-    <label>Volume<input id="vol" type="range" min="0" max="1" step="0.05" value="0.85"></label>
-    <label>Inverti asse verticale<input id="invy" type="checkbox"></label>
-    <label>Mostra mirino<input id="xhair" type="checkbox" checked></label>
-    <label>Mostra FPS<input id="showfps" type="checkbox"></label>
-  </div>
-  <button class="btn sm" id="setclose">Chiudi</button></div>
-<div id="legm" class="ov hidden" style="background:rgba(0,0,0,.92)"><h3>Guida</h3><h1 style="font-size:40px">LEGGENDA</h1><div class="keys" id="keyhelp"></div>
-  <div style="margin-top:14px"><button class="btn sm" id="legclose">Chiudi</button></div></div>
-<div id="keysm" class="ov hidden" style="background:rgba(0,0,0,.92)"><h3>Impostazioni</h3><h1 style="font-size:40px">COMANDI</h1><div id="kbody"></div>
-  <p class="tonly" style="max-width:420px">Sul telefono i comandi sono i pulsanti a schermo: trascinali dove vuoi.</p><button class="btn sm tonly" id="tlbtn" style="margin-top:12px">Layout pulsanti</button>
-  <p class="donly" style="font-size:12px;margin:10px 0 0">Clic su un tasto, poi premi quello nuovo · Canc o Backspace = svuota · Esc = annulla<br>Mouse: sinistro fuoco, destro mira (o alza lo scudo)</p>
-  <div style="display:flex;gap:14px;margin-top:14px"><button class="btn sm" id="kreset">Predefiniti</button><button class="btn sm" id="kclose">Chiudi</button></div></div>
+    <div id="mp2" class="mp2c hidden">
+      <div class="pn"><h4>Codice della stanza</h4><div id="mpcodebig"></div><p id="mpdurtxt"></p><button class="btn sec" id="mpcopy">Copia link invito</button></div>
+      <div class="pn"><h4>Squadra</h4><div id="mplist"></div><button class="btn" id="mpstart">Avvia partita</button><p id="mpwait" class="hidden">In attesa che il leader avvii la partita</p></div>
+    </div>
+    <p id="mpmsg" role="status"></p>
+  </div></div>
+<div id="invm" class="ov dlg hidden"><div class="pn"><h4>Aggiungi giocatore</h4>
+  <div id="invcode"></div><p>Chi vuole entrare apre il link, scrive il nome e preme <b>Entra</b>, oppure inserisce il codice da Multigiocatore.</p>
+  <div id="invlink"></div><div id="invcount"></div>
+  <div class="rowb"><button class="btn" id="invcopy">Copia link</button><button class="btn sec hidden" id="invshare">Condividi</button><button class="btn sec" id="invclose">Chiudi</button></div>
+  <p id="invmsg" role="status"></p></div></div>
+<div id="quitm" class="ov dlg hidden"><div class="pn"><h4>Abbandonare la partita?</h4><p id="quittxt"></p>
+  <div class="rowb"><button class="btn dng" id="quityes">Abbandona</button><button class="btn sec" id="quitno">Continua a giocare</button></div></div></div>
+<div id="setm" class="ov sheet hidden">
+  <div class="shead"><button class="bk" id="setclose"><i></i>Indietro</button><h2>Impostazioni</h2></div>
+  <div class="sbody"><div class="set2">
+    <div class="pn"><h4>Immagine</h4>
+      <label class="fld">Qualità grafica<select id="quality"><option value="ultra">Ultra</option><option value="alta">Alta</option><option value="media">Media</option><option value="bassa">Bassa</option></select></label>
+      <label class="fld">Campo visivo<input id="fovs" type="range" min="60" max="100" step="1" value="75"></label>
+      <label class="fld">Mostra mirino<input id="xhair" type="checkbox" checked></label>
+      <label class="fld">Risoluzione automatica<input id="autores" type="checkbox" checked></label>
+      <label class="fld">Mostra FPS<input id="showfps" type="checkbox"></label></div>
+    <div class="pn"><h4>Mira e audio</h4>
+      <label class="fld">Sensibilità<input id="sens" type="range" min="0.4" max="2.5" step="0.05" value="1"></label>
+      <label class="fld">Sensibilità in mira<input id="adssens" type="range" min="0.3" max="1" step="0.05" value="0.55"></label>
+      <label class="fld">Inverti asse verticale<input id="invy" type="checkbox"></label>
+      <label class="fld">Volume<input id="vol" type="range" min="0" max="1" step="0.05" value="0.85"></label></div>
+    <div class="pn" id="setmatch"><h4>Partite da soli</h4>
+      <label class="fld">Nemici<select id="foes"><option value="both">Droni e soldati</option><option value="drones">Solo droni</option><option value="soldiers">Solo soldati</option></select></label>
+      <label class="fld">Difficoltà<select id="diff"><option value="easy">Facile</option><option value="normal" selected>Normale</option><option value="hard">Difficile</option></select></label>
+      <label class="fld">Durata<select id="dur"><option value="5">5 minuti</option><option value="10" selected>10 minuti</option><option value="15">15 minuti</option><option value="20">20 minuti</option><option value="30">30 minuti</option><option value="0">Illimitata</option></select></label></div>
+  </div></div></div>
+<div id="legm" class="ov sheet hidden">
+  <div class="shead"><button class="bk" id="legclose"><i></i>Indietro</button><h2>Guida</h2></div>
+  <div class="sbody"><div id="keyhelp"></div></div></div>
+<div id="keysm" class="ov sheet hidden">
+  <div class="shead"><button class="bk" id="kclose"><i></i>Indietro</button><h2>Comandi</h2></div>
+  <div class="sbody">
+    <p class="donly">Clic su un tasto, poi premi quello nuovo. Canc lo svuota, Esc annulla. Mouse: sinistro spara, destro mira o alza lo scudo.</p>
+    <div id="kbody"></div><button class="btn sec donly" id="kreset">Ripristina predefiniti</button>
+    <div class="tonly pn"><h4>Pulsanti a schermo</h4><p>Trascinali dove ti stanno comodi e scegli la grandezza.</p><p id="thint" class="hidden">A sinistra il joystick (in fondo si corre), a destra trascini per guardare.</p><button class="btn" id="tlbtn">Layout pulsanti</button></div>
+  </div></div>
 <div id="loading">Caricamento…</div>
-
