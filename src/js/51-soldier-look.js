@@ -1,7 +1,7 @@
 /* ================================================================== SOLDIERS: look and animation */
 // Corvo Nero (enemies): dark kit, red visor and markings. Presidio (allies): lighter blue-grey and tan, orange panels, cyan visor. The cloth changes with the map.
-const PAL_E={deposito:{uni:0x4d504a,vest:0x212327,helm:0x282b2f,pack:0x30322c},citta:{uni:0x66635f,vest:0x2a2e36,helm:0x343a44,pack:0x383e48},artico:{uni:0xa9b0b6,vest:0x1c1f24,helm:0x30353b,pack:0x3a3f45},deserto:{uni:0x6b5a42,vest:0x1f1c19,helm:0x2b2621,pack:0x3a3126}};
-const PAL_A={deposito:{uni:0x5d6b78,vest:0x7d6444,helm:0x4a5661,pack:0x57503f},citta:{uni:0x9c9a90,vest:0xa0845e,helm:0x71859a,pack:0x7a725e},artico:{uni:0xc3c9cc,vest:0x86704f,helm:0x8a959d,pack:0x6d6552},deserto:{uni:0x9a8f78,vest:0x5b5340,helm:0x7a7263,pack:0x55503f}};
+const PAL_E={deposito:{uni:0x4d504a,vest:0x212327,helm:0x282b2f,pack:0x30322c},citta:{uni:0x66635f,vest:0x2a2e36,helm:0x343a44,pack:0x383e48},artico:{uni:0xa9b0b6,vest:0x1c1f24,helm:0x30353b,pack:0x3a3f45},deserto:{uni:0x6b5a42,vest:0x1f1c19,helm:0x2b2621,pack:0x3a3126},strade:{uni:0x545c67,vest:0x1c1f25,helm:0x282c33,pack:0x31353d}};
+const PAL_A={deposito:{uni:0x5d6b78,vest:0x7d6444,helm:0x4a5661,pack:0x57503f},citta:{uni:0x9c9a90,vest:0xa0845e,helm:0x71859a,pack:0x7a725e},artico:{uni:0xc3c9cc,vest:0x86704f,helm:0x8a959d,pack:0x6d6552},deserto:{uni:0x9a8f78,vest:0x5b5340,helm:0x7a7263,pack:0x55503f},strade:{uni:0x7a8a9a,vest:0x6b573b,helm:0x566a7d,pack:0x4a4a40}};
 for(const k in PAL_E)Object.assign(PAL_E[k],{acc:0xa81810,glow:0xff0e05,strap:0x0e0f11,boot:0x101113,glove:0x121315,mask:0x1b1c1f,palm:0x2c2d2f,skin:0xa87458});
 for(const k in PAL_A)Object.assign(PAL_A[k],{acc:0xe8761c,glow:0x28b8ff,strap:0x2a2822,boot:0x2b2620,glove:0x2a2b2c,mask:0x2f3439,palm:0x6d604a,skin:0xb98262});
 const palOf=team=>{const P=team==='a'?PAL_A:PAL_E;return P[MAP&&MAP.id]||P.deposito;};
@@ -25,7 +25,7 @@ const GUNS={
   minigun:{lh:[.05,.095,.17],mz:.86,f(a,P){a('gun',pad(.17,.36,.19,.05,{e:3}),0x202226,SF.armor,0,.02,.08,1.57);a('gun',cylZ(.075,.075,.1,lq(16,10,8)),0x3a3d42,SF.steel,0,.02,.29);a('gun',strap([[.05,.1,.05],[.05,.155,.08],[.05,.155,.24],[.05,.1,.27]],.03,.03,{loc:1}),0x141517,SF.gun);a('gun',pad(.12,.2,.024,.01),P.acc,SF.plate,0,.118,.06,1.57);}},
 };
 const KGUN={fante:'rifle',assalto:'shotgun',cecchino:'sniper',granatiere:'launcher',scudato:'smg',corazzato:'minigun'};
-const JBON=SBON.concat([['p4',7,0,.02,.3]]); // spinning barrels
+const JBON=SBON.concat([['p4',7,0,.02,.3],['p5',2,0,0,0]]); // spinning barrels, helmet that comes off
 const HO=[0,1.465,.012],LT=[-1,1],STOR=surf(BODY.torso),SLEG=LT.map(s=>surf(BODY.leg,{mx:s})),SARM=LT.map(s=>surf(BODY.arm,{mx:s})),SHEAD=surf(HEAD,{o:HO});
 const SBOOT=LT.map(s=>surf([[.05,.095,.212,0,.040,.043,.045],[.07,.095,.19,.001,.050,.054,.055],[.12,.095,.14,.004,.047,.055,.052],[.165,.095,.095,.010,.045,.062,.054],[.20,.095,.06,.013,.043,.066,.056]],{mx:s}));
 const SFOOT=surf([[-.082,0,-.040,-.082,.026,.030,.036],[-.066,0,-.036,-.066,.038,.050,.044],[-.03,0,-.034,-.03,.042,.070,.044],[.03,0,-.036,.03,.043,.064,.042],[.075,0,-.040,.075,.046,.044,.038],[.12,0,-.044,.12,.048,.030,.034],[.16,0,-.046,.16,.044,.024,.032],[.19,0,-.048,.19,.031,.018,.028]],{ref:'y'}),
@@ -106,7 +106,7 @@ function fillSoldier(kind,P,v,ally){return function*(a){
   yield;
   // ---- head
   const bare=(v&2)&&!asl&&!jug&&!snp&&ally,HM=(s,an,w,h,t,col,sf,lift=0,o={})=>a('head',slab(SHEAD.on(s,an,lift),w,h,t,o),col,sf),HE=(s,an,w,h,t,col,sf,lift=0,o={})=>a('head',slab(SHELM.on(s,an,lift,o.rot||0),w,h,t,o),col,sf);
-  if(bare){mkHead(a,P.skin,{S:SHEAD,beard:.55});a('chest',band(STOR,1.445,1.50,.012,{n:lq(16,10,6)}),P.mask,SF.cloth);}else if(!jug)balaclava(a,P.mask,SHEAD);
+  if(bare){mkHead(a,P.skin,{S:SHEAD,beard:.55});a('chest',band(STOR,1.445,1.50,.012,{n:lq(16,10,6)}),P.mask,SF.cloth);}else balaclava(a,P.mask,SHEAD,jug?P.skin:0); // the juggernaut shows it when the helmet flies off
   yield;
   const lens=(S,y,lift,w=.158,h=.054)=>{const wy=(x,q)=>q<0?.013*gs(x,0,.02):0;const d=lq(6,4,2);a('head',slab(S.on(y,0,lift),w+.018,h+.018,.02,{r:.026,ed:.01,wy,d}),0x0c0d0f,SF.rubber);a('head',slab(S.on(y,0,lift+.016),w,h,.009,{r:.022,dm:.5,ed:.007,wy,d,tint:(x,q)=>{const k=.35+.5*smooth(.45,-.35,q/h)+.6*gs(q,-h*.42,h*.16)+.5*gs(Math.abs(x),w*.47,w*.06);return [k,k,k];}}),P.glow,SF.lens);};
   if(snp){ // hood with rags, face veil, one-eyed sight
@@ -115,10 +115,10 @@ function fillSoldier(kind,P,v,ally){return function*(a){
     const CC=[U,P.pack,V,U],o=[0,0,0],N=lq(15,8,5);for(let r=0;r<4;r++)for(let i=0;i<N;i++){const q=(i+r*.5+.25*Math.sin(i*4+r))/N*6.283;if(Math.abs(angDiff(q,0))<(r<2?.5:.9))continue;hood.at(.29-r*.072,q,.003,o);a('head',leaf(lq(.040,.075,.11),.10+.035*Math.sin(i*5+r),.02,.014*Math.sin(i*3)),CC[(i*3+r)%4],SF.camo,o[0],o[1]-HO[1],o[2]-HO[2],-.15,q,.25*Math.sin(i*2.7+r));}
     lens(SHEAD,.163,.004,.135,.034);a('head',cylZ(.021,.024,.045,lq(14,9,6)),0x0d0e10,SF.hard,-.033,.165,.112);a('head',ball(.017,10),P.glow,SF.glow,-.033,.165,.131,0,0,0,1,1,.4);
   }else if(jug){ // bomb-suit helmet: one big dome, dark window, breathing filters
-    const J=surf([[-.045,0,-.045,-.01,.125,.125,.13,2.4],[.03,0,.03,-.008,.140,.148,.145,2.5],[.12,0,.12,-.008,.146,.158,.152,2.5],[.2,0,.2,-.008,.143,.154,.150,2.4],[.26,0,.26,-.008,.120,.128,.126,2.3],[.305,0,.305,-.008,.078,.084,.084,2.1],[.325,0,.325,-.008,.036,.04,.04,2],[.332,0,.332,-.008,.004,.004,.004,2]],{o:HO}),JJ=(s,q,w,h,t,c,sf,l=0,o={})=>a('head',slab(J.on(s,q,l),w,h,t,o),c,sf);
-    a('head',tube(J,{ss:lq([-.045,-.02,.02,.06,.1,.14,.18,.215,.245,.27,.292,.31,.323,.332],[-.045,.03,.1,.17,.23,.28,.31,.332],[-.045,.08,.2,.29,.332]),n:lq(30,18,10)}),P.helm,SF.armor);
+    const J=surf([[-.045,0,-.045,-.01,.125,.125,.13,2.4],[.03,0,.03,-.008,.140,.148,.145,2.5],[.12,0,.12,-.008,.146,.158,.152,2.5],[.2,0,.2,-.008,.143,.154,.150,2.4],[.26,0,.26,-.008,.120,.128,.126,2.3],[.305,0,.305,-.008,.078,.084,.084,2.1],[.325,0,.325,-.008,.036,.04,.04,2],[.332,0,.332,-.008,.004,.004,.004,2]],{o:HO}),JJ=(s,q,w,h,t,c,sf,l=0,o={})=>a('p5',slab(J.on(s,q,l),w,h,t,o),c,sf);
+    a('p5',tube(J,{ss:lq([-.045,-.02,.02,.06,.1,.14,.18,.215,.245,.27,.292,.31,.323,.332],[-.045,.03,.1,.17,.23,.28,.31,.332],[-.045,.08,.2,.29,.332]),n:lq(30,18,10)}),P.helm,SF.armor);
     JJ(.155,0,.25,.105,.016,0x101216,SF.armor,0,{r:.045,ed:.012});JJ(.157,0,.215,.07,.008,0x050607,SF.glass,.012,{r:.032,dm:.4});JJ(.157,0,.18,.014,.004,P.glow,SF.glow,.02,{r:.006});
-    JJ(.055,0,.15,.085,.03,V,SF.armor,0,{r:.034,dm:.4});for(const s of LT){a('head',cylZ(.03,.027,.05,lq(16,10,7)),0x141517,SF.hard,s*.052,.045,.178,.1,s*.35);if(top)a('head',cylZ(.022,.022,.006,14),0x2c2f33,SF.steel,s*.06,.043,.203,.1,s*.35);JJ(.13,s*1.57,.09,.12,.02,V,SF.armor,0,{r:.04,dm:.4});}
+    JJ(.055,0,.15,.085,.03,V,SF.armor,0,{r:.034,dm:.4});for(const s of LT){a('p5',cylZ(.03,.027,.05,lq(16,10,7)),0x141517,SF.hard,s*.052,.045,.178,.1,s*.35);if(top)a('p5',cylZ(.022,.022,.006,14),0x2c2f33,SF.steel,s*.06,.043,.203,.1,s*.35);JJ(.13,s*1.57,.09,.12,.02,V,SF.armor,0,{r:.04,dm:.4});}
     JJ(.27,0,.05,.09,.008,P.acc,SF.plate,0,{r:.012});a('chest',tube(surf([[0,0,1.36,-.01,.205,.165,.165,2.6],[.06,0,1.42,-.01,.196,.172,.17,2.6],[.12,0,1.48,-.005,.178,.172,.172,2.5],[.14,0,1.50,-.005,.168,.164,.164,2.5]]),{m:lq(6,4,2),n:lq(26,16,9),c1:-.04}),V,AR);
   }else{
     const cov=gr||(v&1)&&!asl&&!shd;helmet(a,cov?U:P.helm,cov?SF.camo:SF.shell,gr?{rim:q=>rimY(q)-.012*(1-Math.abs(Math.cos(q)))}:{});

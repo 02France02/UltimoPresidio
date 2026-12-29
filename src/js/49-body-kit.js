@@ -109,22 +109,24 @@ const face=(k=1,fem=0)=>(y,a)=>{ // k: how much shows through (1 = bare, less un
 const headA=n=>{const l=[];for(let i=0;i<=n;i++){const t=i/n*2-1;l.push(Math.PI*(.42*t+.58*t*t*t));}return l;}; // more points on the face than on the nape
 const headS=lq0=>lq0?[-.06,0,.03,.045,.056,.068,.078,.0845,.0885,.0935,.0985,.104,.111,.118,.126,.135,.144,.152,.159,.166,.173,.181,.189,.203,.225,.25,.27,.287]:[-.06,.02,.045,.06,.078,.0885,.0935,.0985,.109,.119,.135,.15,.165,.182,.21,.245,.287];
 const SK=c=>{const C=new THREE.Color(c);return [C.r,C.g,C.b];};
+function mkEyes(a,S,skin,o){ // eyes, lids, brows (and the ears of who wears no helmet)
+  const cp=(r,n,q)=>new THREE.SphereGeometry(r,n,2,0,6.283,0,q);
+  for(const s of[-1,1]){a('head',ball(.0125,12),0xc2b8ae,SF.eye,s*.0315,.1635,.0660,0,0,0,1.2,1,1);a('head',cp(.0127,lq(12,8),.50),o.iris||0x3b2616,SF.eye,s*.0315,.1635,.0661,1.60,s*-.03,0);if(!LD)a('head',cp(.0129,8,.22),0x050505,SF.eye,s*.0315,.1635,.0661,1.60,s*-.03,0);
+    a('head',slab(S.on(.1865,s*.40,.0025,s*(o.fem?.12:.17)),.036,o.fem?.0055:.0085,.003,{r:.003,d:lq(3,1),wy:(x,y)=>-.0035*gs(s*x,.018,.012)}),o.brow||0x24170f,SF.cloth);
+    // eyelids: two caps over the ball
+    for(const u of[1,-1])a('head',new THREE.SphereGeometry(.0136,lq(10,7),lq(4,2),0,6.283,0,u>0?.99:.82),new THREE.Color(skin).multiplyScalar(u>0?.6:.8),SF.skin,s*.0315,.1635,.0656,u>0?.45:2.62,0,s*(u>0?-.12:.1),1.24,1,1);
+    if(o.fem)a('head',pad(.012,.058,.034,.005,{e:2.2,m:3,f:(y,an)=>-.0035*gs(y,.004,.013)*(Math.cos(an-1.2)>0?1:0)}),skin,SF.skin,s*.079,.152,-.012,-.18,s*.35,s*-.08);}
+}
 function mkHead(a,skin,o={}){ // bare head: skin, eyes, ears. o: {fem (no helmet either), beard, S}
   const S=o.S||surf(HEAD,{o:[0,1.465,.012]}),fem=o.fem,sk=SK(skin),lip=fem?[.72,.30,.27]:[.74,.44,.38],F=face(1,fem);
   a('head',tube(S,{as:headA(lq(34,18,9)),ss:(LD>1?[-.06,.03,.05,.1,.16,.22,.265,.287]:headS(!LD)).filter(y=>fem||y<.24),f:F,tint:(y,an)=>{ // colour of the skin: lips, cheeks, brows, shadow of the beard
     const x=Math.sin(an)*.078,X=Math.abs(x),f=Math.cos(an)>0?1:0,l=f*Math.min(1,gs(x,0,.019)*(gs(y,.098,.005)+gs(y,.0885,.005))*1.2),ck=f*.14*gs(X,.046,.02)*gs(y,.128,.018),
       bd=o.beard?f*o.beard*smooth(.115,.095,y)*smooth(.03,.05,y)*(1-l)+(1-f)*0:0,e=f*.35*gs(X,.031,.016)*gs(y,.163,.010),k=(1-e)*(1-bd*.62)*lerp(.66,1,smooth(.034,.056,y+.02*(1-f)));
     return [k*lerp(1,lip[0],l)*(1+ck*.3),k*lerp(1,lip[1],l)*(1-ck*.55)*(1-bd*.06),k*lerp(1,lip[2],l)*(1-ck*.6)];}}),skin,SF.skin);
-  if(LD>1)return S;
-  const cp=(r,n,q)=>new THREE.SphereGeometry(r,n,2,0,6.283,0,q);
-  for(const s of[-1,1]){a('head',ball(.0125,12),0xc2b8ae,SF.eye,s*.0315,.1635,.0660,0,0,0,1.2,1,1);a('head',cp(.0127,lq(12,8),.50),o.iris||0x3b2616,SF.eye,s*.0315,.1635,.0661,1.60,s*-.03,0);if(!LD)a('head',cp(.0129,8,.22),0x050505,SF.eye,s*.0315,.1635,.0661,1.60,s*-.03,0);
-    a('head',slab(S.on(.1865,s*.40,.0025,s*(fem?.12:.17)),.036,fem?.0055:.0085,.003,{r:.003,d:lq(3,1),wy:(x,y)=>-.0035*gs(s*x,.018,.012)}),o.brow||0x24170f,SF.cloth);
-    // eyelids: two caps over the ball
-    for(const u of[1,-1])a('head',new THREE.SphereGeometry(.0136,lq(10,7),lq(4,2),0,6.283,0,u>0?.99:.82),new THREE.Color(skin).multiplyScalar(u>0?.6:.8),SF.skin,s*.0315,.1635,.0656,u>0?.45:2.62,0,s*(u>0?-.12:.1),1.24,1,1);
-    if(fem)a('head',pad(.012,.058,.034,.005,{e:2.2,m:3,f:(y,an)=>-.0035*gs(y,.004,.013)*(Math.cos(an-1.2)>0?1:0)}),skin,SF.skin,s*.079,.152,-.012,-.18,s*.35,s*-.08);}
+  if(LD<2)mkEyes(a,S,skin,o);
   return S;
 }
-const balaclava=(a,col,S,k=.6)=>a('head',tube(S,{as:headA(lq(22,13,8)),ss:LD>1?[-.06,.03,.05,.1,.16,.24]:lq([-.06,-.02,.014,.034,.048,.066,.086,.105,.12,.137,.155,.175,.2,.24],[-.06,.01,.045,.08,.105,.125,.16,.2,.24],[]),f:(y,an)=>.003+face(k)(y,an)+(y<.05?.0025*fold(y,an,190,1):0)}),col,SF.cloth);
+function balaclava(a,col,S,skin){const c=SK(col),q=skin&&SK(skin),k=skin?1:.6,hole=(y,an)=>skin&&Math.cos(an)>0&&Math.abs(Math.sin(an))<.74&&y>.142&&y<.194;a('head',tube(S,{tint:skin?(y,an)=>hole(y,an)?q:c:null,as:headA(lq(22,13,8)),ss:(LD>1?[-.06,.03,.05,.1,.16,.24]:lq([-.06,-.02,.014,.034,.048,.066,.086,.105,.12,.137,.155,.175,.2,.24],[-.06,.01,.045,.08,.105,.125,.16,.2,.24],[])).flatMap(y=>!skin?y:y===.24?[.24,.265,.28,.287]:y===.155?[.147,.156,.165]:y===.175?[.175,.185]:y),f:(y,an)=>(hole(y,an)?0:.003)+face(k)(y,an)+(y<.05?.0025*fold(y,an,190,1):0)}),skin?0xffffff:col,SF.cloth);if(skin&&LD<2)mkEyes(a,S,skin,{});} // with a skin colour the eyes are uncovered
 
 /* hands: the gloves of the first person view (39-weapon-kit.js) with fewer triangles, as seen from the wrist, which is where the forearm ends */
 const HANDS={};

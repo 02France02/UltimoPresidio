@@ -216,7 +216,7 @@ const vrName=()=>{let n=null;try{n=localStorage.getItem('up_name');}catch(_){}re
 const vrMis=()=>typeof MISSIONS==='undefined'?[]:MISSIONS,vrDone=id=>typeof PROF==='undefined'?0:+(PROF.done||{})[id]||0,vrCls=()=>typeof CLASSES==='undefined'?[]:Object.entries(CLASSES).map(([id,c])=>Object.assign({id},c));
 const misOpenV=i=>i===0||vrDone(vrMis()[i-1].id)>0,lvlV=()=>typeof PROF==='undefined'?1:PROF.lvl||1,mapOf=id=>MAPS[id]||Object.values(MAPS)[0];
 const vrModes=mp=>Object.keys(MODES).filter(k=>mp?(k!=='camp'||vrMis().length):k!=='duel'&&k!=='camp');
-const MAPC={deposito:['#c9762c','#4a2410'],citta:['#3c5f9a','#1a1440'],artico:['#8fc3d8','#34586e'],deserto:['#d9a951','#7a4a1c']};
+const MAPC={deposito:['#c9762c','#4a2410'],citta:['#3c5f9a','#1a1440'],artico:['#8fc3d8','#34586e'],deserto:['#d9a951','#7a4a1c'],strade:['#7fb2d9','#b8683c']};
 const UO='#ffb866',UGR='#aebac2',UL='#ffe2ba';
 function uiCycle(id,dir){const l=SELS[id],i=Math.max(0,l.findIndex(o=>o[0]===$(id).value)),v=l[(i+dir+l.length)%l.length][0];$(id).value=v;const m={dur:'mpdur',foes:'mpfoes',diff:'mpdiff'}[id];if(m)$(m).value=v;try{localStorage.setItem('up_'+id,v);}catch(_){}}
 function uiPath(x,y,w,h,k){const c=uiCx;c.beginPath();c.moveTo(x,y);c.lineTo(x+w-k,y);c.lineTo(x+w,y+k);c.lineTo(x+w,y+h);c.lineTo(x+k,y+h);c.lineTo(x,y+h-k);c.closePath();}

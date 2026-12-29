@@ -10,7 +10,7 @@ const mpDirect=(id,ev)=>mpSend({t:'msg',to:id,data:{k:'e',e:[ev]}});
 const mpAll=ev=>mpSend({t:'msg',to:'all',data:{k:'e',e:[ev]}});
 function mpTracer(a,b){const ev=['tr',r2(a.x),r2(a.y),r2(a.z),r2(b.x),r2(b.y),r2(b.z),MP.id];if(isGuest())MP.out.push(ev);else mpEv(ev);}
 const dealDrone=(d,dmg,dir)=>{game.hitHead=game.hitArm=false;if(isGuest())mpToHost(['h','d',d.id,dmg,r2(dir.x),r2(dir.y),r2(dir.z)]);else damageDrone(d,dmg,dir,me());};
-const dealSoldier=(n,dmg,dir,head)=>{const hp=n.hp;game.hitHead=!!head;game.hitArm=false;if(isGuest())mpToHost(['h','n',n.id,dmg,r2(dir.x),r2(dir.y),r2(dir.z),head?1:0]);else{damageSoldier(n,dmg,dir,head,me());if(n.alive&&hp-n.hp<dmg*.5)game.hitArm=true;}}; // hitHead / hitArm: which hit mark the HUD shows (armour took most of it)
+const dealSoldier=(n,dmg,dir,head)=>{const hp=n.hp;game.hitHead=!!head;game.hitArm=false;if(isGuest())mpToHost(['h','n',n.id,dmg,r2(dir.x),r2(dir.y),r2(dir.z),head||0]);else{damageSoldier(n,dmg,dir,head,me());if(n.alive&&hp-n.hp<dmg*.5)game.hitArm=true;}}; // hitHead / hitArm: which hit mark the HUD shows (armour took most of it)
 const dealBarrel=(b,dmg)=>{if(isGuest())mpToHost(['h','b',b.idx,dmg]);else damageBarrel(b,dmg,me());};
 
 // ---- remote players (their bodies are in 78-avatars.js)
@@ -106,10 +106,12 @@ function mpApplyWorld(bm){
 }
 
 // ---- events (both directions)
+function headOk(h,from,p){ // head level said by another player (see dealBody): what is not a level is no head shot, and one that kills at once must come from within the range of the weapon in his hands
+  if(h!==1&&h!==2&&h!==3)return 0;const r=MP.remotes.get(from);return h===2&&!(r&&Math.hypot(r.pos.x-p.x,r.pos.z-p.z)<(W[r.wi].hs||0)+8)?3:h;}
 function mpHit(e,from){
   const dmg=clamp(+e[3]||0,0,1200);
   if(e[1]==='d'){const d=drones.find(x=>x.id===e[2]);if(d)damageDrone(d,dmg,new V3(+e[4]||0,+e[5]||0,+e[6]||0),from);}
-  else if(e[1]==='n'){const n=npcs.find(x=>x.id===e[2]);if(n)damageSoldier(n,dmg,new V3(+e[4]||0,+e[5]||0,+e[6]||0),!!e[7],from);}
+  else if(e[1]==='n'){const n=npcs.find(x=>x.id===e[2]);if(n)damageSoldier(n,dmg,new V3(+e[4]||0,+e[5]||0,+e[6]||0),headOk(e[7],from,n.obj.position),from);}
   else if(e[1]==='b'){const sp=barrelSpecs[e[2]];if(sp&&sp.cur&&!sp.cur.dead)damageBarrel(sp.cur,dmg,from);}
 }
 function mpTake(from,id){
@@ -117,12 +119,15 @@ function mpTake(from,id){
   const p=pickups[i];if(Math.hypot(r.pos.x-p.g.position.x,r.pos.z-p.g.position.z)>4)return;
   scene.remove(p.g);pickups.splice(i,1);mpDirect(from,['gv',p.kind,p.w?1:0,p.w?enc(p.w.ammo):0,p.w?enc(p.w.reserve):0]);
 }
-function dealPlayer(r,dmg,end){ // you hit the opponent: the host tells them, they apply it (shield, armour...) to themselves
+function dealPlayer(r,dmg,end,head=0){ // you hit the opponent: the host tells them, they apply it (shield, armour...) to themselves
   const vx=r.pos.x-player.pos.x,vz=r.pos.z-player.pos.z;
-  if(isGuest())mpToHost(['pv',r.id,r2(dmg),r2(vx),r2(vz),r2(end.y),r2(player.pos.x),r2(player.pos.z)]);
-  else mpDirect(r.id,['pd',r2(dmg),r2(vx),r2(vz),r2(end.y),r2(player.pos.x),r2(player.pos.z),MP.id]);
+  if(isGuest())mpToHost(['pv',r.id,r2(dmg),r2(vx),r2(vz),r2(end.y),r2(player.pos.x),r2(player.pos.z),head]);
+  else mpDirect(r.id,['pd',r2(dmg),r2(vx),r2(vz),r2(end.y),r2(player.pos.x),r2(player.pos.z),MP.id,head]);
 }
-function pdHit(dmg,vx,vz,y,sx,sz,from){player.lastAtk={id:from,t:time};bulletHitLocal(clamp(+dmg||0,0,150),vx,vz,y,{x:sx,z:sz},new V3(player.pos.x,y,player.pos.z));}
+function pdHit(dmg,vx,vz,y,sx,sz,from,head){const P=player;P.lastAtk={id:from,t:time};dmg=clamp(+dmg||0,0,200);head=headOk(head,from,P.pos);
+  if(head>1&&!(P.shieldUp&&shieldBlock(vx,vz,y))){ // head shot: armour, energy shield and class do not count (only the shield in the hands does), so what hurt() would take off is added back
+    hurt((head===2?P.hp+P.shield:(P.maxHp+shieldMax())*.53)/((1-ARM[P.armor])*(1-MOD.resist))+.01,{x:sx,z:sz});return;}
+  bulletHitLocal(dmg,vx,vz,y,{x:sx,z:sz},new V3(player.pos.x,y,player.pos.z));}
 const num=(e,a,b)=>{for(let i=a;i<=b;i++)if(!Number.isFinite(e[i]))return false;return true;}; // e[a..b] are numbers
 const pname=id=>{const p=MP.room&&MP.room.players.find(q=>q.id===id);return p?p.name:'Giocatore';};
 function dkFeed(k,v){
@@ -157,7 +162,7 @@ function mpHandleEvents(from,list){
       case 'kr':killReward(e[1],!!e[2]);break;
       case 't':mpTake(from,e[1]);break;
       case 'sw':mpSwap(from,e[1],e[2],e[3],e[4]);break;
-      case 'pv':if(duel()){if(e[1]===MP.id&&num(e,2,7))pdHit(e[2],e[3],e[4],e[5],e[6],e[7],from);else if(num(e,2,7))mpDirect(e[1],['pd',e[2],e[3],e[4],e[5],e[6],e[7],from]);}break;
+      case 'pv':if(duel()){if(e[1]===MP.id&&num(e,2,7))pdHit(e[2],e[3],e[4],e[5],e[6],e[7],from,e[8]);else if(num(e,2,7))mpDirect(e[1],['pd',e[2],e[3],e[4],e[5],e[6],e[7],from,e[8]]);}break;
       case 'kl':if(duel())duelKill(e[1]===MP.id?e[1]:0,from);break;
       case 'dn':{const r=MP.remotes.get(from);if(r){r.alive=false;const m=MODES[game.mode];if(m.onDeath)m.onDeath(from);}break;}
       case 'tr':if(MP.host)e[7]=from;if(e[7]!==MP.id&&num(e,1,6)){const q=MP.remotes.get(e[7]);if(q)remoteShot(q);addTracer(new V3(e[1],e[2],e[3]),new V3(e[4],e[5],e[6]));
@@ -173,7 +178,7 @@ function mpHandleEvents(from,list){
       case 'gs':{const ps=pendingSwap;pendingSwap=null;if(ps&&WK[e[1]]!==undefined)equipSwap(ps.slot,WK[e[1]],e[2]?{ammo:dec(e[3]),reserve:dec(e[4])}:null);break;}
       case 'rv':revivePlayer();break;
       case 'ov':if(!game.over){game.over=e[1];finishMatch(e[1]);}break;
-      case 'pd':pdHit(e[1],e[2],e[3],e[4],e[5],e[6],e[7]);break;
+      case 'pd':pdHit(e[1],e[2],e[3],e[4],e[5],e[6],e[7],e[8]);break;
       case 'dk':dkFeed(e[1],e[2]);break;
     }
   }

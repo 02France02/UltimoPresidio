@@ -1,7 +1,7 @@
 /* ================================================================== AUDIO */
 let AMB='wind'; // ambience of the map
 // Quiet bed of each map: soft wind (f = cutoff, g = level) and/or rain. Always low: the shots must stay in front, nothing must hum.
-const AMBS={wind:{f:550,g:.03},snow:{f:430,g:.026},desert:{f:640,g:.022},city:{f:320,g:.012},rain:{f:300,g:.008,rain:.25}};
+const AMBS={wind:{f:550,g:.03},snow:{f:430,g:.026},desert:{f:640,g:.022},city:{f:320,g:.012},borgo:{f:430,g:.012},rain:{f:300,g:.008,rain:.25}};
 // far away, seldom and quiet events: [min,max] seconds between two
 const AMB_EV={
   wind:[25,60,[()=>sTone(.9,{type:'triangle',f0:310,f1:250,gain:.012,att:.3,pan:rand(-.8,.8)})]],
@@ -13,6 +13,9 @@ AMB_EV.city=AMB_EV.rain=[22,55,[
   ()=>{const p=rand(-.8,.8);for(const d of[0,.9])sTone(1.6,{f0:655,f1:650,gain:.014,delay:d,pan:p});},                                          // buoy bell
   ()=>{const p=rand(-.8,.8);for(const d of[0,.32])sNoise(.13,{type:'bandpass',f0:620,f1:420,q:3,gain:.06,delay:d,pan:p});},                      // dog
   ()=>sNoise(.35,{type:'bandpass',f0:900,f1:500,q:2,gain:.03,att:.05,pan:rand(-.8,.8)})]];                                                       // shutter
+AMB_EV.borgo=[24,60,[AMB_EV.city[2][2],AMB_EV.city[2][3],
+  ()=>{const p=rand(-.7,.7);for(const d of[0,1.5,3])sTone(2.6,{type:'triangle',f0:392,f1:390,gain:.016,delay:d,pan:p});},                               // church bell
+  ()=>{const p=rand(-.8,.8);for(const d of[0,.11,.2,.34])sTone(.09,{f0:rand(3000,3600),f1:rand(3900,4500),gain:.006,delay:d,pan:p});}]];       // swifts
 let ambBed=null,ambT=20,rainBuf=null;
 function setAmbience(id){AMB=AMBS[id]?id:'wind';ambT=rand(12,30);if(AC)ambStart();}
 function mkRain(){ // four seconds of single soft drops over a very faint hiss: not white noise
