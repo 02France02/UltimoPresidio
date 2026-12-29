@@ -35,6 +35,6 @@ function spawnAt(initial){ // initial: fixed spot per player; later: the free sp
   const m=MODES[game.mode],s=(m&&m.spawn&&m.spawn(initial))||MAP.spawn[0];
   return [s[0]+(MP.on?-3+Math.max(0,MP.room.players.findIndex(q=>q.id===MP.id))*2:0),s[1]]; // by seat: the ids keep growing when people come and go
 }
-const VR = {on:false,session:null,ctl:null,left:null,snap:0,sw:0,prev:{},prevUI:{},pausing:false,vig:0,snapT:0}; // ctl = right controller (weapon), left = wrist panel + shield
+const VR = {on:false,session:null,ctl:null,left:null,snap:0,sw:0,prev:{},prevUI:{},pausing:false,vig:0,snapT:0,hx:0,hz:0,hold:false,face:null}; // ctl = right controller (weapon), left = wrist panel + shield
 const anyIn = f => f(player.pos) || [...MP.remotes.values()].some(r => f(r.pos)); // any player (local or remote) satisfies f(pos)
 

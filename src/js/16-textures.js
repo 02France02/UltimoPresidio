@@ -29,7 +29,7 @@ const mkRT=(N,o)=>{const t=new THREE.WebGLRenderTarget(N,N,Object.assign({depthB
 let bakeN=0;const bakeM=new THREE.Scene();
 const paint=(mats,fn)=>{for(const m of mats)bakeM.add(new THREE.Mesh(fsTri.geometry,m));bakes.push(fn);};
 function flushBakes(){ // all the programs are requested together (the driver builds them in parallel), then the pictures are drawn
-  renderer.setRenderTarget(nzRT);renderer.compile(bakeM,fsCam);bakeM.clear();for(;bakeN<bakes.length;bakeN++)bakes[bakeN]();renderer.setRenderTarget(null);}
+  offXR(()=>{renderer.setRenderTarget(nzRT);renderer.compile(bakeM,fsCam);bakeM.clear();for(;bakeN<bakes.length;bakeN++)bakes[bakeN]();renderer.setRenderTarget(null);});}
 const NZ=TOUCH?256:512,nzRT=mkRT(NZ,{type:THREE.HalfFloatType,anisotropy:1}),nz8=mkRT(NZ,{anisotropy:1});T.wet=nz8.texture;cloudMat.uniforms.uNz.value=T.wet; // fine for painting, 8 bit (cheaper to read) for the materials
 const nzMat=fsMat({},`
   float hs(vec2 p,uint s){uvec3 v=uvec3(uint(int(p.x)),uint(int(p.y)),s)*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;v^=v>>16u;v.x+=v.y*v.z;v.y+=v.z*v.x;return float((v.x^v.y)>>8u)/16777216.0;}

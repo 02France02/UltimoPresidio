@@ -191,7 +191,7 @@ const grenLeft=()=>{const g=throwSlot();return g?g.ammo+(g.reserve===Infinity?0:
 let hudT=0;
 function updateHud(dt){
   const w=W[curW],P=player,O=game.ob,mel=!!w.melee;
-  hudT-=dt;const slow=hudT<=0;if(slow)hudT=TOUCH?.045:.03; // canvases: 20-30 times a second
+  hudT-=dt;const slow=hudT<=0;if(slow)hudT=VR.on?.1:TOUCH?.045:.03; // canvases: 20-30 times a second (the wrist panel of the headset: 10)
   scanBolts();aimScan(dt);hudDamage(dt);hudGrenades();hudRadioMedals(dt);
   if(TOUCH)touchAssist(dt);
   if(xpAcc.t>0){xpAcc.t-=dt;if(xpAcc.t<=0)$('xp').classList.remove('on');}
