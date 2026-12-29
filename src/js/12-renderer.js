@@ -76,4 +76,6 @@ const rig = new THREE.Group(); scene.add(rig); rig.add(camera); // in VR the hea
 const fsCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),fsTri=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3)));fsTri.frustumCulled=false;
 const fsMat=(uniforms,fragmentShader,o)=>new THREE.ShaderMaterial(Object.assign({uniforms,depthTest:false,depthWrite:false,toneMapped:false,fog:false,
   vertexShader:'varying vec2 vUv;void main(){vUv=position.xy*0.5+0.5;gl_Position=vec4(position.xy,0.0,1.0);}',fragmentShader:'varying vec2 vUv;\n'+fragmentShader},o||{}));
-function fsDraw(mat,rt){fsTri.material=mat;renderer.setRenderTarget(rt||null);renderer.render(fsTri,fsCam);}
+// draw into a texture also during a VR session: there three.js would use the headset cameras and leave it black
+function offXR(fn){const x=renderer.xr.enabled,t=renderer.getRenderTarget();renderer.xr.enabled=false;try{return fn();}finally{renderer.xr.enabled=x;if(x&&renderer.xr.isPresenting)renderer.setRenderTarget(t);}}
+function fsDraw(mat,rt){fsTri.material=mat;renderer.setRenderTarget(rt||null);if(rt)offXR(()=>{renderer.setRenderTarget(rt);renderer.render(fsTri,fsCam);});else renderer.render(fsTri,fsCam);}

@@ -90,7 +90,7 @@ function applyEnv(e){ // sky, reflections, sun, fog and weather of a map
   hemi.color.setHex(E.hemi[0]);hemi.groundColor.setHex(E.hemi[1]);hemi.intensity=E.hemi[2];
   const es=new THREE.Scene(),dome=E.night?nightDome:sky; // reflections: photograph the sky
   es.add(dome);const gd=new THREE.Mesh(new THREE.CircleGeometry(4000,32),new THREE.MeshBasicMaterial({color:new THREE.Color(...E.gnd)}));gd.rotation.x=-Math.PI/2;gd.position.y=-4;es.add(gd);
-  if(envRT)envRT.dispose();envRT=pmrem.fromScene(es,0,.1,30000);scene.environment=envRT.texture;scene.add(dome);gd.geometry.dispose();gd.material.dispose();
+  if(envRT)envRT.dispose();envRT=offXR(()=>pmrem.fromScene(es,0,.1,30000));scene.environment=envRT.texture;scene.add(dome);gd.geometry.dispose();gd.material.dispose();
   {const c=vmFill.value.copy(hemi.color).lerp(FOG,.4),m=Math.max(c.r,c.g,c.b,.001);c.multiplyScalar(1/m).lerp(new THREE.Color(1,1,1),.55).multiplyScalar(1.5/E.exp);}
   groundWet.value=E.wet;clearFires();
   setWeather(E.weather);setAmbience(E.amb);

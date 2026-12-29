@@ -87,7 +87,7 @@ const MISSIONS=[
   objs:['Prendi il centro della base','Difendi il generatore','Recupera i moduli di memoria','Chiudi gli accessi al laboratorio','Abbatti il Titano artico'],
   bonus:{k:'time',v:600,t:'Completa la missione in meno di 10 minuti'},
   steps:[
-    {k:'clear',at:'B',t:'Libera il centro della base',allies:2,foes:[['fante',3,'B',8],['scudato',1,'B',6],['assalto',2,'B',9],['torretta',1,'B',7]],say:[[1,'Vega','Due dei nostri sono con te: Lupo e Grifo. Riportali a casa.']],end:['Bit','Generatore a terra. Mi serve un minuto e un quarto di corrente continua.']},
+    {k:'clear',at:'B',t:'Libera il centro della base',allies:2,foes:[['fante',3,'B',8],['scudato',1,'B',6],['assalto',2,'B',9],['torretta',1,'B',7]],say:[[1,'Vega','La squadra è con te. Riportali tutti a casa.']],end:['Bit','Generatore a terra. Mi serve un minuto e un quarto di corrente continua.']},
     {k:'protect',at:'B',sec:75,hp:1700,name:'Generatore',allies:2,t:'Difendi il generatore',flow:{k:['segugio','fante','assalto','granatiere','segugio','fante','bomber'],max:8,every:2.4,tot:99},
       say:[[26,'ORACOLO','CALCOLO: 4 MINUTI ALLA VOSTRA FINE.'],[44,'Bit','Non ascoltarlo. Metà carica.']],end:['Bit','Carico! Le porte dei depositi sono aperte per due minuti.']},
     {k:'collect',at:['hack1','hack2','C','vip'],n:4,lim:170,allies:2,t:'Recupera i moduli di memoria',foes:[['fante',2,'hack1',7],['assalto',1,'hack2',7],['corazzato',1,'C',6],['fante',1,'vip',7]],flow:{k:['segugio','fante'],max:7,every:6,tot:10},end:['Sarti','Sono i suoi ricordi. Senza, dovrà tornare al nucleo principale: nel deserto.']},

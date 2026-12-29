@@ -97,16 +97,16 @@ function fillTurret(P){return a=>{const D=0x202328,G=0x3a3f46;
 };}
 ET.torretta={label:'Torretta',score:160,hp:230,speed:0,range:[0,1],dmg:5,bspd:75,sight:42,metal:true,noDrop:true,noTag:true,still:true,r:.42,h:1.15,hit:[[.98,.27,1],[.55,.26,.7]],
   build:team=>Object.assign(mkRig(rigGeo('turret'+team+(MAP?MAP.id:''),TBON,fillTurret(palOf(team)),1.1,.6)),{hk:0,fk:0}),
-  init(n){n.hold=true;if(n.team==='a')n.maxHp=n.hp=n.K.hp;},
+  init(n){n.hold=true;n.A=n.team==='a'||n.owner>0;if(n.A)n.maxHp=n.hp=n.K.hp;},
   armor(n,dmg,dir,head,by){return dir&&facing(n,dir)<-.4?dmg*2.2:dmg;},
   anim(n,dt){const s=n.s,b=s.b,f=n.fl||0;s.fk=damp(s.fk,0,20,dt);s.hk=damp(s.hk,0,9,dt);b.base.rotation.y=-n.yaw;b.gun.rotation.x=-(((f>>8)&63)/31.5-1);b.bar.position.z=.3-s.fk*.07;b.yaw.rotation.z=s.hk*.05;},
   upd(n,dt){const p=n.obj.position,K=n.K;n.tgT-=dt;if(n.tgT<=0||!n.tg||!n.tg.alive){n.tgT=.5;acquire(n);}const seen=aimTGT(n.tg),dx=TGT.pos.x-p.x,dz=TGT.pos.z-p.z,d=Math.hypot(dx,dz);
     n.losT-=dt;if(n.losT<=0){n.losT=.15;n.los=seen&&!(n.blindT>0)&&d<K.sight&&sees(_se.set(p.x,p.y+1,p.z),TGT.chest);}if(!seen)n.los=false;
-    const want=n.los?Math.atan2(dx,dz):n.yaw+Math.sin(time*.7+n.id)*.6,df=angDiff(want,n.yaw),mx=(n.los?(n.team==='a'?4:2.3):.7)*dt;n.yaw+=clamp(df,-mx,mx);n.obj.rotation.y=n.yaw;
+    const want=n.los?Math.atan2(dx,dz):n.yaw+Math.sin(time*.7+n.id)*.6,df=angDiff(want,n.yaw),mx=(n.los?(n.A?4:2.3):.7)*dt;n.yaw+=clamp(df,-mx,mx);n.obj.rotation.y=n.yaw;
     n.pit=damp(n.pit,n.los?clamp(Math.atan2(TGT.chest.y-p.y-.95,d),-.9,.95):0,8,dt);n.fl=(Math.round((n.pit+1)*31.5)&63)<<8;
-    if(n.los&&!n.was){n.was=true;n.fireT=Math.max(n.fireT,n.team==='a'?.25:.75);foeSnd('turret',p);}if(!n.los&&n.seeT>2)n.was=false;n.seeT=n.los?0:n.seeT+dt;
-    n.fireT-=dt;if(n.burst>0){n.burstT-=dt;if(n.burstT<=0){n.burstT=.1;n.burst--;const o=_bo.set(p.x+Math.sin(n.yaw)*.85,p.y+.95+Math.sin(n.pit)*.8,p.z+Math.cos(n.yaw)*.85);foeBolt(n,o,aimDir(n,o,null,K.bspd,n.team==='a'?.5:1.1),K.bspd,K.dmg*(n.team==='a'?1.5:1));n.s.fk=1;shotFx(n,o,'foeSmg');}}
-    else if(n.los&&Math.abs(df)<.12&&n.fireT<=0){n.burst=n.team==='a'?6:9;n.burstT=0;n.fireT=(n.team==='a'?.9:rand(1.3,2.1)*dm().cd);}
+    if(n.los&&!n.was){n.was=true;n.fireT=Math.max(n.fireT,n.A?.25:.75);foeSnd('turret',p);}if(!n.los&&n.seeT>2)n.was=false;n.seeT=n.los?0:n.seeT+dt;
+    n.fireT-=dt;if(n.burst>0){n.burstT-=dt;if(n.burstT<=0){n.burstT=.1;n.burst--;const o=_bo.set(p.x+Math.sin(n.yaw)*.85,p.y+.95+Math.sin(n.pit)*.8,p.z+Math.cos(n.yaw)*.85);foeBolt(n,o,aimDir(n,o,null,K.bspd,n.A?.5:1.1),K.bspd,K.dmg*(n.A?1.5:1));n.s.fk=1;shotFx(n,o,'foeSmg');}}
+    else if(n.los&&Math.abs(df)<.12&&n.fireT<=0){n.burst=n.A?6:9;n.burstT=0;n.fireT=(n.A?.9:rand(1.3,2.1)*dm().cd);}
     n.K.anim(n,dt);},
   die:mechDeath};
 
@@ -123,7 +123,7 @@ const bossBar=()=>{const u=npcs.find(n=>n.alive&&n.K.boss&&n.team!=='a')||drones
 const warmL=[];let warmT=0,warmId='';
 function warmUnits(dt){
   if(warmId!==MAP.id){warmId=MAP.id;if(!isGuest())coverPoints();warmL.length=0;UMrim.value=MAP.env.night?.15:.07;for(const k in KGUN)for(const v of[1,2])warmL.push(['sold:'+k+'e'+MAP.id+v,k==='corazzato'?JBON:SBON,()=>fillSoldier(k,palOf('e'),v,false),1.7,.95]);
-    for(const v of[1,2])warmL.push(['sold:fantea'+MAP.id+v,SBON,()=>fillSoldier('fante',palOf('a'),v,true),1.7,.95]);warmL.push(['hounde'+MAP.id,HBON,()=>fillHound(palOf('e')),1.1,.5]);}
+    for(const k of MP.on?['giocatore','fante']:['fante'])for(const v of[1,2])warmL.push(['sold:'+k+'a'+MAP.id+v,SBON,()=>fillSoldier(k,palOf('a'),v,true),1.7,.95]);warmL.push(['hounde'+MAP.id,HBON,()=>fillHound(palOf('e')),1.1,.5]);}
   if(!warmL.length||(warmT-=dt)>0)return;warmT=.12;const [k,b,f,r,m]=warmL.shift();if(!RIGS[k])rigGeo(k,b,f(),r,m);
 }
 {const s=mkRig(rigGeo('warm',TBON,fillTurret(PAL_E.deposito),1,0));s.g.position.y=-80;s.mesh.frustumCulled=false;let k=0;s.mesh.onAfterRender=()=>{if(++k>3)setTimeout(()=>{scene.remove(s.g);freeRig(s);});};scene.add(s.g);} // compiles the shader while the page is loading

@@ -147,7 +147,7 @@ function skillWorld(k,by,x,z,y,yaw){ // host / single player
     let tx=x,tz=z;for(const [d,a] of [[2,0],[2,.6],[2,-.6],[1.2,0],[1.4,1.6],[1.4,-1.6]]){const qx=x-Math.sin(yaw+a)*d,qz=z-Math.cos(yaw+a)*d;if(roomAt(qx,qz,0,.5)){tx=qx;tz=qz;break;}}x=tx;z=tz;}
   if(k==='torretta'){
     const old=turrets.findIndex(t=>t.by===by);if(old>=0)turretOff(old);
-    const n=spawnSoldier(ET.torretta?'torretta':'fante',{team:'a',x,z,hold:true,name:'Torretta'});n.owner=by;n.yaw=yaw+Math.PI;n.fireT=.6;turrets.push({n,by,end:skClock+35});
+    const n=spawnSoldier(ET.torretta?'torretta':'fante',{team:duel()&&by!==me()?'e':'a',owner:by,x,z,hold:true,name:'Torretta'});n.yaw=yaw+Math.PI;n.fireT=.6;turrets.push({n,by,end:skClock+35});
   }
   mpEv(['ska',k,by,r2(x),r2(z)]);skillShow(k,by,x,z);
 }
@@ -161,7 +161,7 @@ function skillShow(k,by,x,z){
     g.position.set(x,groundAt(x,z,2),z);scene.add(g);crates.push({g,x,z,end:skClock+SKILLS.cassa.dur,am:0});}
   else if(k==='ombra'){if(r){r.cloakU=time+SKILLS.ombra.dur;ghost(r.obj,true);r.gh=true;}}
   else if(k==='luce'){if(r)r.cloakU=0;}
-  else if(k==='torretta'&&r)feed(r.name+' ha piazzato una torretta');
+  else if(k==='torretta'&&r)feed((foe?"L'avversario":r.name)+' ha piazzato una torretta');
 }
 const CRATE_R=4.5,ghostMat=new THREE.MeshBasicMaterial({color:0x6fc8e8,transparent:true,opacity:.13,depthWrite:false,blending:THREE.AdditiveBlending});
 function ghost(o,on){o.traverse(m=>{if(!m.isMesh)return;if(on){if(!m.userData.m0){m.userData.m0=m.material;m.material=ghostMat;}}else if(m.userData.m0){m.material=m.userData.m0;delete m.userData.m0;}});}
@@ -179,7 +179,7 @@ function skillTick(dt){ // every frame while the local player is in the match
   if(s.on>0){s.on=Math.max(0,s.on-dt);
     if(s.id==='ombra'&&P.cloak){const a=W[curW].ammo;if(a<skAmmo){s.on=0;feed('Ti sei scoperto');}skAmmo=a;}
     if(s.on===0&&s.id!=='cassa')skillEnd();}
-  if(scanT>0){scanT=Math.max(0,scanT-dt);scanC-=dt;if(scanC<=0){scanC=.25;for(const n of npcs)if(n.alive&&n.team!=='a')xray(n.obj);for(const d of drones)if(d.alive)xray(d.obj);if(duel())for(const r of MP.remotes.values())if(r.alive)xray(r.obj);}
+  if(scanT>0){scanT=Math.max(0,scanT-dt);scanC-=dt;if(scanC<=0){scanC=.25;for(const n of npcs)if(n.alive&&n.team!=='a')xray(n.obj);for(const d of drones)if(d.alive)xray(d.obj);if(duel())for(const r of MP.remotes.values())if(r.alive&&!(time<r.cloakU))xray(r.obj);}
     xrayMat.opacity=.42*Math.min(1,scanT)*(.85+.15*Math.sin(time*9));if(scanT===0)xrayOff();}
   game.scanT=scanT;
   for(let i=crates.length-1;i>=0;i--){const c=crates[i];

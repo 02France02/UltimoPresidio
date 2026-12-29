@@ -106,7 +106,7 @@ function fillSoldier(kind,P,v,ally){return a=>{
     a('ext',cb(.36,.15,.02,.006),0x2a3a44,SF.glass,0,.36,0);for(const s of[-1,1]){a('ext',cb(.05,1.1,.05,.014),0x15171a,SF.hard,s*.345,-.03,0);a('ext',cb(.36,.06,.012,.004),P.acc,SF.plate,s*.13,-.1,.026,0,0,s*.55);a('ext',cb(.05,.05,.03,.01),P.glow,SF.glow,s*.27,.47,.02);}
     a('ext',cb(.5,.05,.02,.006),0x3a3d42,SF.steel,0,-.42,.022);a('ext',cb(.06,.2,.06,.014),0x0d0e10,SF.rubber,0,.05,-.05);
   }
-  GUNS[KGUN[kind]||'rifle'].f(a,P);
+  if(kind!=='giocatore')GUNS[KGUN[kind]||'rifle'].f(a,P); // a player holds the real weapon: 78-avatars.js
 };}
 function mkSoldier(kind,team){ // -> pose state `s`: {g, b (bones), cr, aim, rl, ...}
   const v=Math.random()<.5?1:2,key='sold:'+kind+team+(MAP?MAP.id:'')+v;
@@ -140,6 +140,7 @@ function animSoldier(s,walk,amp,dt,lat=0,fwd=1){
   else if(shd)G.position.set(-.3,.3+br*.004,.3-s.fk*.05);
   else G.position.set(lerp(-.03,-.105,s.aim)+sn*amp*.02*low,lerp(.13,.4,s.aim)+br*.005-rl*.1+Math.abs(cs)*amp*.02,lerp(.25,.27,s.aim)-s.fk*.06);
   G.rotation.set((jug?0:lerp(.55,0,s.aim))-lean-s.pit*.55*s.aim-s.fk*.07-rl*.45,lerp(jug||shd?0:.75,-(sn*amp*.036),s.aim),rl*.5-low*.15,'YXZ');
+  if(s.sl>0){const q=Math.sin(s.sl*3.14);G.position.x+=.34*q*(s.sl-.35);G.position.z+=.2*q;G.position.y+=.06*q;} // knife
   G.updateMatrix();_hR.set(0,-.05,-.005).applyMatrix4(G.matrix);const lh=s.gun.lh;_hL.set(lh[0],lh[1],lh[2]).applyMatrix4(G.matrix);
   if(rl>0){const k=smooth(.1,.3,s.rl)-smooth(.55,.75,s.rl);_hL.lerp(_e1.set(.12,.03,.17),k);} // hand to the pouch and back
   if(s.thr>0){const t=s.thr;_hL.set(lerp(.26,.12,smooth(.4,.7,t)),lerp(lerp(.2,.62,smooth(0,.4,t)),.35,smooth(.5,.9,t)),lerp(-.22,.42,smooth(.4,.65,t)));}
