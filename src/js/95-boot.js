@@ -1,9 +1,13 @@
 /* ================================================================== BOOT */
 let savedQ=null;try{for(const id of ['foes','diff','dur','quality']){const v=localStorage.getItem('up_'+id);if(v!==null)$(id).value=v;}savedQ=localStorage.getItem('up_quality');}catch(_){}
 if(TOUCH)show('thint',true);
+// The page is drawn between one step and the next: the loading sign says what is going on
+const bootStep=t=>{$('loadt').textContent=t;return new Promise(r=>setTimeout(r,document.hidden?0:50));};
+await bootStep('Costruisco il campo');
 loadMap('deposito');
-if(savedQ===null)$('quality').value=autoLevel(); // no choice saved: measured (see 34-post)
-applyQuality($('quality').value);warm();
+await bootStep('Preparo luci ed effetti');
+if(savedQ===null){applyQuality(TOUCH?'media':'alta');await warmWait();$('quality').value=autoLevel();} // no choice saved: measured (see 34-post)
+applyQuality($('quality').value);await warmWait();
 renderHelp();
 try{const s=JSON.parse(localStorage.getItem('up_set')||'null');if(s)for(const id in s){const el=$(id);if(el){if(el.type==='checkbox')el.checked=!!s[id];else el.value=s[id];}}}catch(_){}
 applySettings();

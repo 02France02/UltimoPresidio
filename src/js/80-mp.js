@@ -218,6 +218,7 @@ function mpRenderRoom(){
   const r=MP.room;if(!r)return;show('mp1',false);show('mp2',true);
   $('mpcodebig').textContent=r.code;$('mpdurtxt').textContent=roomText(r);const L=$('mplist');L.textContent='';
   for(const p of r.players){const d=document.createElement('div');d.textContent=(p.id===r.host?'★ ':'')+p.name+(p.id===MP.id?' (tu)':'');L.append(d);}
+  {const m=MODES[r.mode];menuMap(m&&m.mapFor?m.mapFor(r.mission):r.map);} // loaded while waiting, so everybody starts together
   const lead=MP.id===r.host;show('mpstart',lead);show('mpwait',!lead);
 }
 function mpLobbyReset(msg){MP.room=null;MP.id=0;show('mp1',true);show('mp2',false);mpStatus(msg);}

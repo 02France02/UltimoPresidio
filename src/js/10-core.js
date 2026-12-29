@@ -3,6 +3,7 @@ import { Sky } from 'three/addons/objects/Sky.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+window.__js=true; // the engine has arrived: from here on it is only a matter of waiting (see page.html)
 const V3 = THREE.Vector3;
 const $ = id => document.getElementById(id);
 const rand = (a=1,b)=> b===undefined ? Math.random()*a : a+Math.random()*(b-a);

@@ -56,7 +56,7 @@ function pickupApply(k,wst){
   SND.pickup();
 }
 const enc=v=>isFinite(v)?v:-1,dec=v=>v<0?Infinity:v; // Infinity does not survive JSON
-function initWeapon(i,wst){const w=W[i];w.ammo=wst?wst.ammo:w.mag;w.reserve=wst?wst.reserve:w.res0;w.reloading=false;if(i===IDX.shield&&!wst){player.rsHp=RS_MAX;player.rsBroken=false;}}
+function initWeapon(i,wst){const w=W[i];SND.prep(w);w.ammo=wst?wst.ammo:w.mag;w.reserve=wst?wst.reserve:w.res0;w.reloading=false;if(i===IDX.shield&&!wst){player.rsHp=RS_MAX;player.rsBroken=false;}}
 function equipSwap(slot,newIdx,wst){inv[slot]=newIdx;initWeapon(newIdx,wst);W[curW].reloading=false;switchTo=newIdx;hudWeapon();feed(W[newIdx].name);SND.pickup();}
 function dropWeapon(idx,x,z,ammo,reserve,yaw){
   const r=spawnPickup(KIND_OF[idx],x-Math.sin(yaw)*1.1,z-Math.cos(yaw)*1.1,true)||spawnPickup(KIND_OF[idx],x,z,true,true);

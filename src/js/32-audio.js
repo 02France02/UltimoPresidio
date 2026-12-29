@@ -98,6 +98,7 @@ function foleyBuffer(id){
 function sPlay(buf,gain,rate=1,pan){const s=AC.createBufferSource(),g=AC.createGain();s.buffer=buf;s.playbackRate.value=rate;g.gain.value=gain;s.connect(g);aOut(g,pan);s.start();}
 const SND={
   shot(id,quiet){if(!AC)return;const k=quiet?'quiet':SHOTS[id]?id:id==='shield'?'pistol':'rifle';sPlay(shotBuffer(k),SHOTS[k].vol,rand(.96,1.05)*(quiet&&id==='pistol'?1.12:1));},
+  prep(w){if(AC&&!w.melee&&!w.grenade){shotBuffer(SHOTS[w.id]?w.id:w.id==='shield'?'pistol':'rifle');if(w.quiet)shotBuffer('quiet');}}, // the sound of a weapon is computed when it is taken, not at the first shot
   gun(id,gain=.55){if(AC)sPlay(foleyBuffer(id),gain,rand(.95,1.06));},
   click(g=.3,f=3000,d=0){sNoise(.035,{type:'bandpass',f0:f,q:3,gain:g,delay:d});},
   boom(dist){const g=1/(1+dist*.045);sNoise(1.7,{f0:900,f1:45,gain:1.7*g});sTone(.75,{f0:72,f1:27,gain:1.4*g});sNoise(.25,{type:'highpass',f0:800,gain:.5*g});},

@@ -376,7 +376,8 @@ const mFlash=new THREE.Group();mFlash.name='mflash';mFlash.visible=false;
  T.mflash=new THREE.CanvasTexture(c);T.mflash.colorSpace=THREE.SRGBColorSpace;T.mflash.repeat.set(.25,1);
  const mat=new THREE.MeshBasicMaterial({map:T.mflash,color:new THREE.Color(5.5,4,2.3),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
  const pl=(w,h,v0,v1)=>{const g=new THREE.PlaneGeometry(w,h),u=g.attributes.uv;for(let i=0;i<4;i++)u.setY(i,u.getY(i)?v1:v0);return g;};
- mFlash.add(new THREE.Mesh(pl(.34,.34,.5,1),mat));for(const a of [0,Math.PI/2]){const g=pl(.52,.20,0,.5);g.translate(.26,0,0);g.rotateY(Math.PI/2);g.rotateZ(a);mFlash.add(new THREE.Mesh(g,mat));}}
+ mFlash.add(new THREE.Mesh(pl(.34,.34,.5,1),mat));for(const a of [0,Math.PI/2]){const g=pl(.52,.20,0,.5);g.translate(.26,0,0);g.rotateY(Math.PI/2);g.rotateZ(a);mFlash.add(new THREE.Mesh(g,mat));}
+ W[0].muzzle.add(mFlash);} // in the scene from the start: its shader is compiled with the others
 
 // empty cases
 const shells=[];

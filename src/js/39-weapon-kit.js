@@ -96,7 +96,7 @@ const wGroup=(parent,x=0,y=0,f=0)=>{const g=new THREE.Group();g.position.set(x,y
    grip: right hand on a pistol grip, finger on the trigger · fist: same, closed · fore: LEFT hand under a handguard · pist: LEFT hand wrapped around the right one */
 const VZ=1/.72;
 // skin around a list of round cones {a,b,ra,rb,fin}, melted together where they touch (field + surface nets): a glove instead of separate sausages
-function wBlob(L,H=.0044,K=300){
+function wBlob(L,H=TOUCH?.0058:.0044,K=300){
   const lo=[9,9,9],hi=[-9,-9,-9],cut=.017;for(const c of L)for(const [p,r] of [[c.a,c.ra],[c.b,c.rb]])for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],p[i]-r-cut);hi[i]=Math.max(hi[i],p[i]+r+cut);}
   const n=[0,1,2].map(i=>Math.ceil((hi[i]-lo[i])/H)+1),nx=n[0],nxy=n[0]*n[1],F=new Float32Array(nxy*n[2]);
   const dist=(c,x,y,z)=>{const [ax,ay,az]=c.a,dx=c.b[0]-ax,dy=c.b[1]-ay,dz=c.b[2]-az,t=clamp(((x-ax)*dx+(y-ay)*dy+(z-az)*dz)/(dx*dx+dy*dy+dz*dz||1),0,1);return Math.hypot(x-ax-dx*t,y-ay-dy*t,z-az-dz*t)-lerp(c.ra,c.rb,t);};

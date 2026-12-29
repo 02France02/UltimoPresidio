@@ -1,7 +1,7 @@
 /* ================================================================== PROCEDURAL TEXTURES */
 function hash(x,y,s){let n=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(s,1442695041);n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967296;}
 function vnoise(x,y,px,py,s){const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);
-  const x0=((xi%px)+px)%px,x1=(x0+1)%px,y0=((yi%py)+py)%py,y1=(y0+1)%py;
+  let x0=xi%px,y0=yi%py;if(x0<0)x0+=px;if(y0<0)y0+=py;let x1=x0+1,y1=y0+1;if(x1>=px)x1-=px;if(y1>=py)y1-=py;
   const a=hash(x0,y0,s),b=hash(x1,y0,s),c=hash(x0,y1,s),d=hash(x1,y1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
 function fbm(u,v,oct,bx,by,s){let a=0,amp=.5,tot=0;for(let i=0;i<oct;i++){a+=amp*vnoise(u*bx,v*by,bx,by,s+i*19);tot+=amp;amp*=.5;bx*=2;by*=2;}return a/tot;}
 function cnv(n){const c=document.createElement('canvas');c.width=c.height=n;return c;}

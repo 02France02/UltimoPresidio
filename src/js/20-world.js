@@ -158,5 +158,6 @@ function loadMap(id){
   for(const l of [decals,scorches,bloods])for(const x of l)(x.m||x).visible=false;for(const d of debris){d.t=9;d.m.visible=false;}
   MAP=m;m.lim=m.b-3;R=mulberry(m.seed||20261);
   applyEnv(m.env);m.build();bakeWorld();
+  {let n=0;world.traverse(o=>{if(o.isPointLight)n++;});for(;n<2;n++)world.add(new THREE.PointLight(0,0,1));} // always two lights of the map: with another number every shader would be compiled again
   scene.updateMatrixWorld(true);
 }

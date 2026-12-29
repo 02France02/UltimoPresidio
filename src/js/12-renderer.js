@@ -6,6 +6,7 @@ renderer.xr.enabled = true; // WebXR (Meta Quest): has no effect until a VR sess
 renderer.shadowMap.type = THREE.PCFShadowMap; // the filter is ours (getShadow below)
 renderer.toneMapping = THREE.CustomToneMapping; // ACES + the colour grading of the map (below)
 renderer.toneMappingExposure = 0.62;
+Object.defineProperty(THREE.Material.prototype,'forceSinglePass',{get:()=>true,set(){}}); // see-through two-sided things in one draw: in two, three.js also looks for their program again at every frame
 const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), TOUCH?4:8);
 
 /* Changes to the three.js shader pieces shared by every material. GR is one array handed by reference to all of them (filled by applyEnv in 14-sky):

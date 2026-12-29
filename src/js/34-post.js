@@ -110,15 +110,20 @@ function autoLevel(){
   const a=TOUCH?'media':'alta',t=ms(a);return TOUCH?(t<5?'alta':t>22?'bassa':'media'):t<5?'ultra':t<20?'alta':t<34?'media':'bassa'; // autoRes corrects a wrong guess
 }
 /* Compiles everything now: one frame with all the objects of the scene visible, so the first shot or explosion does not stutter. */
-let warmK='';
-function warm(){
+let warmK='',warmG=null;
+function warm(){const f=warmStart();if(f)f();}
+async function warmWait(){const f=warmStart();if(!f)return;const t=performance.now();while(performance.now()-t<20000&&renderer.info.programs.some(p=>!p.isReady()))await new Promise(r=>setTimeout(r,25));f();} // same, without freezing the page while the driver works (nothing else may draw meanwhile)
+function warmStart(){ // asks for everything; returns what draws and tidies up, or nothing if already done
   const wk=MAP.id+Q.pr+!!Q.post;if(warmK===wk)return;warmK=wk; // already done for this map and way of drawing
   const n0=npcs.length,d0=drones.length;for(const k in ET)try{spawnSoldier(k,{x:0,z:0});}catch(_){}for(const k in DT)try{spawnDrone(k);}catch(_){} // one enemy of each kind, removed below
+  if(!warmG){warmG=new THREE.Group();for(const m of [beamMat,warnMat,warnMat2])warmG.add(new THREE.Mesh(warnGeo2,m));warmG.add(mkRing());for(const k in PK)try{warmG.add(PK[k].make());}catch(_){}} // things made only when they are needed. Kept: a program without materials is thrown away
+  scene.add(warmG);
   const off=[],cul=[],was=renderer.getRenderTarget(),t=Q.post?sceneRT:was;scene.traverse(o=>{if(!o.visible&&!o.userData.shadow){off.push(o);o.visible=true;}if(o.frustumCulled&&(o.isMesh||o.isPoints)){cul.push(o);o.frustumCulled=false;}});
   const sk=E=>{sky.visible=!E.night;nightDome.visible=!!E.night;};sk(ENV);const l=[];scene.traverse(o=>{if(o.isLight&&off.includes(o)){o.visible=false;l.push(o);}}); // hidden lights stay hidden: their number is part of the shaders
   renderer.setRenderTarget(t);renderer.compile(scene,camera); // asks for everything first: the driver works in parallel
   if(Q.post){const s=new THREE.Scene();for(const m of [aoMat,aoBlur,downMat,upMat,rayMat])s.add(new THREE.Mesh(fsTri.geometry,m));renderer.setRenderTarget(aoRT);renderer.compile(s,fsCam);s.clear();s.add(new THREE.Mesh(fsTri.geometry,fx));renderer.setRenderTarget(Q.aa?ldrRT:null);renderer.compile(s,fsCam);renderer.setRenderTarget(t);}
-  renderer.render(scene,camera);renderer.setRenderTarget(was);
+  return ()=>{
+  renderer.setRenderTarget(t);renderer.render(scene,camera);renderer.setRenderTarget(was);scene.remove(warmG);
   for(const o of off)o.visible=false;for(const o of cul)o.frustumCulled=true;
-  while(npcs.length>n0)removeSoldier(npcs[npcs.length-1]);while(drones.length>d0)removeDrone(drones[drones.length-1]);sunFarN=0;
+  while(npcs.length>n0)removeSoldier(npcs[npcs.length-1]);while(drones.length>d0)removeDrone(drones[drones.length-1]);sunFarN=0;};
 }

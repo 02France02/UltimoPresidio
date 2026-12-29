@@ -8,16 +8,19 @@ function resetGame(){applyClass();player.maxHp=MOD.hp;game.over=null;game.ob=obN
   barrelSpecs.forEach(sp=>{if(!sp.alive)spawnBarrel(sp);});restoreBreakables(true);restoreBunkers(true);
   Object.assign(player,{hp:player.maxHp,cloak:0,shield:0,armor:0,adrenT:0,adrK:0,shieldUp:false,rsHp:RS_MAX,rsT:3,rsBroken:false,slideT:0,slideCd:0,cPrev:false,vault:null,roll:0,lastHurt:9,invT:0,respawnT:0,yaw:0,pitch:0,alive:true,recP:0,recY:0,shake:0,dip:0,deadT:0,crouchT:0});{const sp=spawnAt(true);player.pos.set(sp[0],0,sp[1]);}player.vel.set(0,0,0);
   W.forEach(w=>{w.ammo=w.mag;w.reserve=w.res0===Infinity?Infinity:Math.min(w.resMax,Math.round(w.res0*MOD.ammo));w.reloading=false;w.cool=0;w.g.visible=false;});
-  {const l=loadout();for(let i=0;i<4;i++)inv[i]=l[i]&&IDX[l[i]]!==undefined?IDX[l[i]]:-1;}curW=inv.find(i=>i>=0);switchTo=-1;switchT=0;W[curW].g.visible=true;hudWeapon();
+  {const l=loadout();for(let i=0;i<4;i++)inv[i]=l[i]&&IDX[l[i]]!==undefined?IDX[l[i]]:-1;}for(const i of inv)if(i>=0)SND.prep(W[i]);curW=inv.find(i=>i>=0);switchTo=-1;switchT=0;W[curW].g.visible=true;hudWeapon();
   Object.assign(game,{duel:{},supT:10,deaths:0,wave:0,score:0,kills:0,queue:[],between:2.2,dmgFx:0,dmgDirT:0,hitT:0,medals:[],xpM:0,crM:0,ups:[],end:null,t0:time,lv0:PROF.lvl});
 }
+// Shows the loading sign, lets the browser paint it, then does the heavy work
+function busy(txt,fn){$('loadt').textContent=txt;show('loading',true);setTimeout(()=>{try{fn();}finally{show('loading',false);}},60);}
+function playNow(){const m=MODES[game.sel.mode],id=m&&m.mapFor?m.mapFor(game.sel.mission):game.sel.map;if(MAP.id===id)startGame();else busy('Carico la mappa',startGame);}
 function show(id,on){$(id).classList.toggle('hidden',!on);}
 function startGame(){if(VR.on)uiClose();
-  initAudio();sens=+$('sens').value;applyQuality(VR.on?'vr':$('quality').value);
+  initAudio();sens=+$('sens').value;
   // what to play: the room decides online, the menu (game.sel) when alone
   const o=MP.on?{mode:MP.room.mode,map:MP.room.map,mission:MP.room.mission}:game.sel;menuLeave();
   game.mode=MODES[o.mode]?o.mode:'coop';game.mission=o.mission||null;{const m=MODES[game.mode];if(m.mapFor)o.map=m.mapFor(game.mission);} // a mission brings its own map
-  if(MAP.id!==o.map){restoreBunkers(true);loadMap(o.map);warm();}
+  if(MAP.id!==o.map){restoreBunkers(true);loadMap(o.map);}applyQuality(VR.on?'vr':$('quality').value);warm();
   resetGame();if(!isGuest()&&!MODES[game.mode].noCrates)placeMapWeapons();
   game.duration=(MODES[game.mode].noTime?0:(MP.on?(MP.room&&MP.room.dur)||0:+$('dur').value)||0)*60;game.timeLeft=game.duration;
   game.foes=MP.on?(MP.room&&MP.room.foes)||'both':$('foes').value;game.diff=MP.on?(MP.room&&MP.room.diff)||'normal':$('diff').value;
@@ -49,7 +52,7 @@ function die(){ // you drop, the world goes on, and you are back 2 seconds later
   if(isGuest())mpToHost(['dn']);else{const m=MODES[game.mode];if(m.onDeath)m.onDeath(me());}
   if(duel()){const k=player.lastAtk&&time-player.lastAtk.t<4?player.lastAtk.id:0;player.lastAtk=null;if(isGuest())mpToHost(['kl',k,MP.id]);else duelKill(k,MP.id);}
 }
-$('start').onclick=()=>startGame();$('retry').onclick=()=>startGame();
+$('start').onclick=$('retry').onclick=playNow;
 $('resume').onclick=()=>{if(NOLOCK)resumeGame();else lock();};
 document.addEventListener('pointerlockchange',()=>{if(NOLOCK)return;if(document.pointerLockElement===canvas)resumeGame();else pauseGame();});
 addEventListener('blur',()=>{if(!NOLOCK)pauseGame();});

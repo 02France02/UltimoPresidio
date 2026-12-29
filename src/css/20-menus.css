@@ -24,7 +24,8 @@
   .ov .btn.sec{background:rgba(255,255,255,.12);color:#fff}.ov .btn.sec:hover{background:rgba(255,255,255,.22)}
   .ov .btn.dng{background:#b8382b;color:#fff}.ov .btn.dng:hover{background:#d2483a}
   .btn.sm{padding:8px 18px;background:var(--acc);border:0;color:#15110a;font:700 14px var(--fc);cursor:pointer;min-height:40px}
-  #loading{position:fixed;inset:0;z-index:60;background:#0b0d0f;display:flex;align-items:center;justify-content:center;font:600 20px var(--fc);text-align:center;padding:20px}
+  #loading{position:fixed;inset:0;z-index:60;background:#0b0d0f;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;font:600 20px var(--fc);text-align:center;padding:20px}
+  #loading i{width:180px;height:4px;background:linear-gradient(90deg,transparent,var(--acc),transparent) no-repeat;background-size:100% 100%;animation:ldg 1.1s linear infinite}@keyframes ldg{0%{transform:translateX(-60px) scaleX(.3)}50%{transform:scaleX(1)}100%{transform:translateX(60px) scaleX(.3)}} /* transform only: it keeps moving while the page is busy */
 
   /* ---------- main menu */
   #menu{background:none;padding:0}

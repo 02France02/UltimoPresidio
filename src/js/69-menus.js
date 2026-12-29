@@ -100,7 +100,7 @@ const ACT={
   nav:s=>nav(s),
   opt(id,v){$(id).value=v;$(id).dispatchEvent(new Event('change'));$('mp'+id).value=v;drawScr();},
   mode(k){game.sel.mode=k;drawScr();},map(k){game.sel.map=k;drawScr();},mis(k){menuPick=k;drawScr();},
-  go(){if(scr==='camp'){const m=missions().find(x=>x.id===menuPick);if(!m)return;game.sel={mode:'camp',map:m.map,mission:m.id};}else game.sel.mission=null;startGame();},
+  go(){if(scr==='camp'){const m=missions().find(x=>x.id===menuPick);if(!m)return;game.sel={mode:'camp',map:m.map,mission:m.id};}else game.sel.mission=null;playNow();},
   wsel(i){armSel=+i;drawScr();},
   buy(){const w=W[armSel],c=wCost(w);if(PROF.own.includes(w.id)||PROF.lvl<wLvl(w)||PROF.cr<c)return;PROF.cr-=c;PROF.own.push(w.id);bought(w.name+' è tuo');},
   upg(k){const w=W[armSel],u=PROF.upg[w.id]||(PROF.upg[w.id]={}),l=u[k]||0;if(l>=UPG_MAX||PROF.cr<upgCost(l))return;PROF.cr-=upgCost(l);u[k]=l+1;bought();},
@@ -186,7 +186,7 @@ const thumb=m=>{if(THUMB[m.id])return 'background-image:url('+THUMB[m.id]+')';co
 function menuMap(id){ // the chosen map is loaded behind the menu: the preview is the real thing
   if(!MAPS[id]||MAP.id===id||VR.on){if(mapWait&&MAP.id===id){clearTimeout(mapWait);mapWait=null;show('mload',false);}return;}
   clearTimeout(mapWait);show('mload',true);
-  mapWait=setTimeout(()=>{mapWait=null;show('mload',false);if(game.state!=='menu')return;restoreBunkers(true);loadMap(id);shot=time+.15;drawPlan();},60);
+  mapWait=setTimeout(()=>{mapWait=null;if(game.state!=='menu'){show('mload',false);return;}restoreBunkers(true);loadMap(id);warm();shot=time+.15;drawPlan();show('mload',false);},60);
 }
 function mapPhoto(){ // small picture of the current view for the map cards
   if(THUMB[MAP.id])return;composer.render();const c=document.createElement('canvas');c.width=256;c.height=144;const s=canvas,k=Math.min(s.width/256,s.height/144),w=256*k,h=144*k;

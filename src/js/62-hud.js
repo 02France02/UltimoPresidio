@@ -182,7 +182,7 @@ function hudGrenades(){
   const on=gw.d<8;setCss('gwarn','opacity',on?(Math.sin(time*18)>-.3?1:.55):0);if(on&&!VR.on){const r=Math.min(vpW,vpH)*.27;$('gwarn').style.transform='translate('+Math.round(Math.sin(gw.a)*r)+'px,'+Math.round(-Math.cos(gw.a)*r)+'px)';setTxt('gwd',Math.round(gw.d)+' m');}
 }
 // blood at the edges when health is low: one picture made at start
-(()=>{const w=384,h=216,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),d=im.data;
+(()=>{const w=TOUCH?192:384,h=TOUCH?108:216,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),d=im.data;
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){const u=i/w,v=j/h,r=Math.hypot((u-.5)*1.12,(v-.5)*1.05)*1.75,n=fbm(u,v,5,5,5,31),q=fbm(u,v,28,16,3,77),a=smooth(.93,1.12,r*.8+n*.62)*.92+smooth(.6,.72,q)*smooth(.62,.95,r)*.5,k=(j*w+i)*4;
     d[k]=70+q*60;d[k+1]=2+q*8;d[k+2]=0;d[k+3]=255*Math.min(1,Math.max(a,smooth(.7,1.15,r)*.5));}
   x.putImageData(im,0,0);$('blood').style.backgroundImage='url('+c.toDataURL()+')';})();
