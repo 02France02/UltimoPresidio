@@ -41,13 +41,17 @@ const DT={
   seeker:{hp:35,r:.4,speed:10.2,agil:2.2,score:75,label:'Kamikaze',anim(d){d.obj.userData.rig.b.hot.scale.setScalar(.8+.45*Math.abs(Math.sin(time*9)));d.obj.rotation.z=time*3;}},
   bomber:{hp:170,r:.85,speed:11,score:220,label:'Bombardiere',upd:bomberUpd,anim(d){d.obj.userData.rig.b.bay.visible=true;}},
 }; // optional: upd(d,dt) own behaviour, anim(d,dt) also on the guests' copies (d.fl travels), die(d,selfDet), fall(d,dt) the way it comes down, armor(d,dmg,dir,by)
-const DIFF={easy:{hp:.7,dmg:.6,cd:1.35,n:.75,acc:1.5},normal:{hp:1,dmg:1,cd:1,n:1,acc:1},hard:{hp:1.4,dmg:1.4,cd:.75,n:1.3,acc:.7}}; // enemy health / damage / fire interval / count / spread
-const dm=()=>DIFF[game.diff]||DIFF.normal;
+const DIFF={easy:{hp:.7,dmg:.45,cd:1.35,n:.75,acc:1.5},normal:{hp:.95,dmg:.72,cd:1.05,n:1,acc:1.15},hard:{hp:1.2,dmg:.92,cd:.88,n:1.2,acc:.9}}; // enemy health / damage / fire interval / count / spread
+// team modes: half of the enemies are busy with our bots, so each of them has to count more
+const DIFF_T={easy:{hp:.9,dmg:.75,cd:1.15,n:1,acc:1.3},normal:{hp:1.5,dmg:1.43,cd:.81,n:1,acc:.85},hard:{hp:1.65,dmg:1.8,cd:.7,n:1,acc:.7}};
+const DIFF_C={};function campDiff(n){for(const k in DIFF)DIFF_C[k]={...DIFF[k],dmg:DIFF[k].dmg*(.65+.04*n)};} // campaign: the first missions hurt less, the last one as much as survival
+campDiff(1);
+const dm=()=>{const D=game.mode==='tdm'||game.mode==='dom'?DIFF_T:game.mode==='camp'?DIFF_C:DIFF;return D[game.diff]||D.normal;};
 const FOES_L={both:'droni e soldati',drones:'solo droni',soldiers:'solo soldati'},DIFF_L={easy:'facile',normal:'normale',hard:'difficile'};
 const drones=[];let droneId=0,npcId=0;
 function spawnDrone(type,o={}){ // o: {x,y,z,hpK}
   const D=DT[type],a=Math.random()*6.283,rr=MAP.b*rand(1.32,1.6);
-  const d={id:++droneId,type,D,team:'e',hp:D.hp*(1+game.wave*.05)*dm().hp*(o.hpK||1),r:D.r,vel:new V3(),alive:true,dying:0,ang:Math.random()*6.283,dir:Math.random()<.5?-1:1,
+  const d={id:++droneId,type,D,team:'e',hp:D.hp*(1+game.wave*(D.boss?.02:.05))*dm().hp*(o.hpK||1),r:D.r,vel:new V3(),alive:true,dying:0,ang:Math.random()*6.283,dir:Math.random()<.5?-1:1,
     dist:D.dist?rand(D.dist[0],D.dist[1]):0,alt:D.alt?rand(D.alt[0],D.alt[1]):2,fireT:rand(1.5,3.5),burst:0,burstT:0,los:false,losT:rand(.3),blocked:0,
     yaw:0,bobP:Math.random()*6.283,repath:rand(3,7),spin:new V3(),smokeA:0,beepT:0,rotors:[]};
   d.obj=protos[type].clone();d.obj.rotation.order='YXZ';d.obj.traverse(o=>{if(o.name==='rotor')d.rotors.push(o);});
@@ -67,7 +71,7 @@ function damageDrone(d,dmg,dir,by=0){if(!d.alive||blastTeam===d.team)return;if(d
 function killDrone(d,selfDet,by=0){
   if(!d.alive)return;d.alive=false;const p=d.obj.position;
   if(!selfDet){creditKill(by,d,d.type,false);
-    const r=Math.random();if(r<.16)spawnPickup('med',p.x,p.z);else if(r<.26)spawnPickup('shield',p.x,p.z);else if(r<.33)spawnPickup('adren',p.x,p.z);else if(r<.55)spawnPickup('ammo',p.x,p.z);
+    const r=Math.random();if(r<.16)spawnPickup('med',p.x,p.z);else if(r<.26)spawnPickup('shield',p.x,p.z);else if(r<.33)spawnPickup('adren',p.x,p.z);else if(r<(ammoLow()?.9:.67))spawnPickup('ammo',p.x,p.z);
     if(d.type==='heavy'&&player.armor<3&&Math.random()<.35&&!pickups.some(q=>q.kind==='armor'))spawnPickup('armor',p.x,p.z,true);
     if(Math.random()<.05)spawnPickup(DROPW[(Math.random()*DROPW.length)|0],p.x,p.z,true);}
   if(d.D.die){d.D.die(d,selfDet);return;}
@@ -152,6 +156,7 @@ function bulletHitLocal(dmg,vx,vz,y,src,p){
   if(shieldBlock(vx,vz,y)){player.lastHurt=0;shieldHit(dmg);sparks(p,8,3.5);SND.clang();player.shake=Math.min(1.2,player.shake+.12);if(VR.on){vrPulse(VR.ctl,.5,60);vrPulse(VR.left,.5,60);}}
   else hurt(dmg,src);
 }
+const _bp=new V3();
 function updateBolts(dt){
   updateFoeFx(dt);
   if(isGuest()){for(const b of bolts)if(b.on)b.m.position.addScaledVector(b.v,dt);return;} // the host sends the bolts: here they only glide between snapshots
@@ -161,7 +166,7 @@ function updateBolts(dt){
     if(b.team==='a')for(const d of drones)if(d.alive&&d.obj.position.distanceToSquared(p)<d.r*d.r*1.3){damageDrone(d,b.dmg,_n.copy(b.v).normalize(),b.by);sparks(p,4,3);return true;}
     return false;};
   for(const b of bolts){if(!b.on)continue;b.t+=dt;const p=b.m.position;let done=b.t>3.5;
-    for(let s=0;s<3&&!done;s++){p.addScaledVector(b.v,dt/3);
+    for(let s=0;s<3&&!done;s++){_bp.copy(p);p.addScaledVector(b.v,dt/3);
       if(hitU(b,p)){done=true;break;}
       if(b.team==='e'||duel()){
       const dx=p.x-player.pos.x,dz=p.z-player.pos.z;
@@ -169,7 +174,7 @@ function updateBolts(dt){
       if(MP.host)for(const r of MP.remotes.values()){if(!r.alive||(duel()&&r.id===b.by))continue;const rx=p.x-r.pos.x,rz=p.z-r.pos.z;
         if(rx*rx+rz*rz<.2&&p.y>r.pos.y&&p.y<r.pos.y+lerp(1.8,1.2,r.crouch)){mpDirect(r.id,[duel()?'pd':'ph',r2(b.dmg),r2(b.v.x),r2(b.v.z),r2(p.y),r2(b.src.x),r2(b.src.z),b.by]);done=true;break;}}}
       if(done)break;
-      if(p.y<.02||insideCollider(p)){sparks(p,5,3);fire.add(p.x,p.y,p.z,0,0,0,.09,.6,.2,8,2,.6,1);done=true;}}
+      if(p.y<.02||segBlocked(_bp,p)){sparks(p,5,3);fire.add(p.x,p.y,p.z,0,0,0,.09,.6,.2,8,2,.6,1);done=true;}}
     if(done){b.on=false;b.m.visible=false;}}
 }
 

@@ -12,7 +12,8 @@ const chest=new V3();
 const ACTIONS=[['forward','Avanti'],['back','Indietro'],['left','Sinistra'],['right','Destra'],['sprint','Corsa'],['crouch','Accovacciati'],['jump','Salto'],['reload','Ricarica'],['w1','Slot 1'],['w2','Slot 2'],['w3','Slot 3'],['w4','Slot 4'],['take','Prendi / scambia arma'],['skill','Abilità'],['gren','Granata rapida']];
 const KB_DEF={forward:['KeyW',''],back:['KeyS',''],left:['KeyA',''],right:['KeyD',''],sprint:['KeyQ',''],crouch:['ShiftLeft','KeyC'],jump:['Space',''],reload:['KeyR',''],w1:['Digit1',''],w2:['Digit2',''],w3:['Digit3',''],w4:['Digit4',''],take:['KeyT',''],skill:['KeyF',''],gren:['KeyG','']};
 const KB=JSON.parse(JSON.stringify(KB_DEF));
-try{const s=JSON.parse(localStorage.getItem('up_keys')||'null');if(s)for(const a in KB_DEF)if(Array.isArray(s[a])&&s[a].length===2&&s[a].every(c=>typeof c==='string'))KB[a]=s[a];}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('up_keys')||'null');if(s)for(const a in KB_DEF)if(Array.isArray(s[a])&&s[a].length===2&&s[a].every(c=>typeof c==='string'))KB[a]=s[a];
+  if(s)for(const a in KB_DEF)if(!s[a])KB[a]=KB[a].map(c=>Object.values(s).flat().includes(c)?'':c);}catch(e){} // actions added after the keys were saved: the player's own keys win
 const down=a=>KB[a].some(c=>c&&keys[c]);
 // 1 when something travelling along (vx,vz) comes straight at the player's face, -1 from behind (shield only covers the front)
 const faceDot=(vx,vz)=>(vx*Math.sin(player.yaw)+vz*Math.cos(player.yaw))/(Math.hypot(vx,vz)||1);
@@ -104,7 +105,7 @@ function updatePlayer(dt){
   if(P.rsBroken&&P.rsHp>=RS_MAX*.25)P.rsBroken=false;
   if(P.adrenT>0){P.adrenT=Math.max(0,P.adrenT-dt);P.hp=Math.min(P.maxHp,P.hp+2*dt);}
   P.adrK=damp(P.adrK,P.adrenT>0?1:0,4,dt);
-  P.lastHurt+=dt;P.invT=Math.max(0,P.invT-dt);if(P.lastHurt>2&&P.hp<P.maxHp)P.hp=Math.min(P.maxHp,P.hp+4*MOD.regen*dt); // health comes back slowly after 2 s without being hit
+  P.lastHurt+=dt;P.invT=Math.max(0,P.invT-dt);if(P.lastHurt>2&&P.hp<P.maxHp)P.hp=Math.min(P.maxHp,P.hp+8*MOD.regen*dt); // health comes back after 2 s without being hit
   const speed=(crouch?2.3:sprinting?7.0:wantAds?(P.shieldUp?2.3:2.8):4.5)*(1+.3*P.adrK)*MOD.speed*(W[curW].spd||1);
   const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
   let wx=-sy*f+cy*s,wz=-cy*f-sy*s;const wl=Math.hypot(wx,wz);if(wl>0){const m=speed*Math.min(1,wl)/wl;wx*=m;wz*=m;}

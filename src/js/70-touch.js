@@ -19,7 +19,7 @@ function touchHud(w,s,g,gn){ // state of the buttons
   const b=$('tb_gren').firstChild,h=wSvg(g?g.id:'gren');if(b._h!==h){b._h=h;b.innerHTML=h;}setTxt('tgn',gn);setCls('tb_gren','no',!gn);setCls('jbase','run',tj.sprint);
   setCls('tb_skill','hidden',!(s||TEDIT));if(!s)return;
   const cd=Math.max(0,+s.cd||0),wait=cd>0&&!s.on,e=$('tb_skill').children[1],q=gSvg(skGlyph(s.id+' '+s.name));if(e._h!==q){e._h=q;e.innerHTML=q;}
-  setCss('tb_skill','--p',wait?_hq(1-cd/(s.cdMax||1)):1);setTxt('tsk',wait?Math.ceil(cd):'');setCls('tb_skill','wait',wait);setCls('tb_skill','rdy',!wait&&!s.on);setCls('tb_skill','act',s.on);
+  setCss('tb_skill','--p',wait?_hq(1-cd/(s.cdMax||1)):1);setTxt('tsk',wait?Math.ceil(cd):'');setCls('tb_skill','wait',wait);setCls('tb_skill','rdy',!wait&&!s.on);setCls('tb_skill','using',s.on);
 }
 if(TOUCH){
   $('tc').append($('radio')); // on phones the radio sits under the scores: the bottom belongs to the buttons

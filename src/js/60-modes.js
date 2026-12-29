@@ -38,7 +38,7 @@ MODES.coop={name:'Sopravvivenza',desc:'Ondate infinite di droni e soldati: resis
   tick(dt){
     game.ob.boss=bossBar();
     if(game.between>0){game.between-=dt;if(game.between<=0)startWave(game.wave+1);return;}
-    if(game.queue.length&&foesAlive()<11){game.spawnT-=dt;if(game.spawnT<=0){game.spawnT=rand(.6,1.4);const k=game.queue.pop();if(ET[k])spawnSoldier(k);else spawnDrone(k);}}
+    if(game.queue.length&&foesAlive()<(game.ob.boss?6:11)){game.spawnT-=dt;if(game.spawnT<=0){game.spawnT=rand(.6,1.4);const k=game.queue.pop();if(ET[k])spawnSoldier(k);else spawnDrone(k);}}
     if(!game.queue.length&&foesAlive()===0&&drones.length===0){
       game.between=6;game.score+=game.wave*150;waveBonus();mpEv(['wd']);
       restoreBunkers();restoreBreakables();const arm=supplyDrop();
@@ -47,7 +47,7 @@ MODES.coop={name:'Sopravvivenza',desc:'Ondate infinite di droni e soldati: resis
     }
   },
 };
-function waveBonus(){player.hp=Math.min(player.maxHp,player.hp+20);for(const w of ownedW())if(w.reserve<w.resMax)w.reserve=Math.min(w.resMax,w.reserve+w.mag);}
+function waveBonus(){player.hp=Math.min(player.maxHp,player.hp+20);for(const w of ownedW())if(w.reserve<w.resMax)w.reserve=Math.min(w.resMax,w.reserve+Math.max(w.mag,Math.ceil(w.resMax*.35)));}
 function startWave(n){
   game.wave=n;if(MP.host)reviveAll();const q=waveQueue(n,game.foes,dm().n); // who comes: table in 54-soldier-kinds.js
   game.queue=q;game.spawnT=.5;banner('ONDATA '+n,q.length+' ostili in avvicinamento');
@@ -102,7 +102,7 @@ function teamKind(t){const lv=game.ob.g?Math.max(TM.a,TM.e)/game.ob.g:0,has=k=>n
 function teamSpot(t){ // domination: near a zone of ours with nobody around, otherwise the base (it also runs on the guests: only game.ob is read)
   const z=game.mode==='dom'?game.ob.m.filter(m=>m[7]===(t==='a'?1:2)&&oppDist(t,m[2],m[4])>16):[];if(!z.length)return mnSpot(...teamBase(t),0,5);
   const e=z[(Math.random()*z.length)|0];return mnSpot(e[2],e[4],7,12,(x,y)=>oppDist(t,x,y)>14);}
-function teamSpawn(t){const s=teamSpot(t),used=npcs.map(n=>n.name);return foe(teamKind(t),{team:t,x:s[0],z:s[1],hpK:t==='a'?(game.diff==='hard'?1:.7):1.3,name:t==='a'?NOMI.find(n=>!used.includes(n))||'Presidio':''});}
+function teamSpawn(t){const s=teamSpot(t),used=npcs.map(n=>n.name);return foe(teamKind(t),{team:t,x:s[0],z:s[1],hpK:t==='a'?(game.diff==='hard'?1:.7):game.mode==='dom'?1.2:1.4,name:t==='a'?NOMI.find(n=>!used.includes(n))||'Presidio':''});}
 function teamStart(g){Object.assign(TM,{a:0,e:0,half:0,near:0,lead:0,rt:{a:0,e:0},ot:0});game.ob.g=g;for(const t of['a','e'])for(let i=teamSize(t);i>0;i--)teamSpawn(t);}
 function teamTick(dt,orders){
   for(const t of['a','e'])if(teamUnits(t).length<teamSize(t)){TM.rt[t]+=dt;if(TM.rt[t]>3.5){TM.rt[t]=0;teamSpawn(t);}}else TM.rt[t]=0;

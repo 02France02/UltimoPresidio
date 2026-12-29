@@ -3,8 +3,8 @@ const game={state:'boot',wave:0,score:0,kills:0,queue:[],spawnT:0,between:0,dmgF
 game.sel={mode:'coop',map:'deposito',mission:null}; // single player choice, set by the menus and remembered
 try{const s=JSON.parse(localStorage.getItem('up_sel')||'null');if(s)for(const k of ['mode','map','mission'])if(typeof s[k]==='string')game.sel[k]=s[k];}catch(e){}
 try{game.best=+(localStorage.getItem('up_best')||0);}catch(e){}
-function resetGame(){applyClass();player.maxHp=MOD.hp;game.over=null;game.ob=obNew();game.myKills=0;
-  drones.slice().forEach(removeDrone);npcs.slice().forEach(removeSoldier);grenades.forEach(g=>scene.remove(g.m));grenades.length=0;clearFoeFx();bloods.forEach(m=>{m.visible=false;});bolts.forEach(b=>{b.on=false;b.m.visible=false;});pickups.forEach(freePickup);pickups.length=0;timers.length=0;
+function resetGame(){applyClass();$('kf').textContent=$('feed').textContent='';player.maxHp=MOD.hp;game.over=null;game.ob=obNew();game.myKills=0;
+  drones.slice().forEach(removeDrone);npcs.slice().forEach(removeSoldier);grenades.forEach(g=>scene.remove(g.m));grenades.length=0;clearFoeFx();bloods.forEach(m=>{m.visible=false;});bolts.forEach(b=>{b.on=false;b.m.visible=false;});pickups.forEach(p=>scene.remove(p.g));pickups.length=0;timers.length=0;
   barrelSpecs.forEach(sp=>{if(!sp.alive)spawnBarrel(sp);});restoreBreakables(true);restoreBunkers(true);
   Object.assign(player,{hp:player.maxHp,cloak:0,shield:0,armor:0,adrenT:0,adrK:0,shieldUp:false,rsHp:RS_MAX,rsT:3,rsBroken:false,slideT:0,slideCd:0,cPrev:false,vault:null,roll:0,lastHurt:9,invT:0,respawnT:0,yaw:0,pitch:0,alive:true,recP:0,recY:0,shake:0,dip:0,deadT:0,crouchT:0});{const sp=spawnAt(true);player.pos.set(sp[0],0,sp[1]);}player.vel.set(0,0,0);
   W.forEach(w=>{w.ammo=w.mag;w.reserve=w.res0===Infinity?Infinity:Math.min(w.resMax,Math.round(w.res0*MOD.ammo));w.reloading=false;w.cool=0;w.g.visible=false;});
@@ -29,7 +29,8 @@ function startGame(){if(VR.on)uiClose();
   show('menu',false);show('dead',false);show('pause',false);show('hud',true);vm.visible=true;game.state='playing';lock();
   if(TOUCH)try{const de=document.documentElement,r=de.requestFullscreen&&de.requestFullscreen({navigationUI:'hide'});if(r)r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});}catch(e){}
 }
-function lock(){if(NOLOCK)return;try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
+function lock(n=9){if(NOLOCK)return;const again=()=>{if(n>0&&['playing','down','paused'].includes(game.state))setTimeout(()=>lock(n-1),200);}; // after Esc the browser refuses for about a second: ask again
+  try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(again);}catch(e){again();}}
 const fsActive=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
 async function toggleFullscreen(){
   const de=document.documentElement,rq=de.requestFullscreen||de.webkitRequestFullscreen;
@@ -43,7 +44,7 @@ const fsLabel=()=>{for(const id of ['fsbtn','fsbtn2'])$(id).textContent=fsActive
 document.addEventListener('fullscreenchange',fsLabel);document.addEventListener('webkitfullscreenchange',fsLabel);
 $('fsbtn').onclick=$('fsbtn2').onclick=toggleFullscreen;
 function pauseGame(){if(VR.on&&!VR.pausing)return; // blur/visibility events fire when a VR session starts
-  if(game.state!=='playing'&&game.state!=='down')return;game.prev=game.state;game.state='paused';pauseInfo();show('pause',true);show('addplayer',MP.on);mouse.l=mouse.r=false;for(const k in keys)keys[k]=false;}
+  if(game.state!=='playing'&&game.state!=='down')return;game.prev=game.state;game.state='paused';pauseInfo();show('pause',true);show('addplayer',MP.on);mouse.l=mouse.r=false;for(const k in keys)keys[k]=false;if(document.pointerLockElement)document.exitPointerLock();}
 function resumeGame(){if(game.state!=='paused')return;game.state=game.prev||'playing';show('pause',false);if(AC)AC.resume();}
 function die(){ // you drop, the world goes on, and you are back 2 seconds later
   profDeath();player.alive=false;player.vault=null;game.state='down';mouse.l=mouse.r=false;vm.visible=false;player.deadT=0;player.respawnT=2;
@@ -80,8 +81,8 @@ function renderHelp(){
   sec('Classi',Object.values(CLASSES).map(c=>[c.name+(c.lv>1?' (liv. '+c.lv+')':''),SKILLS[c.skill].name+': '+SKILLS[c.skill].desc]));
   sec('Nemici',[...Object.entries(ET),...Object.entries(DT)].map(([k,K])=>[K.label,K.desc||TIPS[k]||'']));
   sec('Sul campo',[['Salute','Torna da sola dopo 2 secondi senza colpi. Se cadi rientri dopo 2 secondi'],['Bonus a terra','Medikit, scudo, munizioni, adrenalina, armatura'],['Bunker','Riparo e rifornimenti; dopo tre esplosioni crolla'],['Scudo balistico','Alzato copre davanti, abbassato protegge la schiena; si rigenera'],['Barili rossi','Esplodono: usali contro i gruppi']]);
-  sec('Progressi',[['Esperienza','Eliminazioni, medaglie, obiettivi e vittorie fanno salire giocatore e classe'],['Crediti','Si guadagnano giocando e comprano armi, accessori e potenziamenti. Niente soldi veri'],['Duello 1v1','I potenziamenti non valgono: conta la mano'],['Salvataggio','I progressi restano in questo browser']]);
-  sec('Visore (Meta Quest)',[['Stick sinistro','Muoviti; in fondo corri'],['Stick destro','Giri a scatti; su e giù cambia arma'],['Grilletto destro e grip','Fuoco; mira o scudo'],['A, B, X, Y','Salta, ricarica, arma successiva, pausa'],['Grilletto sinistro','Prendi o scambia arma'],['Accovacciarti','Abbassati davvero']]);
+  sec('Progressi',[['Esperienza','Eliminazioni, medaglie, obiettivi e vittorie fanno salire giocatore e classe'],['Crediti','Si guadagnano giocando e comprano armi, accessori e potenziamenti. Niente soldi veri'],['Duello 1v1','Potenziamenti e accessori non valgono: armi uguali per tutti'],['Salvataggio','I progressi restano in questo browser']]);
+  sec('Visore (Meta Quest)',[['Stick sinistro','Muoviti; in fondo corri'],['Stick destro','Giri a scatti; su e giù cambia arma'],['Grilletto destro e grip','Fuoco; mira o scudo'],['A, B, X, Y','Salta, ricarica, arma successiva, pausa'],['Grilletto sinistro','Prendi o scambia arma'],['Clic degli stick','Sinistro: abilità; destro: granata rapida'],['Accovacciarti','Abbassati davvero'],['Mancini e seduti','Impostazioni nel visore: arma nella sinistra, gioco da seduti, rotazione fluida']]);
   box.innerHTML=h;updateSlotLabels();
 }
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -107,6 +108,7 @@ addEventListener('keydown',e=>{
     if(e.code==='Backspace'||e.code==='Delete')KB[a][i]='';
     else if(e.code!=='Escape'){for(const x in KB)KB[x]=KB[x].map(c=>c===e.code?'':c);KB[a][i]=e.code;}
     saveKeys();renderKeys();renderHelp();return;}
+  if(e.code==='Escape'&&(game.state==='playing'||game.state==='down')){pauseGame();return;} // reaches the page only when the mouse is not captured
   if(game.state==='playing'){if(Object.values(KB).some(l=>l.includes(e.code))||['Tab','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();
     if(!e.repeat){if(KB.reload.includes(e.code))startReload(W[curW]);if(KB.take.includes(e.code))takeWeapon();if(KB.skill.includes(e.code))useSkill();if(KB.gren.includes(e.code))quickGrenade();['w1','w2','w3','w4'].forEach((a,i)=>{if(KB[a].includes(e.code))switchWeapon(i);});}}
   keys[e.code]=true;if(e.code==='ShiftRight')keys.ShiftLeft=true;});

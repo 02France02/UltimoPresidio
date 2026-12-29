@@ -32,7 +32,7 @@ protos.falcone={clone(){const s=mkRig(rigGeo('gunship',FBON,fillGunship(),7,0)),
 function flares(x,y,z){for(let i=0;i<14;i++){const s=i%2?1:-1,a=rand(6.28);fire.add(x,y,z,Math.cos(a)*rand(3,8)*s,rand(0,3),Math.sin(a)*rand(3,8),rand(1,1.9),.55,.25,10,8,5,1,7,.6);if(i%2)smoke.add(x,y,z,Math.cos(a)*4,0,Math.sin(a)*4,rand(1,2),.3,1.4,.8,.8,.8,.35,1,1);}}
 NETA.fla=flares;
 const inArena=(v)=>clamp(v,-MAP.lim,MAP.lim);
-DT.falcone={hp:4200,r:2.1,speed:15,score:2500,label:'Falcone',dmg:8,boss:true,
+DT.falcone={hp:3000,r:2.1,speed:15,score:2500,label:'Falcone',dmg:8,boss:true,
   armor(d,dmg,dir,by){if(!dir)return d.flT>0?dmg*.25:dmg*.8;return facing(d,dir)<-.35?dmg*1.5:dmg*.75;},
   anim(d,dt){const b=d.obj.userData.rig.b,p=d.obj.position;b.rot0.rotation.y+=dt*24;b.tail.rotation.x+=dt*40;if(d.dying>0)return;const f=d.fl||0;b.gun.rotation.y=((f&63)/31.5-1)*1.6;b.brl.rotation.x=((f>>6)&31)/31*1.3;
     const q=p.distanceTo(player.pos);d.chT=(d.chT||0)-dt;if(q<24&&d.chT<=0){d.chT=2.6;SND.chop(q,panOf(p.x,p.z));} // only while it is right over you
@@ -41,7 +41,7 @@ DT.falcone={hp:4200,r:2.1,speed:15,score:2500,label:'Falcone',dmg:8,boss:true,
   upd(d,dt){const o=d.obj,p=o.position,D=d.D;d.tgT=(d.tgT||0)-dt;
     pickTarget(p.x,p.z);const dx=TGT.pos.x-p.x,dz=TGT.pos.z-p.z,dh=Math.hypot(dx,dz)||1;d.losT-=dt;if(d.losT<=0){d.losT=.2;d.los=!(d.blindT>0)&&sees(p,TGT.chest);}
     d.hpk=d.hp/d.maxHp;d.st=d.st||'orbit';if(d.sT===undefined){d.sT=6;d.nf=.78;d.flT=0;}d.sT-=dt;d.flT-=dt;let tx,ty=13.5,tz,sp=D.speed*.6,face=null;const go=(s,t)=>{d.st=s;d.sT=t;d.k=0;d.n=0;};
-    if(d.hpk<d.nf){d.nf-=.26;d.flT=2.6;flares(p.x,p.y,p.z);mpEv(['fla',r2(p.x),r2(p.y),r2(p.z)]);if(d.st==='orbit')d.sT=Math.min(d.sT,1);}
+    if(d.hpk<d.nf){d.nf-=.26;d.flT=2.6;spawnPickup('ammo',inArena(p.x),inArena(p.z));flares(p.x,p.y,p.z);mpEv(['fla',r2(p.x),r2(p.y),r2(p.z)]);if(d.st==='orbit')d.sT=Math.min(d.sT,1);}
     if(d.st==='orbit'){d.ang+=d.dir*.3*dt;tx=TGT.pos.x+Math.sin(d.ang)*25;tz=TGT.pos.z+Math.cos(d.ang)*25;ty=12.5+Math.sin(time*.4)*2;
       if(d.los&&dh<46){d.fireT-=dt;if(d.fireT<=0){d.fireT=.09;d.n=(d.n||0)+1;if(d.n%16===0)d.fireT=rand(.6,1.1)*dm().cd;falGun(d,null,1.5);}}
       if(d.sT<=0){const foot=npcs.reduce((a,n)=>a+(n.alive&&n.team==='e'?1:0),0),r=Math.random();if(r<.36){const l=dh||1;d.rx=dx/l;d.rz=dz/l;go('back',4.5);}else if(r<.72||foot>5||game.foes==='drones')go('rock',3.6);else{const s=openSpot(TGT.pos.x+(p.x-TGT.pos.x)*.6,TGT.pos.z+(p.z-TGT.pos.z)*.6,6);d.lx=s[0];d.lz=s[1];go('drop',9);}}}
@@ -50,7 +50,7 @@ DT.falcone={hp:4200,r:2.1,speed:15,score:2500,label:'Falcone',dmg:8,boss:true,
       const al=(p.x-d.sx)*d.rx+(p.z-d.sz)*d.rz;if(go2>.9){d.fireT-=dt;const q=al+13;if(d.fireT<=0&&q>d.k-4&&q<d.k+30){d.fireT=.05;falGun(d,_st.set(d.sx+d.rx*q+rand(-1,1),0,d.sz+d.rz*q+rand(-1,1)),.2);}}
       if(d.sT<=0||Math.max(Math.abs(p.x),Math.abs(p.z))>MAP.b*1.25){d.flT=1.6;flares(p.x,p.y,p.z);mpEv(['fla',r2(p.x),r2(p.y),r2(p.z)]);d.ang=Math.atan2(p.x-TGT.pos.x,p.z-TGT.pos.z);go('orbit',rand(5,8));}}
     else if(d.st==='rock'){tx=p.x;tz=p.z;if(dh>34){tx=TGT.pos.x;tz=TGT.pos.z;}ty=11.5;sp=5;if(d.sT<2.7&&!(d.blindT>0)){d.fireT-=dt;if(d.fireT<=0&&d.n<(d.hpk<.5?8:6)){d.fireT=.24;d.n++;const s=d.n%2?1:-1,cs=Math.cos(d.yaw),sn=Math.sin(d.yaw),b=_bo.set(p.x+cs*1.35*s+sn,p.y-.35,p.z-sn*1.35*s+cs),T=.55+dh/30,a=rand(6.28),q=d.n%3===1?0:rand(1.5,5);
-        lob('rock',b,inArena(TGT.pos.x+TGT.vel.x*T*.5+Math.cos(a)*q),inArena(TGT.pos.z+TGT.vel.z*T*.5+Math.sin(a)*q),{t:T,arc:.4,r:3.8,dmg:30*dm().dmg,team:'e'});foeSnd('missile',b);}}if(d.sT<=0)go('orbit',rand(5,9));}
+        lob('rock',b,inArena(TGT.pos.x+TGT.vel.x*T*.5+Math.cos(a)*q),inArena(TGT.pos.z+TGT.vel.z*T*.5+Math.sin(a)*q),{t:T,arc:.4,r:3.8,dmg:26*dm().dmg,team:'e'});foeSnd('missile',b);}}if(d.sT<=0)go('orbit',rand(5,9));}
     else{tx=d.lx;tz=d.lz;const c=Math.hypot(tx-p.x,tz-p.z)<2.5;ty=c?7.5:12;sp=D.speed*.8;if(c&&p.y<9){d.k+=dt;if(d.k>.7&&d.n<3){d.k=0;d.n++;const s=spawnSoldier(['assalto','fante','scudato'][d.n-1]||'fante',{x:inArena(p.x+rand(-1.2,1.2)),z:inArena(p.z+rand(-1.2,1.2)),y:p.y-1.6});s.fall=true;}}if(d.sT<=0||d.n>=3&&d.k>.8){go('orbit',rand(5,8));}}
     const ex=tx-p.x,ez=tz-p.z,el=Math.hypot(ex,ez)||1,v=Math.min(sp,el*1.1),kv=d.st==='run'?2.2:1.3;d.vel.x=damp(d.vel.x,ex/el*v,kv,dt);d.vel.z=damp(d.vel.z,ez/el*v,kv,dt);d.vel.y=damp(d.vel.y,clamp((ty-p.y)*1.3,-5,5),2,dt);p.addScaledVector(d.vel,dt);const g=groundAt(p.x,p.z)+3.4;if(p.y<g)p.y=damp(p.y,g,6,dt);
     const w=face===null?Math.atan2(dx,dz):face,m=(d.st==='run'?3:1.7)*dt,df=angDiff(w,d.yaw);d.yaw+=clamp(df,-m,m);const cs=Math.cos(d.yaw),sn=Math.sin(d.yaw),vf=d.vel.x*sn+d.vel.z*cs,vr=d.vel.x*cs-d.vel.z*sn;d.pi=damp(d.pi||0,clamp(vf*.026,-.3,.36),3,dt);d.ro=damp(d.ro||0,clamp(-vr*.03,-.45,.45),3,dt);o.rotation.set(d.pi,d.yaw,d.ro+(d.blindT>0?Math.sin(time*5)*.12:0));

@@ -85,7 +85,7 @@ function mpApplySnap(s){
     else if(b.on){b.on=false;b.m.visible=false;}}
   const pseen=new Set();
   for(const e of s.pk){if(!KINDS[e[1]])continue;pseen.add(e[0]);if(!pickups.some(p=>p.id===e[0])){const rec=spawnPickup(KINDS[e[1]],e[2],e[4],!!e[5],true);if(rec){rec.id=e[0];rec.g.position.y=e[3];}}}
-  for(const p of pickups.slice())if(!pseen.has(p.id)){freePickup(p);pickups.splice(pickups.indexOf(p),1);}
+  for(const p of pickups.slice())if(!pseen.has(p.id)){scene.remove(p.g);pickups.splice(pickups.indexOf(p),1);}
   const gseen=new Set();
   for(const e of s.gr||[]){gseen.add(e[0]);grMirror(e);}
   for(const g of grenades.slice())if(!gseen.has(g.id)){scene.remove(g.m);grenades.splice(grenades.indexOf(g),1);}
@@ -115,7 +115,7 @@ function mpHit(e,from){
 function mpTake(from,id){
   const i=pickups.findIndex(p=>p.id===id),r=MP.remotes.get(from);if(i<0||!r)return;
   const p=pickups[i];if(Math.hypot(r.pos.x-p.g.position.x,r.pos.z-p.g.position.z)>4)return;
-  freePickup(p);pickups.splice(i,1);mpDirect(from,['gv',p.kind,p.w?1:0,p.w?enc(p.w.ammo):0,p.w?enc(p.w.reserve):0]);
+  scene.remove(p.g);pickups.splice(i,1);mpDirect(from,['gv',p.kind,p.w?1:0,p.w?enc(p.w.ammo):0,p.w?enc(p.w.reserve):0]);
 }
 function dealPlayer(r,dmg,end){ // you hit the opponent: the host tells them, they apply it (shield, armour...) to themselves
   const vx=r.pos.x-player.pos.x,vz=r.pos.z-player.pos.z;
@@ -139,7 +139,7 @@ function duelTick(dt){ // 1v1 has no waves: a bonus appears in a random bunker e
 function mpSwap(from,id,old,am,rs){
   const i=pickups.findIndex(p=>p.id===id),r=MP.remotes.get(from);if(i<0||!r||!W[old])return;
   const p=pickups[i];if(p.kind[0]!=='w'||Math.hypot(r.pos.x-p.g.position.x,r.pos.z-p.g.position.z)>4)return;
-  freePickup(p);pickups.splice(i,1);const w=W[old],n=(v,m)=>v<0?Infinity:Math.min(m,Math.floor(+v)||0); // what a guest says is checked
+  scene.remove(p.g);pickups.splice(i,1);const w=W[old],n=(v,m)=>v<0?Infinity:Math.min(m,Math.floor(+v)||0); // what a guest says is checked
   const rec=spawnPickup(KIND_OF[old],r.pos.x,r.pos.z,true,true);if(rec)rec.w={ammo:n(am,w.mag),reserve:n(rs,w.resMax)};
   mpDirect(from,['gs',p.kind,p.w?1:0,p.w?enc(p.w.ammo):0,p.w?enc(p.w.reserve):0]);
 }
@@ -185,6 +185,7 @@ function reviveAll(){
   for(const r of MP.remotes.values())if(!r.alive){r.alive=true;mpDirect(r.id,['rv']);}
 }
 function revivePlayer(){
+  for(const w of ownedW())if(!w.grenade&&isFinite(w.mag)){w.reloading=false;w.ammo=w.mag;w.reserve=Math.max(w.reserve,Math.ceil(w.res0*.6));} // back with a full magazine and something in the pockets
   player.alive=true;player.hp=player.maxHp;player.cloak=0;player.shield=0;player.adrenT=0;player.rsHp=RS_MAX;player.rsBroken=false;player.lastHurt=9;player.invT=2;player.respawnT=0;
   {const sp=spawnAt(false);player.pos.set(sp[0],0,sp[1]);}player.vel.set(0,0,0);player.slideT=0;
   if(game.state==='down')game.state='playing';else if(game.state==='paused'&&game.prev==='down')game.prev='playing';

@@ -325,9 +325,8 @@ const wStats=w=>{ // bars of the armoury, 0..1
   const shot=w.dmg*w.pellets*(w.id==='launcher'?2.2:1);
   return {danno:c(Math.sqrt(shot/210)),cadenza:c(w.rpm/1000*(w.burst?.8:1)),precisione:w.pellets>1?.25:c(1-w.adsSpread*40-w.spread*(w.scope?0:22)),controllo:c(1-w.kick*(w.auto?26:7.5)-(w.auto?0:.05)),mobilita:c((w.spd-.78)/.3*.6+(w.adsK-.5)*.45)};
 };
-const freeGeo=o=>{o.removeFromParent();o.traverse(m=>{if(m.geometry)m.geometry.dispose();});}; // copies on the ground share it: three.js uploads it again if needed
 function setSight(w,id){ // swaps the optic on the rail and moves the eye behind it
-  const P=w.cover||w.g;if(w.sightG){freeGeo(w.sightG);w.sightG=null;}
+  const P=w.cover||w.g;if(w.sightG){P.remove(w.sightG);w.sightG.traverse(m=>{if(m.isMesh)m.geometry.dispose();});w.sightG=null;}
   if(!w.sight0)return;const S=SIGHTS[id];w.sightG=buildSight(id);w.sightG.position.set(0,w.railY,-w.railF);if(w.cover)w.sightG.position.sub(w.cover.position);P.add(w.sightG); // on the machine gun it opens with the cover
   w.ads=new V3(0,-(w.railY+S.h),-Math.max(.165,S.er-w.railF*.72));
 }
@@ -337,7 +336,7 @@ function applyAtt(w,a={}){ // a: {sight,muzzle,mag,grip} ids or null. Recomputes
     for(const k in A.m)if(typeof w[k]==='number')w[k]*=A.m[k];Object.assign(w,A.s);}
   if(isFinite(w.mag))w.mag=Math.round(w.mag);if(w.ammo>w.mag)w.ammo=w.mag;
   if(w.sight0)setSight(w,w.att.sight||w.sight0);
-  if(w.attG)freeGeo(w.attG);w.attG=null;const k=new WKit();let mz=w.mzF;
+  if(w.attG){w.g.remove(w.attG);w.attG.geometry.dispose();}w.attG=null;const k=new WKit();let mz=w.mzF;
   if(w.silR&&w.att.muzzle==='sil'){const r=w.silR,l=w.key==='pistol'?.15:.21,f=w.mzF-(w.key==='pistol'?.004:.06);k.l('blk',[[f,0],[f,r*.86],[f+.006,r],[f+l-.006,r],[f+l,r*.86],[f+l,r*.35],[f+l-.02,r*.35],[f+l-.02,0]],0,w.bore,22);for(let i=0;i<4;i++)k.l('drk',[[f+.02+i*.012,r*1.004],[f+.026+i*.012,r*1.004]],0,w.bore,22);mz=f+l;}
   else if(w.silR&&w.att.muzzle==='brake'){const r=w.silR*.95,f=w.mzF-.055;k.l('stl',[[f,0],[f,r*.8],[f+.006,r],[f+.016,r],[f+.018,r*.78],[f+.026,r*.78],[f+.028,r],[f+.038,r],[f+.040,r*.78],[f+.048,r*.78],[f+.050,r],[f+.066,r],[f+.070,r*.85],[f+.070,r*.5],[f+.055,r*.5],[f+.055,0]],0,w.bore,20);mz=f+.072;}
   if(w.grF&&w.att.grip==='vert'){k.b('blk',.028,.012,.050,0,w.grY-.004,w.grF,.003);k.p('rub',.027,[[w.grF-.020,w.grY-.006],[w.grF+.020,w.grY-.006],[w.grF+.015,w.grY-.040],[w.grF+.018,w.grY-.092],[w.grF-.016,w.grY-.092],[w.grF-.014,w.grY-.040]],.009,0,.9);}
