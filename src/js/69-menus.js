@@ -94,7 +94,7 @@ const ATT_N={sight:'Mirino',muzzle:'Volata',mag:'Caricatore',grip:'Impugnatura'}
 function attFor(w){if(typeof ATT==='undefined')return [];
   return Object.keys(ATT).map(s=>[s,ATT_N[s]||s,Object.keys(ATT[s]).filter(k=>attFits(w,s,k)).map((k,i)=>({id:k,name:ATT[s][k].name,desc:ATT[s][k].desc,c:ATT[s][k].cost||0,lv:(ATT_LV[s]||2)+i*2}))]).filter(x=>x[2].length).map(([s,n,l])=>[s,n,[{id:'',name:'Di serie',desc:'',c:0},...l]]);}
 const lookOf=c=>typeof mkSoldier==='function'?mkSoldier({pesante:'corazzato',geniere:'assalto',cecchino:'cecchino'}[c]||'fante','a'):buildSoldier(true);
-/* eslint-enable no-undef */
+
 
 const ACT={
   nav:s=>nav(s),
