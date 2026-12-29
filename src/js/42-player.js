@@ -104,7 +104,7 @@ function updatePlayer(dt){
   if(P.rsBroken&&P.rsHp>=RS_MAX*.25)P.rsBroken=false;
   if(P.adrenT>0){P.adrenT=Math.max(0,P.adrenT-dt);P.hp=Math.min(P.maxHp,P.hp+2*dt);}
   P.adrK=damp(P.adrK,P.adrenT>0?1:0,4,dt);
-  P.lastHurt+=dt;P.invT=Math.max(0,P.invT-dt);if(P.lastHurt>2&&P.hp<P.maxHp)P.hp=Math.min(P.maxHp,P.hp+4*MOD.regen*dt); // health comes back slowly after 2 s without being hit
+  P.lastHurt+=dt;P.invT=Math.max(0,P.invT-dt);if(P.lastHurt>2&&P.hp<P.maxHp)P.hp=Math.min(P.maxHp,P.hp+8*MOD.regen*dt); // health comes back after 2 s without being hit
   const speed=(crouch?2.3:sprinting?7.0:wantAds?(P.shieldUp?2.3:2.8):4.5)*(1+.3*P.adrK)*MOD.speed*(W[curW].spd||1);
   const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
   let wx=-sy*f+cy*s,wz=-cy*f-sy*s;const wl=Math.hypot(wx,wz);if(wl>0){const m=speed*Math.min(1,wl)/wl;wx*=m;wz*=m;}

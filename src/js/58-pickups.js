@@ -51,7 +51,7 @@ function pickupApply(k,wst){
   else if(k[0]==='w'){const i=WK[k],w=W[i];
     if(inv.includes(i)){w.reserve=Math.min(w.resMax,w.reserve+w.mag*2);feed('Munizioni · '+w.short);}
     else{inv[freeSlot()]=i;initWeapon(i,wst);feed(w.name);hudWeapon();}}
-  else{for(const w of ownedW())if(w.reserve<w.resMax)w.reserve=Math.min(w.resMax,w.reserve+Math.ceil(w.mag*(w.key==='shotgun'?2:w.mag>60?.6:w.mag===1?1:1.5)));feed('Munizioni');}
+  else{for(const w of ownedW())if(w.reserve<w.resMax)w.reserve=Math.min(w.resMax,w.reserve+Math.ceil(w.mag*(w.key==='shotgun'?2:w.mag>60?.8:w.mag===1?1:2)));feed('Munizioni');}
   SND.pickup();
 }
 const enc=v=>isFinite(v)?v:-1,dec=v=>v<0?Infinity:v; // Infinity does not survive JSON

@@ -36,7 +36,7 @@ function damageSoldier(n,dmg,dir,head,by=0){
   n.alive=false;n.dying=.001;n.fy=n.hdir?Math.atan2(n.hdir.x,n.hdir.z)+Math.PI:undefined;n.blast=!dir&&dmg>50;const p=n.obj.position;if(n.cov){n.cov.u=null;n.cov=null;}
   if(n.blast)n.bd=[-Math.sin(n.yaw),-Math.cos(n.yaw)];
   if(!n.K.metal&&!(p.y>.3))bloodSplat(p);creditKill(by,n,n.kind,head);if(n.team==='a'||n.K.noDrop)return;
-  const r=Math.random();if(r<.2)spawnPickup('med',p.x,p.z);else if(r<.32)spawnPickup('shield',p.x,p.z);else if(r<.38)spawnPickup('adren',p.x,p.z);else if(r<.62)spawnPickup('ammo',p.x,p.z);
+  const r=Math.random();if(r<.2)spawnPickup('med',p.x,p.z);else if(r<.32)spawnPickup('shield',p.x,p.z);else if(r<.38)spawnPickup('adren',p.x,p.z);else if(r<.72)spawnPickup('ammo',p.x,p.z);
   if(Math.random()<.08)spawnPickup(DROPW[(Math.random()*DROPW.length)|0],p.x,p.z,true);
 }
 // ---------------------------------------------------------------- targets

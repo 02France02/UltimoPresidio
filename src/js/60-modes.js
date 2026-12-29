@@ -37,7 +37,7 @@ MODES.coop={name:'Sopravvivenza',desc:'Ondate infinite di droni e soldati: resis
     }
   },
 };
-function waveBonus(){player.hp=Math.min(player.maxHp,player.hp+20);for(const w of ownedW())if(w.reserve<w.resMax)w.reserve=Math.min(w.resMax,w.reserve+w.mag);}
+function waveBonus(){player.hp=Math.min(player.maxHp,player.hp+20);for(const w of ownedW())if(w.reserve<w.resMax)w.reserve=Math.min(w.resMax,w.reserve+Math.max(w.mag,Math.ceil(w.resMax*.35)));}
 function startWave(n){
   game.wave=n;if(MP.host)reviveAll();const q=waveQueue(n,game.foes,dm().n); // who comes: table in 54-soldier-kinds.js
   game.queue=q;game.spawnT=.5;banner('ONDATA '+n,q.length+' ostili in avvicinamento');

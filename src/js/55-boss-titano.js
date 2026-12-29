@@ -61,7 +61,7 @@ function titanAnim(n,dt){ // the feet stay planted and step when the body moves 
   if((f&3)>0&&!dead&&Math.random()<dt*9){smoke.add(p.x+rand(-.6,.6),p.y+rand(3,4.4),p.z+rand(-.6,.6),0,1.4,0,rand(1,2),.3,1.4,.08,.08,.08,.5,-.4,.8);if(Math.random()<.15)sparks(_n.set(p.x+rand(-.8,.8),p.y+rand(2.5,4),p.z+rand(-.8,.8)),6,3);}
 }
 const _m4i=new THREE.Matrix4();
-ET.titano={label:'Titano',score:3000,hp:5200,speed:1.9,range:[9,19],dmg:13,bspd:58,sight:90,metal:true,noDrop:true,noTag:true,boss:true,r:1.5,h:4.6,hit:[[3.75,1,1],[2.85,.95,1],[1.75,.75,.8],[.75,.75,.8]],
+ET.titano={label:'Titano',score:3000,hp:4300,speed:1.9,range:[9,19],dmg:13,bspd:58,sight:90,metal:true,noDrop:true,noTag:true,boss:true,r:1.5,h:4.6,hit:[[3.75,1,1],[2.85,.95,1],[1.75,.75,.8],[.75,.75,.8]],
   build:team=>mkRig(rigGeo('titan'+team+(MAP?MAP.id:''),TIBON,fillTitan(palOf(team)),3.6,2.6)),anim:titanAnim,
   init(n){Object.assign(n,{ph:0,act:'walk',aT:2.5,heat:0,soft:new Set(),sfT:0,crush:c=>n.soft.has(c)});},
   armor(n,dmg,dir,head,by){if(!dir)return dmg*.55;const p=n.obj.position,sn=Math.sin(n.yaw),cs=Math.cos(n.yaw),hot=n.act==='vent'||n.ph===2,k=.95,f=facing(n,dir);
@@ -73,7 +73,7 @@ ET.titano={label:'Titano',score:3000,hp:5200,speed:1.9,range:[9,19],dmg:13,bspd:
       n.soft.clear();for(const b of breakables)if(b.alive&&b.minR<5){n.soft.add(b.collider);if(Math.hypot(b.pos.x-p.x,b.pos.z-p.z)<1.5+b.rad*.6&&b.pos.y<2.5)breakIt(b);}
       for(const b of barrels.slice())if(!b.dead){n.soft.add(b.collider);if(Math.hypot(b.pos.x-p.x,b.pos.z-p.z)<1.6)damageBarrel(b,999,0);}}
     n.aT-=dt;const hpk=n.hp/n.maxHp,to=(a,t)=>{n.act=a;n.aT=t;n.k=0;n.sT=0;};
-    if(hpk<(n.ph===0?.66:n.ph===1?.33:-1)&&n.act!=='stag'){n.ph++;n.heat=0;to('stag',2.2);const q=new V3(p.x,p.y+3.4,p.z);throwPlates(n,3.4,9);mpEv(['pt',r2(q.x),3.4,r2(q.z),9]);explode(q,1.8,0,null,0);banner(n.ph===1?'CORAZZA PERFORATA':'NUCLEI ESPOSTI',n.ph===1?'Il Titano accelera':'Mira ai nuclei: colpiscilo ora',2.2);}
+    if(hpk<(n.ph===0?.66:n.ph===1?.33:-1)&&n.act!=='stag'){n.ph++;n.heat=0;to('stag',2.2);const q=new V3(p.x,p.y+3.4,p.z);throwPlates(n,3.4,9);mpEv(['pt',r2(q.x),3.4,r2(q.z),9]);explode(q,1.8,0,null,0);spawnPickup('ammo',p.x+sn*3,p.z+cs*3);banner(n.ph===1?'CORAZZA PERFORATA':'NUCLEI ESPOSTI',n.ph===1?'Il Titano accelera':'Mira ai nuclei: colpiscilo ora',2.2);}
     const hot=(k)=>{n.heat+=k;if(n.heat>=1){n.heat=0;to('vent',n.ph===2?3.2:4.6);foeSnd('vent',p);}else to('walk',rand(1.2,2.4)*dm().cd*(n.ph===2?.7:1));};
     if(n.act==='walk'){
       if(seen){const far=!n.los||d>K.range[1],near=d<K.range[0];if(far){const v=navDir(p.x,p.z,TGT.pos.x,TGT.pos.z,1.6);if(v){wx=v.x;wz=v.z;}else if(d>7){wx=dx/d;wz=dz/d;}}else if(!near){wx=-dz/d*n.dir*.7+dx/d*.25;wz=dx/d*n.dir*.7+dz/d*.25;}

@@ -40,7 +40,7 @@ DT.falcone={hp:4200,r:2.1,speed:15,score:2500,label:'Falcone',dmg:8,boss:true,
   upd(d,dt){const o=d.obj,p=o.position,D=d.D;d.tgT=(d.tgT||0)-dt;
     pickTarget(p.x,p.z);const dx=TGT.pos.x-p.x,dz=TGT.pos.z-p.z,dh=Math.hypot(dx,dz)||1;d.losT-=dt;if(d.losT<=0){d.losT=.2;d.los=!(d.blindT>0)&&sees(p,TGT.chest);}
     d.hpk=d.hp/d.maxHp;d.st=d.st||'orbit';if(d.sT===undefined){d.sT=6;d.nf=.78;d.flT=0;}d.sT-=dt;d.flT-=dt;let tx,ty=13.5,tz,sp=D.speed*.6,face=null;const go=(s,t)=>{d.st=s;d.sT=t;d.k=0;d.n=0;};
-    if(d.hpk<d.nf){d.nf-=.26;d.flT=2.6;flares(p.x,p.y,p.z);mpEv(['fla',r2(p.x),r2(p.y),r2(p.z)]);if(d.st==='orbit')d.sT=Math.min(d.sT,1);}
+    if(d.hpk<d.nf){d.nf-=.26;d.flT=2.6;spawnPickup('ammo',inArena(p.x),inArena(p.z));flares(p.x,p.y,p.z);mpEv(['fla',r2(p.x),r2(p.y),r2(p.z)]);if(d.st==='orbit')d.sT=Math.min(d.sT,1);}
     if(d.st==='orbit'){d.ang+=d.dir*.3*dt;tx=TGT.pos.x+Math.sin(d.ang)*25;tz=TGT.pos.z+Math.cos(d.ang)*25;ty=12.5+Math.sin(time*.4)*2;
       if(d.los&&dh<46){d.fireT-=dt;if(d.fireT<=0){d.fireT=.09;d.n=(d.n||0)+1;if(d.n%16===0)d.fireT=rand(.6,1.1)*dm().cd;falGun(d,null,1.5);}}
       if(d.sT<=0){const foot=npcs.reduce((a,n)=>a+(n.alive&&n.team==='e'?1:0),0),r=Math.random();if(r<.36){const l=dh||1;d.rx=dx/l;d.rz=dz/l;go('back',4.5);}else if(r<.72||foot>5||game.foes==='drones')go('rock',3.6);else{const s=openSpot(TGT.pos.x+(p.x-TGT.pos.x)*.6,TGT.pos.z+(p.z-TGT.pos.z)*.6,6);d.lx=s[0];d.lz=s[1];go('drop',9);}}}
