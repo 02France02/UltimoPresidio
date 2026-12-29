@@ -238,7 +238,7 @@ In campagna (`campDiff`) si usa `DIFF` con il danno moltiplicato per 0,65 + 0,04
 - XP per il livello `l`: giocatore 2500 + 900 × (l−1), classe 2500 + 1500 × (l−1).
 - Si parte con 300 crediti. Potenziamenti (Danno, Controllo, Ricarica, Capienza) fino a 3 livelli.
 - Accessori: mirino, volata, caricatore, impugnatura.
-- Nel duello i potenziamenti non valgono. Accessori e tratti di classe restano attivi.
+- Nel duello potenziamenti e accessori non valgono. I tratti di classe restano attivi.
 - Non ci sono soldi veri. I progressi restano nel browser.
 
 ## 7. Input
