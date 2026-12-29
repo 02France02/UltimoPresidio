@@ -95,7 +95,7 @@ const KIT=(()=>{
           .replace('#include <normal_fragment_maps>','vec3 kG=normal;\n#include <normal_fragment_maps>\nnormal=normalize(mix(normal,kG,kT*0.8));')
           .replace('#include <aomap_fragment>','#include <aomap_fragment>\n{float kq=mix(1.0,uKdim,kIn);reflectedLight.indirectDiffuse*=kq;reflectedLight.indirectSpecular*=kq*kq;}');
         pre.call(m,sh,r);}; // after: its additions stay closer to the original lines, so snow and dust go over them
-      c.customProgramCacheKey=()=>'kit'+pk;return c;});
+      c.customProgramCacheKey=()=>'kit'+pk;c.userData.sig='kit'+id+(out?'o':'')+(pre!==THREE.MeshStandardMaterial.prototype.onBeforeCompile?m.uuid:'');return c;});
     world.traverse(m=>{const q=m.material;if(m.isMesh&&!m.userData.raw&&q.isMeshStandardMaterial&&!q.transparent&&q.map)m.material=conv(q,m.userData.out);});
   }
   // Ground of a map (snow, sand): sampled in world space, so heaps and drifts match the plane. o: {scale (m per tile), col2, amt}
@@ -313,15 +313,16 @@ function floorAt(x,z){let g=0;for(const c of colliders)if(c.min.y<1.6&&x>c.min.x
 // Breakables, bunkers and barrels must be able to disappear one by one, but a mesh each costs hundreds of draw calls. They are drawn here as one mesh per
 // material: when a piece is destroyed (or comes back) its triangles are collapsed (or restored). The original meshes stay, invisible, for raycasts and debris.
 function batchDynamic(){
-  const G=new Map(),put=(m,on)=>{if(!m.isMesh||m.isInstancedMesh||m.userData.keep||m.material.isShaderMaterial||!m.geometry.attributes.uv)return;const id=m.material.uuid+m.castShadow+m.receiveShadow+m.renderOrder;(G.get(id)||G.set(id,[]).get(id)).push([m,on]);};
+  const G=new Map(),put=(m,on)=>{if(!m.isMesh||m.isInstancedMesh||m.userData.keep||m.material.isShaderMaterial||!m.geometry.attributes.uv)return;const id=m.material.uuid+m.receiveShadow+m.renderOrder;(G.get(id)||G.set(id,[]).get(id)).push([m,on]);};
   for(const b of breakables)for(const m of b.meshes)put(m,()=>b.alive);
   for(const b of bunkers)for(const m of b.pieces)put(m,()=>!b.down&&!m.userData.cut);
   for(const sp of barrelSpecs)if(sp.cur)sp.cur.mesh.traverse(m=>put(m,()=>sp.alive));
+  const all=[...G.values()].flat().filter(e=>plainShadow(e[0]));for(const s of new Set(all.map(e=>e[0].material.side))){const l=all.filter(e=>e[0].material.side===s);shadowMesh(l.map(e=>e[0]),l.map(e=>e[1]));}
   for(const l of G.values()){
     const n=mergeMeshes(l.map(e=>e[0])),P=n.geometry.attributes.position,src=P.array.slice();let o=0;
     const parts=l.map(([m,on])=>{const g=m.geometry,c=(g.index?g.index.count:g.attributes.position.count)*3,q={o,c,on,s:true};o+=c;return q;});
     for(const e of l)e[0].visible=false;
-    n.frustumCulled=false;n.userData.keep=true;world.add(n);
+    n.castShadow=l[0][0].castShadow&&!plainShadow(l[0][0]);n.frustumCulled=false;n.userData.keep=true;world.add(n);
     n.onBeforeRender=()=>{let ch=false;for(const q of parts){const s=!!q.on();if(s===q.s)continue;q.s=s;ch=true;if(s)P.array.set(src.subarray(q.o,q.o+q.c),q.o);else P.array.fill(0,q.o,q.o+q.c);}if(ch)P.needsUpdate=true;
       for(const b of barrels)b.mesh.visible=false;}; // barrels that come back are new meshes
   }

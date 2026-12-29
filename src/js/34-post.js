@@ -114,7 +114,7 @@ let warmK='';
 function warm(){
   const wk=MAP.id+Q.pr+!!Q.post;if(warmK===wk)return;warmK=wk; // already done for this map and way of drawing
   const n0=npcs.length,d0=drones.length;for(const k in ET)try{spawnSoldier(k,{x:0,z:0});}catch(_){}for(const k in DT)try{spawnDrone(k);}catch(_){} // one enemy of each kind, removed below
-  const off=[],cul=[],was=renderer.getRenderTarget(),t=Q.post?sceneRT:was;scene.traverse(o=>{if(!o.visible){off.push(o);o.visible=true;}if(o.frustumCulled&&(o.isMesh||o.isPoints)){cul.push(o);o.frustumCulled=false;}});
+  const off=[],cul=[],was=renderer.getRenderTarget(),t=Q.post?sceneRT:was;scene.traverse(o=>{if(!o.visible&&!o.userData.shadow){off.push(o);o.visible=true;}if(o.frustumCulled&&(o.isMesh||o.isPoints)){cul.push(o);o.frustumCulled=false;}});
   const sk=E=>{sky.visible=!E.night;nightDome.visible=!!E.night;};sk(ENV);const l=[];scene.traverse(o=>{if(o.isLight&&off.includes(o)){o.visible=false;l.push(o);}}); // hidden lights stay hidden: their number is part of the shaders
   renderer.setRenderTarget(t);renderer.compile(scene,camera); // asks for everything first: the driver works in parallel
   if(Q.post){const s=new THREE.Scene();for(const m of [aoMat,aoBlur,downMat,upMat,rayMat])s.add(new THREE.Mesh(fsTri.geometry,m));renderer.setRenderTarget(aoRT);renderer.compile(s,fsCam);s.clear();s.add(new THREE.Mesh(fsTri.geometry,fx));renderer.setRenderTarget(Q.aa?ldrRT:null);renderer.compile(s,fsCam);renderer.setRenderTarget(t);}

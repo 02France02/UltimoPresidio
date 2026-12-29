@@ -1,7 +1,7 @@
 /* ================================================================== WORLD */
 // Everything that belongs to the current map lives in `world`; loadMap() empties it and builds another one.
 const colliders=[], solids=[], breakables=[], bunkers=[], barrelSpecs=[], barrels=[], contRec=[];
-const world=new THREE.Group();scene.add(world);
+const world=new THREE.Group();scene.add(world);scene.matrixAutoUpdate=world.matrixAutoUpdate=false; // they never move (and moving them would mean computing every object again)
 const MAPS={};        // id -> {id,name,desc,b,spawn,env,pts,build()} (one file per map: 22-map-*.js)
 let MAP=null;         // the map in use; MAP.b = half side of the arena (walls at +-b), MAP.lim = b-3
 let R=mulberry(1);    // seeded random for the layout: the same map is identical on every client
@@ -102,21 +102,52 @@ function ring(Rr,hMin,hMax,seed,color){const seg=256,g=new THREE.CylinderGeometr
 // Left alone: breakables, bunkers, barrels, transparent/shader materials on their own, and whatever has userData.keep.
 function mergeMeshes(list){
   const gs=list.map(m=>{m.updateMatrixWorld(true);const c=m.geometry.clone(),g=c.index?c.toNonIndexed():c;g.applyMatrix4(m.matrixWorld);for(const k of Object.keys(g.attributes))if(!['position','normal','uv'].includes(k))g.deleteAttribute(k);return g;});
-  const o=list[0],m=new THREE.Mesh(mergeGeometries(gs),o.material);gs.forEach(g=>g.dispose());
+  const o=list[0],mixed=list.some(q=>q.material!==o.material);
+  if(mixed)gs.forEach((g,i)=>{const c=list[i].material.color,a=new Float32Array(g.attributes.position.count*3);for(let k=0;k<a.length;k+=3){a[k]=c.r;a[k+1]=c.g;a[k+2]=c.b;}g.setAttribute('color',new THREE.BufferAttribute(a,3));});
+  const m=new THREE.Mesh(mergeGeometries(gs),mixed?tintMat(o.material):o.material);gs.forEach(g=>g.dispose());
   m.castShadow=o.castShadow;m.receiveShadow=o.receiveShadow;m.renderOrder=o.renderOrder;m.matrixAutoUpdate=false;return m;
 }
-const mergeBy=(list,fn)=>{const k=new Map();for(const m of list){const id=m.material.uuid+m.castShadow+m.receiveShadow+m.renderOrder;(k.get(id)||k.set(id,[]).get(id)).push(m);}for(const l of k.values())if(l.length>1)fn(l);};
+// Materials that differ only by their colour are drawn together, with the colour in the vertices. A patched shader (wear, dress) takes part only if it says what it is in userData.sig.
+const tintMats=new Map();
+function matKey(m){const u=q=>q?q.uuid:'',s=m.userData.sig;
+  if(!m.isMeshStandardMaterial||m.transparent||m.alphaTest||m.vertexColors||m.polygonOffset||m.emissiveMap||m.aoMap||m.metalnessMap||m.lightMap||m.envMap||!m.map||m.emissive.r+m.emissive.g+m.emissive.b>0||(!s&&m.onBeforeCompile!==THREE.MeshStandardMaterial.prototype.onBeforeCompile))return m.uuid;
+  return [s||'',u(m.map),u(m.normalMap),u(m.roughnessMap),m.roughness,m.metalness,m.normalScale.x,m.side,m.envMapIntensity].join();}
+function tintMat(m){const k=matKey(m);let c=tintMats.get(k);if(c)return c;
+  c=m.clone();c.color.setRGB(1,1,1);c.vertexColors=true;const f=m.onBeforeCompile;tintMats.set(k,c);
+  c.onBeforeCompile=(sh,r)=>{sh.fragmentShader=sh.fragmentShader.replace('vec4( diffuse, opacity )','vec4( diffuse*vColor, opacity )').replace('#include <color_fragment>','');f.call(m,sh,r);}; // before snow and dirt, which keep their own colour
+  c.customProgramCacheKey=()=>'tint'+m.customProgramCacheKey();return c;}
+const mergeBy=(list,fn,key=m=>m.uuid)=>{const k=new Map();for(const m of list){const id=key(m.material)+m.castShadow+m.receiveShadow+m.renderOrder;(k.get(id)||k.set(id,[]).get(id)).push(m);}for(const l of k.values())if(l.length>1)fn(l);};
 const bakeable=m=>m.isMesh&&!m.isInstancedMesh&&m.parent===world&&!m.userData.keep&&!Array.isArray(m.material)&&!m.material.isShaderMaterial&&!m.geometry.attributes.color&&!m.children.length;
+// Shadows do not look at the materials: what stands still is drawn in them as a few plain meshes (one per quarter of the map and side), switched on only while the shadows are drawn (14-sky).
+// on: list of tests, one per mesh, for the pieces that can disappear.
+const shadowOnly=[],SH_MAT=[THREE.FrontSide,THREE.BackSide,THREE.DoubleSide].map(side=>new THREE.MeshBasicMaterial({side}));
+const plainShadow=m=>m.castShadow&&!(m.material.alphaTest>0)&&!m.customDepthMaterial;
+function shadowMesh(list,on){
+  let nv=0,ni=0;for(const m of list){const g=m.geometry;nv+=g.attributes.position.count;ni+=(g.index||g.attributes.position).count;}
+  const P=new Float32Array(nv*3),I=new Uint32Array(ni),v=new V3(),parts=[];let a=0,b=0;
+  for(const m of list){m.updateWorldMatrix(true,false);const g=m.geometry,p=g.attributes.position,x=g.index,n=(x||p).count;
+    if(on)parts.push({o:b,n,on:on[parts.length],s:true});
+    for(let i=0;i<n;i++)I[b++]=a+(x?x.getX(i):i);for(let i=0;i<p.count;i++)v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld).toArray(P,a++*3);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setIndex(new THREE.BufferAttribute(I,1));
+  const s=new THREE.Mesh(g,SH_MAT[list[0].material.side]);s.castShadow=true;s.visible=false;s.userData.keep=s.userData.shadow=true;s.matrixAutoUpdate=false;if(on)s.frustumCulled=false;
+  if(on){const src=I.slice();s.userData.sync=()=>{let ch=false;for(const q of parts){const k=!!q.on();if(k===q.s)continue;q.s=k;ch=true;if(k)I.set(src.subarray(q.o,q.o+q.n),q.o);else I.fill(0,q.o,q.o+q.n);}if(ch)g.index.needsUpdate=true;};}
+  world.add(s);shadowOnly.push(s);
+}
+const _sb=new THREE.Box3();
+function shadowTiles(list){const k=new Map();for(const m of list){_sb.setFromObject(m);const id=m.material.side*4+(_sb.min.x+_sb.max.x>0?1:0)+(_sb.min.z+_sb.max.z>0?2:0);(k.get(id)||k.set(id,[]).get(id)).push(m);}
+  for(const l of k.values())shadowMesh(l);for(const m of list)m.castShadow=false;}
 function bakeWorld(){
   const dyn=new Set();for(const b of breakables)b.meshes.forEach(m=>dyn.add(m));for(const b of bunkers)b.pieces.forEach(m=>dyn.add(m));
   for(const b of breakables)mergeBy(b.meshes.filter(m=>!m.userData.isSolid&&bakeable(m)),l=>{const n=mergeMeshes(l);l.forEach(m=>{m.removeFromParent();m.geometry.dispose();b.meshes.splice(b.meshes.indexOf(m),1);});b.meshes.push(n);world.add(n);dyn.add(n);});
-  mergeBy(world.children.filter(m=>bakeable(m)&&!dyn.has(m)),l=>{const n=mergeMeshes(l);n.userData.baked=true;l.forEach(m=>{if(m.userData.isSolid){m.visible=false;m.updateMatrix();m.matrixAutoUpdate=false;}else{m.removeFromParent();m.geometry.dispose();}});world.add(n);});
+  const still=world.children.filter(m=>bakeable(m)&&!dyn.has(m));shadowTiles(still.filter(plainShadow));
+  mergeBy(still,l=>{const n=mergeMeshes(l);n.userData.baked=true;l.forEach(m=>{if(m.userData.isSolid){m.visible=false;m.updateMatrix();m.matrixAutoUpdate=false;}else{m.removeFromParent();m.geometry.dispose();}});world.add(n);},matKey);
   batchDynamic(); // 21-map-kit.js: breakables, bunkers and barrels drawn in a few calls
+  for(const m of world.children)if(!m.matrixAutoUpdate||(m.isMesh&&!m.userData.keep)){m.updateMatrixWorld(true);m.matrixAutoUpdate=m.matrixWorldAutoUpdate=false;} // standing still: nothing to compute every frame
 }
 function loadMap(id){
   const m=MAPS[id]||MAPS.deposito;if(MAP===m)return;
   world.traverse(o=>{if(o.isMesh)o.geometry.dispose();if(o.isInstancedMesh)o.dispose();});world.clear();
-  for(const a of [colliders,solids,breakables,bunkers,barrelSpecs,barrels,contRec])a.length=0;
+  shadowOnly.length=0;for(const a of [colliders,solids,breakables,bunkers,barrelSpecs,barrels,contRec])a.length=0;
   for(const l of [decals,scorches,bloods])for(const x of l)(x.m||x).visible=false;for(const d of debris){d.t=9;d.m.visible=false;}
   MAP=m;m.lim=m.b-3;R=mulberry(m.seed||20261);
   applyEnv(m.env);m.build();bakeWorld();
