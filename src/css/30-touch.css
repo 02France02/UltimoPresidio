@@ -15,7 +15,7 @@
   #tb_skill{right:calc(152px + var(--sr));bottom:calc(140px + var(--sb));width:58px;height:58px}
   #tb_gren span,#tb_skill span{display:contents}
   .tb em{position:absolute;font-style:normal;pointer-events:none}#tb_gren em{right:-3px;top:-4px;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:#fff;color:#10151a;font-size:14px;text-shadow:none}#tb_gren.no{opacity:.4}
-  #tb_skill em{font-size:20px}#tb_skill .rg{pointer-events:none}#tb_skill.wait svg{opacity:.25}#tb_skill.rdy{box-shadow:inset 0 0 0 2px rgba(95,224,255,.5),0 0 14px rgba(95,224,255,.5)}#tb_skill.act{background:rgba(95,224,255,.45)}
+  #tb_skill em{font-size:20px}#tb_skill .rg{pointer-events:none}#tb_skill.wait svg{opacity:.25}#tb_skill.rdy{box-shadow:inset 0 0 0 2px rgba(95,224,255,.5),0 0 14px rgba(95,224,255,.5)}#tb_skill.using{background:rgba(95,224,255,.45)}
   #tb_take{right:calc(222px + var(--sr));bottom:calc(112px + var(--sb));width:54px;height:54px;background:rgba(255,184,102,.4);box-shadow:inset 0 0 0 2px #ffb866}
   #tb_pause{top:calc(8px + var(--st));right:calc(10px + var(--sr));width:40px;height:40px}
   #wbs{position:absolute;left:50%;bottom:calc(8px + var(--sb));margin-left:-103px;display:flex;gap:6px}

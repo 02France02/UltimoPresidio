@@ -102,7 +102,7 @@
   .ov .seg button:hover{background:rgba(255,255,255,.18)}
   .ov .seg button[aria-pressed=true]{background:var(--acc);color:#15110a;font-weight:600}
   .mdd{display:none;margin-top:6px}
-  .maps{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;margin-top:14px}
+  .maps{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px}
   .ov .mapc{position:relative;height:120px;background-size:cover;background-position:center;outline-offset:-2px}
   .mapc::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,7,9,.85),transparent 65%)}
   .mapc b{position:absolute;left:11px;bottom:8px;right:8px;z-index:1;font-size:19px;line-height:1.05;font-weight:600}
