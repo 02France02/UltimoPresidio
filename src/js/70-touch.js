@@ -26,9 +26,10 @@ if(TOUCH){
   const cap=(el,e)=>{try{el.setPointerCapture(e.pointerId);}catch(_){}};
   const z=$('tzone'),jb=$('jbase'),jk=$('jknob');
   const lookBy=(dx,dy)=>{const k=.0044*sens*(1-adsT*(1-SET.ads))*(typeof zoomK==='function'?zoomK():1)*(aimT.u&&aimT.ang<.05?1-.5*aimHelp()*(1-aimT.ang/.05):1);player.yaw-=dx*k;player.pitch=clamp(player.pitch-dy*k*(SET.invy?-1:1),-1.5,1.5);mouse.dx+=dx;mouse.dy+=dy;};
+  const standUp=()=>{if(tj.crouch){tj.crouch=false;$('tb_crouch').classList.remove('on');}}; // the button stays down by itself: running or jumping gets you up
   const stick=e=>{let dx=e.clientX-jx,dy=e.clientY-jy;const l=Math.hypot(dx,dy);if(l>JR){dx*=JR/l;dy*=JR/l;}
     jk.style.transform='translate('+dx+'px,'+dy+'px)';
-    const nx=dx/JR,ny=-dy/JR,m=Math.hypot(nx,ny);tj.x=m<.12?0:nx;tj.y=m<.12?0:ny;tj.sprint=m>.92&&ny>.5;};
+    const nx=dx/JR,ny=-dy/JR,m=Math.hypot(nx,ny);tj.x=m<.12?0:nx;tj.y=m<.12?0:ny;const run=m>.92&&ny>.5;if(run&&!tj.sprint)standUp();tj.sprint=run;};
   z.addEventListener('pointerdown',e=>{if(TEDIT)return;e.preventDefault();cap(z,e);
     if(e.clientX<innerWidth*.45&&jid===null){jid=e.pointerId;jx=e.clientX;jy=e.clientY;jb.style.left=jx+'px';jb.style.top=jy+'px';jb.style.display='block';stick(e);}
     else if(lid===null){lid=e.pointerId;lx=e.clientX;ly=e.clientY;}});
@@ -45,7 +46,7 @@ if(TOUCH){
   };
   bind($('tb_fire'),b=>{mouse.l=true;mouse.buf=.18;b.classList.add('on');},b=>{mouse.l=false;b.classList.remove('on');},true);
   bind($('tb_aim'),b=>{mouse.r=!mouse.r;b.classList.toggle('on',mouse.r);},null,true);
-  bind($('tb_jump'),b=>{tj.jump=true;b.classList.add('on');},b=>{tj.jump=false;b.classList.remove('on');});
+  bind($('tb_jump'),b=>{standUp();tj.jump=true;b.classList.add('on');},b=>{tj.jump=false;b.classList.remove('on');});
   bind($('tb_crouch'),b=>{tj.crouch=!tj.crouch;b.classList.toggle('on',tj.crouch);});
   bind($('tb_reload'),()=>startReload(W[curW]));
   bind($('tb_gren'),b=>{b.classList.add('on');quickGrenade();},b=>b.classList.remove('on'),true);
