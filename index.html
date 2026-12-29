@@ -5949,8 +5949,8 @@ function renderHelp(){
   sec('Classi',Object.values(CLASSES).map(c=>[c.name+(c.lv>1?' (liv. '+c.lv+')':''),SKILLS[c.skill].name+': '+SKILLS[c.skill].desc]));
   sec('Nemici',[...Object.entries(ET),...Object.entries(DT)].map(([k,K])=>[K.label,K.desc||TIPS[k]||'']));
   sec('Sul campo',[['Salute','Torna da sola dopo 2 secondi senza colpi. Se cadi rientri dopo 2 secondi'],['Bonus a terra','Medikit, scudo, munizioni, adrenalina, armatura'],['Bunker','Riparo e rifornimenti; dopo tre esplosioni crolla'],['Scudo balistico','Alzato copre davanti, abbassato protegge la schiena; si rigenera'],['Barili rossi','Esplodono: usali contro i gruppi']]);
-  sec('Progressi',[['Esperienza','Eliminazioni, medaglie, obiettivi e vittorie fanno salire giocatore e classe'],['Crediti','Si guadagnano giocando e comprano armi, accessori e potenziamenti. Niente soldi veri'],['Duello 1v1','I potenziamenti non valgono: conta la mano'],['Salvataggio','I progressi restano in questo browser']]);
-  sec('Visore (Meta Quest)',[['Stick sinistro','Muoviti; in fondo corri'],['Stick destro','Giri a scatti; su e giù cambia arma'],['Grilletto destro e grip','Fuoco; mira o scudo'],['A, B, X, Y','Salta, ricarica, arma successiva, pausa'],['Grilletto sinistro','Prendi o scambia arma'],['Accovacciarti','Abbassati davvero']]);
+  sec('Progressi',[['Esperienza','Eliminazioni, medaglie, obiettivi e vittorie fanno salire giocatore e classe'],['Crediti','Si guadagnano giocando e comprano armi, accessori e potenziamenti. Niente soldi veri'],['Duello 1v1','Potenziamenti e accessori non valgono: armi uguali per tutti'],['Salvataggio','I progressi restano in questo browser']]);
+  sec('Visore (Meta Quest)',[['Stick sinistro','Muoviti; in fondo corri'],['Stick destro','Giri a scatti; su e giù cambia arma'],['Grilletto destro e grip','Fuoco; mira o scudo'],['A, B, X, Y','Salta, ricarica, arma successiva, pausa'],['Grilletto sinistro','Prendi o scambia arma'],['Clic degli stick','Sinistro: abilità; destro: granata rapida'],['Accovacciarti','Abbassati davvero'],['Mancini e seduti','Impostazioni nel visore: arma nella sinistra, gioco da seduti, rotazione fluida']]);
   box.innerHTML=h;updateSlotLabels();
 }
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -6193,11 +6193,11 @@ function loadout(){return kitOf(PROF.cls);}
 const W0=W.map(w=>({dmg:w.dmg,kick:w.kick,spread:w.spread,adsSpread:w.adsSpread,bloom:w.bloom,reload:w.reload,mag:w.mag,res0:w.res0,resMax:w.resMax}));
 function tuneWeapon(i,plain){
   const w=W[i],u=plain?{}:PROF.upg[w.id]||{},q=upgFor(w);Object.assign(w,W0[i]);
-  if(typeof applyAtt==='function')applyAtt(w,PROF.att[w.id]||{});
+  applyAtt(w,plain?{}:PROF.att[w.id]||{});
   if(q[0]==='mag'){w.res0+=u.mag||0;w.resMax+=u.mag||0;return;} // thrown things: one more in the pocket per level
   const c=1-.08*(u.ctl||0);w.dmg*=1+.04*(u.dmg||0);w.kick*=c;w.spread*=c;w.bloom*=c;w.reload/=1+.07*(u.rel||0);if(u.mag&&isFinite(w.mag))w.mag=Math.ceil(w.mag*(1+.1*u.mag));
 }
-const tuneAll=()=>W.forEach((w,i)=>tuneWeapon(i,duel())); // in a duel upgrades do not count: same weapons for both
+const tuneAll=()=>W.forEach((w,i)=>tuneWeapon(i,duel())); // in a duel upgrades and attachments do not count: same weapons for both
 
 // ---- class: fills MOD (42-player.js) at the start of a match
 function applyClass(){
