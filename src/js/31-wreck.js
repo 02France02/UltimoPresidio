@@ -128,6 +128,7 @@ function wkFinish(){
     if(!p.cols.length&&p.K.hp<1e6)for(let i=Math.floor((b.min.x-.3)/4);i<=(b.max.x+.3)/4;i++)for(let j=Math.floor((b.min.z-.3)/4);j<=(b.max.z+.3)/4;j++){const k=i*4096+j;(softG.get(k)||softG.set(k,[]).get(k)).push(p);}
     if(p.pan)ends.set(key(p,0),p);}
   for(const p of breakables)if(p.pan){const q=ends.get(key(p,1));if(q&&q!==p){(p.nb||(p.nb=[]))[1]=q;(q.nb||(q.nb=[]))[0]=p;}}
+  for(const p of breakables)if(p.pan&&p.collider){const b=p.box,x=p.pos.x,z=p.pos.z;p.up=colNear(x,z).filter(c=>c.pc!==p&&!c.ply&&x>c.min.x&&x<c.max.x&&z>c.min.z&&z<c.max.z&&Math.abs(c.min.y-b.max.y)<.2);for(const c of p.up)if(c.pc)(c.pc.dn||(c.pc.dn=[])).push(p);} // what rests on it
   for(const p of breakables)if(p.pan&&p.top){const b=p.box,X=p.pan==='x',q=(b.min.y+b.max.y)/2;p.se=[0,1].map(i=>{const x=X?(i?b.max.x+.05:b.min.x-.05):p.pos.x,z=X?p.pos.z:(i?b.max.z+.05:b.min.z-.05);return colNear(x,z).some(c=>!c.pc&&!c.ply&&x>c.min.x&&x<c.max.x&&z>c.min.z&&z<c.max.z&&q>c.min.y&&q<c.max.y);});} // that side is held by a pillar
   for(const m of world.children)if(m.material===contactMat&&!m.userData.pc){const x=m.position.x,z=m.position.z,c=colNear(x,z).find(c=>c.pc&&c.min.y<.2&&x>=c.min.x&&x<=c.max.x&&z>=c.min.z&&z<=c.max.z);if(c){m.userData.pc=c.pc;c.pc.meshes.push(m);}} // the soft shadow at its foot goes with it
   for(const p of breakables)if(p.nb&&p.collider)p.collider.sd=[p.pan==='x',!!p.nb[0],!!p.nb[1]]; // for the covers of the soldiers: that side goes on
@@ -166,14 +167,14 @@ const wCap=c=>{const m=Math.max(c.r,c.g,c.b);return m>.7?c.multiplyScalar(.7/m):
 const _wc=new THREE.Color();
 function wkEdges(p){ // what remains around a hole: jagged borders against the panels still standing, stumps at the foot
   edgeP.drop(p.ed);tornP.drop(p.to);if(p.st<3||!p.pan||p.mt==='fence'||p.bk&&p.bk.down)return;const st=p.mt==='sheet'||p.mt==='cont'||p.mt==='metal',P=st?tornP:edgeP,l=st?p.to:p.ed,b=p.box,X=p.pan==='x',L=X?b.max.x-b.min.x:b.max.z-b.min.z,H=b.max.y-b.min.y,T=X?b.max.z-b.min.z:b.max.x-b.min.x,cx=p.pos.x,cz=p.pos.z,c=wkCol(p),r=c.r,g=c.g,B=c.b;
-  const A=X?[1,0,0]:[0,0,-1],Z=X?[0,0,1]:[1,0,0],up=[0,1,0],dn=[0,-1,0],wide=p.mt==='cont',ez=st?.3:T*.99;
-  const row=(d)=>{const ox=X?0:d,oz=X?d:0,q=(h3(cx,1,cz,p.i)*.5+.75);P.put(l,wBasis(cx+ox,b.min.y,cz+oz,A,up,Z,L,(st?.4:.26)*q,ez),r,g,B);
-    if(p.top||wide)P.put(l,wBasis(cx+ox,b.max.y,cz+oz,A,dn,Z.map(v=>-v),L,(st?.42:.3)*q,ez),r,g,B);
+  const A=X?[1,0,0]:[0,0,-1],Z=X?[0,0,1]:[1,0,0],up=[0,1,0],dn=[0,-1,0],wide=p.mt==='cont',floor=groundAt(cx,cz,b.min.y+.1)>b.min.y-.15,ez=st?.3:T*.99;
+  const row=(d)=>{const ox=X?0:d,oz=X?d:0,q=(h3(cx,1,cz,p.i)*.5+.75);if(floor)P.put(l,wBasis(cx+ox,b.min.y,cz+oz,A,up,Z,L,(st?.4:.26)*q,ez),r,g,B);
+    if(p.up&&p.up.some(c=>!c.pc||c.pc.st<3))P.put(l,wBasis(cx+ox,b.max.y,cz+oz,A,dn,Z.map(v=>-v),L,(st?.42:.3)*q,ez),r,g,B);
     for(const i of[0,1]){const n=p.nb&&p.nb[i];if(n?n.st===3:!(p.se&&p.se[i]))continue;const e=X?(i?b.max.x:b.min.x):(i?b.max.z:b.min.z),I=X?(i?[-1,0,0]:[1,0,0]):(i?[0,0,-1]:[0,0,1]),x=X?e:cx+d,z=X?cz+d:e;
       P.put(l,wBasis(x,(b.min.y+b.max.y)/2,z,up,I,X?[0,0,-I[0]]:[I[2],0,0],H,(st?.38:.3)*q,ez),r,g,B);}};
   if(wide){row(T/2-.03);row(-T/2+.03);}else row(0);
 }
-const wkSides=p=>{wkEdges(p);if(p.nb)for(const q of p.nb)if(q&&q.st===3)wkEdges(q);else if(q&&q.st&&q.mt==='cont')wkPaint(q);};
+const wkSides=p=>{wkEdges(p);if(p.dn)for(const q of p.dn)if(q.st===3)wkEdges(q);if(p.nb)for(const q of p.nb)if(q&&q.st===3)wkEdges(q);else if(q&&q.st&&q.mt==='cont')wkPaint(q);};
 function wkRubble(list,b,n,c,y=0){for(let i=0;i<n;i++){const s=rand(.16,.5),x=rand(b.min.x-.35,b.max.x+.35),z=rand(b.min.z-.35,b.max.z+.35);chunkP.put(list,_wm.compose(_wp.set(x,y+s*.16,z),_wq.setFromEuler(_we.set(rand(-.3,.3),rand(6.28),rand(-.3,.3))),_ws.set(s,s*rand(.45,.8),s*rand(.7,1.2))),c.r,c.g,c.b);}}
 
 // ---------------------------------------------------------------- changes of state
