@@ -697,7 +697,9 @@ const rig = new THREE.Group(); scene.add(rig); rig.add(camera); // in VR the hea
 const fsCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),fsTri=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3)));fsTri.frustumCulled=false;
 const fsMat=(uniforms,fragmentShader,o)=>new THREE.ShaderMaterial(Object.assign({uniforms,depthTest:false,depthWrite:false,toneMapped:false,fog:false,
   vertexShader:'varying vec2 vUv;void main(){vUv=position.xy*0.5+0.5;gl_Position=vec4(position.xy,0.0,1.0);}',fragmentShader:'varying vec2 vUv;\n'+fragmentShader},o||{}));
-function fsDraw(mat,rt){fsTri.material=mat;renderer.setRenderTarget(rt||null);renderer.render(fsTri,fsCam);}
+// draw into a texture also during a VR session: there three.js would use the headset cameras and leave it black
+function offXR(fn){const x=renderer.xr.enabled,t=renderer.getRenderTarget();renderer.xr.enabled=false;try{return fn();}finally{renderer.xr.enabled=x;if(x&&renderer.xr.isPresenting)renderer.setRenderTarget(t);}}
+function fsDraw(mat,rt){fsTri.material=mat;renderer.setRenderTarget(rt||null);if(rt)offXR(()=>{renderer.setRenderTarget(rt);renderer.render(fsTri,fsCam);});else renderer.render(fsTri,fsCam);}
 /* ================================================================== SKY + LIGHT (every map has its own `env`) */
 const ENV0={ // defaults = the sunset of the depot; a map overrides only what it needs
   el:17,az:218,                                                // sun (or moon) elevation / azimuth in degrees
@@ -789,7 +791,7 @@ function applyEnv(e){ // sky, reflections, sun, fog and weather of a map
   hemi.color.setHex(E.hemi[0]);hemi.groundColor.setHex(E.hemi[1]);hemi.intensity=E.hemi[2];
   const es=new THREE.Scene(),dome=E.night?nightDome:sky; // reflections: photograph the sky
   es.add(dome);const gd=new THREE.Mesh(new THREE.CircleGeometry(4000,32),new THREE.MeshBasicMaterial({color:new THREE.Color(...E.gnd)}));gd.rotation.x=-Math.PI/2;gd.position.y=-4;es.add(gd);
-  if(envRT)envRT.dispose();envRT=pmrem.fromScene(es,0,.1,30000);scene.environment=envRT.texture;scene.add(dome);gd.geometry.dispose();gd.material.dispose();
+  if(envRT)envRT.dispose();envRT=offXR(()=>pmrem.fromScene(es,0,.1,30000));scene.environment=envRT.texture;scene.add(dome);gd.geometry.dispose();gd.material.dispose();
   groundWet.value=E.wet;clearFires();
   setWeather(E.weather);setAmbience(E.amb);
 }
@@ -824,7 +826,7 @@ const mkRT=(N,o)=>{const t=new THREE.WebGLRenderTarget(N,N,Object.assign({depthB
 let bakeN=0;const bakeM=new THREE.Scene();
 const paint=(mats,fn)=>{for(const m of mats)bakeM.add(new THREE.Mesh(fsTri.geometry,m));bakes.push(fn);};
 function flushBakes(){ // all the programs are requested together (the driver builds them in parallel), then the pictures are drawn
-  renderer.setRenderTarget(nzRT);renderer.compile(bakeM,fsCam);bakeM.clear();for(;bakeN<bakes.length;bakeN++)bakes[bakeN]();renderer.setRenderTarget(null);}
+  offXR(()=>{renderer.setRenderTarget(nzRT);renderer.compile(bakeM,fsCam);bakeM.clear();for(;bakeN<bakes.length;bakeN++)bakes[bakeN]();renderer.setRenderTarget(null);});}
 const NZ=TOUCH?256:512,nzRT=mkRT(NZ,{type:THREE.HalfFloatType,anisotropy:1}),nz8=mkRT(NZ,{anisotropy:1});T.wet=nz8.texture;cloudMat.uniforms.uNz.value=T.wet; // fine for painting, 8 bit (cheaper to read) for the materials
 const nzMat=fsMat({},`
   float hs(vec2 p,uint s){uvec3 v=uvec3(uint(int(p.x)),uint(int(p.y)),s)*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;v^=v>>16u;v.x+=v.y*v.z;v.y+=v.z*v.x;return float((v.x^v.y)>>8u)/16777216.0;}
