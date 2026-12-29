@@ -72,7 +72,7 @@ function loadout(){return kitOf(PROF.cls);}
 const W0=W.map(w=>({dmg:w.dmg,kick:w.kick,spread:w.spread,adsSpread:w.adsSpread,bloom:w.bloom,reload:w.reload,mag:w.mag,res0:w.res0,resMax:w.resMax}));
 function tuneWeapon(i,plain){
   const w=W[i],u=plain?{}:PROF.upg[w.id]||{},q=upgFor(w);Object.assign(w,W0[i]);
-  if(typeof applyAtt==='function')applyAtt(w,PROF.att[w.id]||{}); // eslint-disable-line no-undef
+  if(typeof applyAtt==='function')applyAtt(w,PROF.att[w.id]||{});
   if(q[0]==='mag'){w.res0+=u.mag||0;w.resMax+=u.mag||0;return;} // thrown things: one more in the pocket per level
   const c=1-.08*(u.ctl||0);w.dmg*=1+.04*(u.dmg||0);w.kick*=c;w.spread*=c;w.bloom*=c;w.reload/=1+.07*(u.rel||0);if(u.mag&&isFinite(w.mag))w.mag=Math.ceil(w.mag*(1+.1*u.mag));
 }
@@ -86,7 +86,7 @@ function applyClass(){
   game.skill={id:C.skill,name:S.name,cd:0,cdMax:Math.round(S.cd*MOD.cool),on:0,onMax:S.dur};
 }
 
-const missions=()=>typeof MISSIONS==='undefined'?[]:MISSIONS; // eslint-disable-line no-undef
+const missions=()=>typeof MISSIONS==='undefined'?[]:MISSIONS;
 // ---------------------------------------------------------------- XP, medals
 let mkN=0,mkT=-9,lastKill=-9,life=0; // kills in a row, time of the last one, kills since the last fall
 function gainXp(xp){
