@@ -38,7 +38,7 @@ function lob(k,o,x,z,c){const y=(c.y??groundAt(x,z,2.2))+.08,a=[k,r2(o.x),r2(o.y
   Object.assign(L,{host:true,R:c.r,dmg:c.dmg,team:c.team,by:c.by||0,big:c.big});mpEv(['lb',...a]);return L;}
 const _lp=new V3();
 function updateFoeFx(dt){
-  warmUnits(dt);
+  warmUnits();
   for(const w of warns)if(w.t>0){w.t-=dt;if(w.t<=0){w.a.visible=w.b.visible=false;continue;}const k=1-w.t/w.T;w.b.scale.setScalar(Math.max(.01,w.r*k));w.a.scale.setScalar(w.r*(1+.03*Math.sin(time*14)));}
   for(let i=lobs.length-1;i>=0;i--){const L=lobs[i],p=L.m.position;
     if(!L.land){L.t+=dt;const u=Math.min(1,L.t/L.T),q=1-u;_lp.copy(p);

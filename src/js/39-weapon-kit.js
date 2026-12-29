@@ -46,7 +46,7 @@ function wTube(pts,rad,sides=9,fold=0,n=0){
   cap(0,-1);for(let i=0;i<=N;i++)rings.push([i,1,0]);cap(N,1);
   const P=new V3();
   rings.forEach(([i,k,s],j)=>{const t=i/N,r=rAt(t);cv.getPointAt(t,P);P.addScaledVector(fr.tangents[i],s*r);
-    for(let q=0;q<sides;q++){const a=q/sides*6.28318,w=r*k*(1+(fold?fold*(Math.sin(t*34+2*Math.sin(a*2+t*9))+.6*Math.sin(a*3+t*21)):0)),c=Math.cos(a)*w,d=Math.sin(a)*w;
+    for(let q=0;q<sides;q++){const a=q/sides*6.28318,w=r*k*(1+(fold?fold*smooth(0,.16,t)*(Math.sin(t*34+2*Math.sin(a*2+t*9))+.6*Math.sin(a*3+t*21)+.45*Math.sin(t*71-2.6*Math.sin(a+t*6))):0)),c=Math.cos(a)*w,d=Math.sin(a)*w;
       pos.push(P.x+fr.normals[i].x*c+fr.binormals[i].x*d,P.y+fr.normals[i].y*c+fr.binormals[i].y*d,P.z+fr.normals[i].z*c+fr.binormals[i].z*d);
       if(j){const a0=(j-1)*sides+q,a1=(j-1)*sides+(q+1)%sides,b0=j*sides+q,b1=j*sides+(q+1)%sides;idx.push(a0,a1,b0,a1,b1,b0);}}});
   const m=rings.length-1,c0=pos.length/3;cv.getPointAt(0,P);pos.push(...P.addScaledVector(fr.tangents[0],-rAt(0)));cv.getPointAt(1,P);pos.push(...P.addScaledVector(fr.tangents[N],rAt(1)));
@@ -120,11 +120,10 @@ function wBlob(L,H=TOUCH?.0058:.0044,K=300){
   g.userData.fins=fin;return g;
 }
 const BLOB_E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]],handCache={};
-function handParts(k,type,o={}){
-  const L=[],hx=(fin,p,r)=>{const cv=new THREE.CatmullRomCurve3(p.map(q=>new V3(...q)),false,'centripetal'),N=(p.length-1)*2;let a=p[0],ra=r[0];
-      for(let i=1;i<=N;i++){const b=cv.getPoint(i/N).toArray(),q=i/N*(r.length-1),j=Math.min(r.length-2,Math.floor(q)),rb=lerp(r[j],r[j+1],q-j);L.push({a,b,ra,rb,fin});a=b;ra=rb;}},
-    bone=(a,b,ra,rb,fin='glv')=>L.push({a,b,ra,rb,fin}),
-    plate=(x,y,z,w,h,l,rx=0,ry=0,rz=0)=>{const s=rrect(l,h,Math.min(l,h)*.32,2).map(q=>new THREE.Vector2(q[0],q[1]));k.push('glp',k._ext(new THREE.Shape(s),w,.0022,'x'),x,y,-z,rx,ry,rz);};
+function handCones(type,plate=()=>{}){ // the round cones of a hand (skinned by wBlob); F: the fingers [finish, points, radii], W0-W1: the wrist
+  const L=[],F=[],hx=(fin,p,r)=>{F.push([fin,p,r]);const cv=new THREE.CatmullRomCurve3(p.map(q=>new V3(...q)),false,'centripetal'),N=(p.length-1)*2;let a=p[0],ra=r[0];
+      for(let i=1;i<=N;i++){const b=cv.getPoint(i/N).toArray(),q=i/N*(r.length-1),j=Math.min(r.length-2,Math.floor(q)),rb=lerp(r[j],r[j+1],q-j);L.push({a,b,ra,rb,fin,f:1});a=b;ra=rb;}},
+    bone=(a,b,ra,rb,fin='glv')=>L.push({a,b,ra,rb,fin});
   let W0,W1;const w=.029,h=.034;
   if(type==='grip'||type==='fist'){W0=[.019,-.022,.060];W1=[.026,-.034,.096];
     [.008,-.0155,-.038].forEach((y,i)=>{const s=1-i*.05;
@@ -144,12 +143,16 @@ function handParts(k,type,o={}){
       bone([-.042,-.024+y*.35,.048],[-.042,y+.003,.012],.0165,.0132);bone([-.045,-.022+y*.4,.042],[-.0445,y+.003,.014],.0155,.0122,'gla');plate(-.0545,y+.003,.004,.007,.019,.022,0,-.05);plate(-.0535,y,-.026,.005,.015,.018,0,.42);});
     hx('glv',[[-.040,-.018,.050],[-.040,.016,.034],[-.0435,.032,.010]],[.0190,.0178,.0142]);hx('gla',[[-.0435,.032,.010],[-.042,.0385,-.014]],[.0140,.0126]);hx('glv',[[-.042,.0385,-.014],[-.0345,.0405,-.046]],[.0124,.0102]);
   }
+  return {L,F,W0,W1};
+}
+function handParts(k,type,o={}){
+  const w=.029,h=.034,{L,W0,W1}=handCones(type,(x,y,z,w,h,l,rx=0,ry=0,rz=0)=>{const s=rrect(l,h,Math.min(l,h)*.32,2).map(q=>new THREE.Vector2(q[0],q[1]));k.push('glp',k._ext(new THREE.Shape(s),w,.0022,'x'),x,y,-z,rx,ry,rz);});
   const d=(o.dir||new V3(.34,-.5,1)).clone().normalize().applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(o.rx||0,o.ry||0,o.rz||0)).invert()),Ln=o.len||.36,at=(q,l)=>[q[0]+d.x*l,q[1]+d.y*l,q[2]+d.z*l];
   const C=handCache[type]||(handCache[type]=wBlob([...L,{a:W0,b:W1,ra:.0225,rb:.0255,fin:'glv'}]));
   const g=C.clone();g.userData.fins=C.userData.fins;if(type==='fore')g.scale((o.hw||w)/w*.5+.5,((o.hb||h)+.012)/(h+.012),1);k.push('glv',g);
   const T3=(fin,p,r,s=14,fo=0,n=2)=>k.push(fin,wTube(p,r,s,fo,n));
-  T3('glv',[W1,at(W1,.035)],[.0255,.031],14);T3('glp',[at(W1,-.002),at(W1,.014)],[.0285,.0300]);T3('gla',[at(W1,.022),at(W1,.028)],[.0320,.0330]); // wrist strap and cuff
-  T3('slc',[at(W1,.034),at(W1,.048)],[.0375,.0395]);T3('slv',[at(W1,.044),at(W1,.12),at(W1,.24),at(W1,Ln)],[.0375,.043,.053,.059],18,.040,22); // sleeve with folds
+  T3('glv',[W1,at(W1,.022),at(W1,.038)],[.0255,.0295,.0325],16,0,5);T3('glp',[at(W1,-.003),at(W1,.001),at(W1,.013),at(W1,.017)],[.0268,.0288,.0300,.0288],16,0,5);T3('gla',[at(W1,.021),at(W1,.024),at(W1,.029)],[.0308,.0326,.0322],16,0,3); // wrist strap and cuff
+  T3('slc',[at(W1,.034),at(W1,.037),at(W1,.052),at(W1,.056)],[.0365,.0392,.0396,.0375],20,0,6);T3('slv',[at(W1,.052),at(W1,.12),at(W1,.24),at(W1,Ln)],[.0372,.0425,.0525,.059],TOUCH?14:20,.034,TOUCH?20:30); // hem and sleeve with folds
   if(o.watch){const p=at(W1,.006),u=new V3(-.35,1,0).addScaledVector(d,-new V3(-.35,1,0).dot(d)).normalize(),q=new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),u),e=new THREE.Euler().setFromQuaternion(q);
     k.push('glp',new THREE.CylinderGeometry(.0175,.019,.012,18),p[0]+u.x*.029,p[1]+u.y*.029,-(p[2]+u.z*.029),e.x,e.y,e.z);k.push('drk',new THREE.CylinderGeometry(.0145,.0145,.0126,18),p[0]+u.x*.0292,p[1]+u.y*.0292,-(p[2]+u.z*.0292),e.x,e.y,e.z);k.push('org',new THREE.CylinderGeometry(.0030,.0030,.0128,8),p[0]+u.x*.0293,p[1]+u.y*.0293,-(p[2]+u.z*.0293),e.x,e.y,e.z);}
 }
