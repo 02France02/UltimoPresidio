@@ -609,14 +609,14 @@ function spawnAt(initial){ // initial: fixed spot per player; later: the free sp
   const free=(x,z)=>!colliders.some(c=>c.min.y<1.5&&c.max.y>.2&&x>c.min.x-.6&&x<c.max.x+.6&&z>c.min.z-.6&&z<c.max.z+.6);
   if(duel()){
     if(initial){const ix=MP.room?MP.room.players.findIndex(q=>q.id===MP.id):0,p=MAP.spawn[Math.max(0,ix)%2];if(free(p[0],p[1]))return p;} // by seat in the room, not by id (a late joiner has id 3)
-    const o=[...MP.remotes.values()].find(r=>r.alive);let best=null,bd=-1;
-    for(const p of MAP.spawn){if(!free(p[0],p[1]))continue;const d=o?Math.hypot(o.pos.x-p[0],o.pos.z-p[1]):0;if(d>bd){bd=d;best=p;}}
+    const o=[...MP.remotes.values()][0],k=MP.id===MP.room.host?0:1;let best=null,bd=-1; // both down together: each has his own half of the points, so they never come back side by side
+    for(const [i,p] of MAP.spawn.entries()){if(!free(p[0],p[1])||(o&&!o.alive&&i%2!==k))continue;const d=o?Math.hypot(o.pos.x-p[0],o.pos.z-p[1]):0;if(d>bd){bd=d;best=p;}}
     if(best)return best;
   }
   const m=MODES[game.mode],s=(m&&m.spawn&&m.spawn(initial))||MAP.spawn[0];
-  return [s[0]+(MP.on?-3+(MP.id-1)*2:0),s[1]];
+  return [s[0]+(MP.on?-3+Math.max(0,MP.room.players.findIndex(q=>q.id===MP.id))*2:0),s[1]]; // by seat: the ids keep growing when people come and go
 }
-const VR = {on:false,session:null,ctl:null,left:null,snap:0,sw:0,prev:{},prevUI:{},pausing:false,vig:0,snapT:0}; // ctl = right controller (weapon), left = wrist panel + shield
+const VR = {on:false,session:null,ctl:null,left:null,snap:0,sw:0,prev:{},prevUI:{},pausing:false,vig:0,snapT:0,hx:0,hz:0,hold:false,face:null}; // ctl = right controller (weapon), left = wrist panel + shield
 const anyIn = f => f(player.pos) || [...MP.remotes.values()].some(r => f(r.pos)); // any player (local or remote) satisfies f(pos)
 
 /* ================================================================== RENDERER */
@@ -697,7 +697,9 @@ const rig = new THREE.Group(); scene.add(rig); rig.add(camera); // in VR the hea
 const fsCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),fsTri=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3)));fsTri.frustumCulled=false;
 const fsMat=(uniforms,fragmentShader,o)=>new THREE.ShaderMaterial(Object.assign({uniforms,depthTest:false,depthWrite:false,toneMapped:false,fog:false,
   vertexShader:'varying vec2 vUv;void main(){vUv=position.xy*0.5+0.5;gl_Position=vec4(position.xy,0.0,1.0);}',fragmentShader:'varying vec2 vUv;\n'+fragmentShader},o||{}));
-function fsDraw(mat,rt){fsTri.material=mat;renderer.setRenderTarget(rt||null);renderer.render(fsTri,fsCam);}
+// draw into a texture also during a VR session: there three.js would use the headset cameras and leave it black
+function offXR(fn){const x=renderer.xr.enabled,t=renderer.getRenderTarget();renderer.xr.enabled=false;try{return fn();}finally{renderer.xr.enabled=x;if(x&&renderer.xr.isPresenting)renderer.setRenderTarget(t);}}
+function fsDraw(mat,rt){fsTri.material=mat;renderer.setRenderTarget(rt||null);if(rt)offXR(()=>{renderer.setRenderTarget(rt);renderer.render(fsTri,fsCam);});else renderer.render(fsTri,fsCam);}
 /* ================================================================== SKY + LIGHT (every map has its own `env`) */
 const ENV0={ // defaults = the sunset of the depot; a map overrides only what it needs
   el:17,az:218,                                                // sun (or moon) elevation / azimuth in degrees
@@ -789,7 +791,7 @@ function applyEnv(e){ // sky, reflections, sun, fog and weather of a map
   hemi.color.setHex(E.hemi[0]);hemi.groundColor.setHex(E.hemi[1]);hemi.intensity=E.hemi[2];
   const es=new THREE.Scene(),dome=E.night?nightDome:sky; // reflections: photograph the sky
   es.add(dome);const gd=new THREE.Mesh(new THREE.CircleGeometry(4000,32),new THREE.MeshBasicMaterial({color:new THREE.Color(...E.gnd)}));gd.rotation.x=-Math.PI/2;gd.position.y=-4;es.add(gd);
-  if(envRT)envRT.dispose();envRT=pmrem.fromScene(es,0,.1,30000);scene.environment=envRT.texture;scene.add(dome);gd.geometry.dispose();gd.material.dispose();
+  if(envRT)envRT.dispose();envRT=offXR(()=>pmrem.fromScene(es,0,.1,30000));scene.environment=envRT.texture;scene.add(dome);gd.geometry.dispose();gd.material.dispose();
   groundWet.value=E.wet;clearFires();
   setWeather(E.weather);setAmbience(E.amb);
 }
@@ -824,7 +826,7 @@ const mkRT=(N,o)=>{const t=new THREE.WebGLRenderTarget(N,N,Object.assign({depthB
 let bakeN=0;const bakeM=new THREE.Scene();
 const paint=(mats,fn)=>{for(const m of mats)bakeM.add(new THREE.Mesh(fsTri.geometry,m));bakes.push(fn);};
 function flushBakes(){ // all the programs are requested together (the driver builds them in parallel), then the pictures are drawn
-  renderer.setRenderTarget(nzRT);renderer.compile(bakeM,fsCam);bakeM.clear();for(;bakeN<bakes.length;bakeN++)bakes[bakeN]();renderer.setRenderTarget(null);}
+  offXR(()=>{renderer.setRenderTarget(nzRT);renderer.compile(bakeM,fsCam);bakeM.clear();for(;bakeN<bakes.length;bakeN++)bakes[bakeN]();renderer.setRenderTarget(null);});}
 const NZ=TOUCH?256:512,nzRT=mkRT(NZ,{type:THREE.HalfFloatType,anisotropy:1}),nz8=mkRT(NZ,{anisotropy:1});T.wet=nz8.texture;cloudMat.uniforms.uNz.value=T.wet; // fine for painting, 8 bit (cheaper to read) for the materials
 const nzMat=fsMat({},`
   float hs(vec2 p,uint s){uvec3 v=uvec3(uint(int(p.x)),uint(int(p.y)),s)*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;v^=v>>16u;v.x+=v.y*v.z;v.y+=v.z*v.x;return float((v.x^v.y)>>8u)/16777216.0;}
@@ -3624,10 +3626,11 @@ function hitscan(w,o,dir,k=1,pen=w.pen||0,gone=0){ // k: damage left, pen: what 
   }
   return end;
 }
-function ejectShell(w,n=0){if(VR.on)return;
+function ejectShell(w,n=0){
   const s=shells[shellI++%shells.length],big=w.key==='shotgun',sc=w.sc||1;s.m.geometry=big?s.g2:s.g1;s.m.material=big?M.shellRed:M.brass;s.m.scale.set(big?1:Math.sqrt(sc),big?1:Math.sqrt(sc),big?1:sc);
   camera.getWorldDirection(_t1);_t2.crossVectors(_t1,camera.up).normalize();
   s.m.position.copy(camera.position).addScaledVector(_t1,.40+n*.01).addScaledVector(_t2,n?.03:lerp(.17,.05,adsT)).y-=lerp(.13,.06,adsT);
+  if(VR.on&&VR.ctl){aimRay(s.m.position,_t1);_t2.crossVectors(_t1,camera.up).normalize();s.m.scale.multiplyScalar(w.vrs||.8);s.m.position.addScaledVector(_t1,.02+n*.01).addScaledVector(_t2,.03);} // out of the weapon in the hand
   s.v.copy(_t2).multiplyScalar(n?rand(-.6,.2):rand(1.8,3)).addScaledVector(_t1,rand(-.6,.4)).add(player.vel);s.v.y+=n?rand(-.6,.2):rand(1.6,2.6);
   s.w.set(rand(-20,20),rand(-20,20),rand(-20,20));s.t=0;s.b=0;s.m.visible=true;
 }
@@ -3999,11 +4002,11 @@ function updateBolts(dt){
   for(const b of bolts){if(!b.on)continue;b.t+=dt;const p=b.m.position;let done=b.t>3.5;
     for(let s=0;s<3&&!done;s++){p.addScaledVector(b.v,dt/3);
       if(hitU(b,p)){done=true;break;}
-      if(b.team==='e'){
+      if(b.team==='e'||duel()){
       const dx=p.x-player.pos.x,dz=p.z-player.pos.z;
-      if((player.alive||!MP.on)&&dx*dx+dz*dz<.2&&p.y>player.pos.y&&p.y<player.pos.y+H){bulletHitLocal(b.dmg,b.v.x,b.v.z,p.y,b.src,p);done=true;break;}
-      if(MP.host)for(const r of MP.remotes.values()){if(!r.alive)continue;const rx=p.x-r.pos.x,rz=p.z-r.pos.z;
-        if(rx*rx+rz*rz<.2&&p.y>r.pos.y&&p.y<r.pos.y+lerp(1.8,1.2,r.crouch)){mpDirect(r.id,['ph',b.dmg,r2(b.v.x),r2(b.v.z),r2(p.y),r2(b.src.x),r2(b.src.z)]);done=true;break;}}}
+      if((player.alive||!MP.on)&&!(duel()&&b.by===me())&&dx*dx+dz*dz<.2&&p.y>player.pos.y&&p.y<player.pos.y+H){if(duel())player.lastAtk={id:b.by,t:time};bulletHitLocal(b.dmg,b.v.x,b.v.z,p.y,b.src,p);done=true;break;}
+      if(MP.host)for(const r of MP.remotes.values()){if(!r.alive||(duel()&&r.id===b.by))continue;const rx=p.x-r.pos.x,rz=p.z-r.pos.z;
+        if(rx*rx+rz*rz<.2&&p.y>r.pos.y&&p.y<r.pos.y+lerp(1.8,1.2,r.crouch)){mpDirect(r.id,[duel()?'pd':'ph',r2(b.dmg),r2(b.v.x),r2(b.v.z),r2(p.y),r2(b.src.x),r2(b.src.z),b.by]);done=true;break;}}}
       if(done)break;
       if(p.y<.02||insideCollider(p)){sparks(p,5,3);fire.add(p.x,p.y,p.z,0,0,0,.09,.6,.2,8,2,.6,1);done=true;}}
     if(done){b.on=false;b.m.visible=false;}}
@@ -4129,7 +4132,7 @@ function fillSoldier(kind,P,v,ally){return a=>{
     a('ext',cb(.36,.15,.02,.006),0x2a3a44,SF.glass,0,.36,0);for(const s of[-1,1]){a('ext',cb(.05,1.1,.05,.014),0x15171a,SF.hard,s*.345,-.03,0);a('ext',cb(.36,.06,.012,.004),P.acc,SF.plate,s*.13,-.1,.026,0,0,s*.55);a('ext',cb(.05,.05,.03,.01),P.glow,SF.glow,s*.27,.47,.02);}
     a('ext',cb(.5,.05,.02,.006),0x3a3d42,SF.steel,0,-.42,.022);a('ext',cb(.06,.2,.06,.014),0x0d0e10,SF.rubber,0,.05,-.05);
   }
-  GUNS[KGUN[kind]||'rifle'].f(a,P);
+  if(kind!=='giocatore')GUNS[KGUN[kind]||'rifle'].f(a,P); // a player holds the real weapon: 78-avatars.js
 };}
 function mkSoldier(kind,team){ // -> pose state `s`: {g, b (bones), cr, aim, rl, ...}
   const v=Math.random()<.5?1:2,key='sold:'+kind+team+(MAP?MAP.id:'')+v;
@@ -4163,6 +4166,7 @@ function animSoldier(s,walk,amp,dt,lat=0,fwd=1){
   else if(shd)G.position.set(-.3,.3+br*.004,.3-s.fk*.05);
   else G.position.set(lerp(-.03,-.105,s.aim)+sn*amp*.02*low,lerp(.13,.4,s.aim)+br*.005-rl*.1+Math.abs(cs)*amp*.02,lerp(.25,.27,s.aim)-s.fk*.06);
   G.rotation.set((jug?0:lerp(.55,0,s.aim))-lean-s.pit*.55*s.aim-s.fk*.07-rl*.45,lerp(jug||shd?0:.75,-(sn*amp*.036),s.aim),rl*.5-low*.15,'YXZ');
+  if(s.sl>0){const q=Math.sin(s.sl*3.14);G.position.x+=.34*q*(s.sl-.35);G.position.z+=.2*q;G.position.y+=.06*q;} // knife
   G.updateMatrix();_hR.set(0,-.05,-.005).applyMatrix4(G.matrix);const lh=s.gun.lh;_hL.set(lh[0],lh[1],lh[2]).applyMatrix4(G.matrix);
   if(rl>0){const k=smooth(.1,.3,s.rl)-smooth(.55,.75,s.rl);_hL.lerp(_e1.set(.12,.03,.17),k);} // hand to the pouch and back
   if(s.thr>0){const t=s.thr;_hL.set(lerp(.26,.12,smooth(.4,.7,t)),lerp(lerp(.2,.62,smooth(0,.4,t)),.35,smooth(.5,.9,t)),lerp(-.22,.42,smooth(.4,.65,t)));}
@@ -4206,9 +4210,9 @@ const ET={
   fante:{label:'Fante',score:120,hp:100,speed:3.4,range:[11,24],dmg:6,bspd:BSPD,burst:[3,5],burstDt:.1,cd:[1.1,2.3],acc:1,sight:62,mag:24,rl:2.3,cov:true,nade:true,build:team=>mkSoldier('fante',team),anim:infAnim,hit:SOLD_HIT,r:.42,h:1.8},
 };
 const CODEN=['Lupo','Grifone','Corsaro','Vento','Falena','Nebbia','Ariete','Volpe','Tuono','Cobra','Airone','Selce']; // code names of the allied bots
-function nameTag(n,name){ // floating name over an ally
+function nameTag(n,name,col='#ffc98a'){ // floating name over an ally
   if(n.tag){n.obj.remove(n.tag);n.tag.material.map.dispose();n.tag.material.dispose();}n.name=name;
-  const cv=document.createElement('canvas');cv.width=256;cv.height=64;const c=cv.getContext('2d');c.font='bold 34px sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#000';c.fillStyle='#ffc98a';c.strokeText(name,128,44);c.fillText(name,128,44);
+  const cv=document.createElement('canvas');cv.width=256;cv.height=64;const c=cv.getContext('2d');c.font='bold 34px sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#000';c.fillStyle=col;c.strokeText(name,128,44,250);c.fillText(name,128,44,250);
   const t=n.tag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false,transparent:true}));t.scale.set(1.5,.375,1);t.position.y=(n.K.h||1.8)+.32;t.renderOrder=5;n.obj.add(t);
 }
 const mkUnit=(kind,team)=>{const K=ET[kind]||ET.fante,s=K.build(team);s.g.rotation.order='YXZ';scene.add(s.g);return {K,kind:ET[kind]?kind:'fante',team,s,obj:s.g,alive:true,dying:0,vel:new V3(),yaw:0,walk:0,fl:0};};
@@ -4222,11 +4226,11 @@ function spawnSoldier(kind='fante',o={}){ // o: {team:'e'|'a', x, z, y (standing
   n.maxHp=n.hp;n.obj.position.set(x,o.y||0,z);if((team==='a'&&!K.still)||o.name){const nm=o.name||CODEN[n.id%CODEN.length];if(!K.noTag)nameTag(n,nm);if(o.name)mpEv(['nm',n.id,nm]);}
   npcs.push(n);if(K.init)K.init(n,o);return n;
 }
-NETA.nm=(id,name)=>{const n=npcs.find(q=>q.id===id);if(n&&typeof name==='string')nameTag(n,name.slice(0,16));};
+NETA.nm=(id,name)=>{const n=npcs.find(q=>q.id===id);if(!n||typeof name!=='string')return;n.name=name.slice(0,16);if(!n.K.noTag)nameTag(n,n.name);};
 function removeSoldier(n){scene.remove(n.obj);freeRig(n.s);if(n.tag){n.tag.material.map.dispose();n.tag.material.dispose();}if(n.cov)n.cov.u=null;const i=npcs.indexOf(n);if(i>=0)npcs.splice(i,1);}
 let blastTeam=null; // side of the unit whose rocket/grenade is exploding right now: it does not hurt its own
 function damageSoldier(n,dmg,dir,head,by=0){
-  if(!n.alive||(by>0&&n.team==='a')||blastTeam===n.team)return;if(n.K.armor)dmg=n.K.armor(n,dmg,dir,head,by);if(!(dmg>0))return;n.hp-=dmg;n.hurtBy=by; // K.armor -> damage that gets through
+  if(!n.alive||(by>0&&(duel()?n.owner===by:n.team==='a'))||blastTeam===n.team)return;if(n.K.armor)dmg=n.K.armor(n,dmg,dir,head,by);if(!(dmg>0))return;n.hp-=dmg;n.hurtBy=by; // K.armor -> damage that gets through
   if(dir&&n.K.r<1){n.vel.x+=dir.x*dmg*.02;n.vel.z+=dir.z*dmg*.02;n.hdir={x:dir.x,z:dir.z};}
   n.s.hk=1;n.s.hd=Math.random()<.5?-1:1;n.sup=1.2;
   if(n.hp>0)return;
@@ -4242,9 +4246,10 @@ const sees=(a,b)=>!segBlocked(a,b)&&!smoked(a,b);
 const _se=new V3(),_st=new V3();
 function acquire(n){ // choose whom to fight: the nearest, preferring those in sight and the one already engaged. n.tg = player | remote player | drone | unit
   const p=n.obj.position;let best=null,bs=1e9;_se.set(p.x,p.y+1.5,p.z);
-  const test=(ref,q,h,ex)=>{let d=Math.hypot(q.x-p.x,q.z-p.z);if(d-6>bs)return;if(d>5&&d<60&&segBlocked(_se,_st.set(q.x,q.y+h,q.z)))d+=14;d+=ex-(ref===n.tg?4:0);if(d<bs){bs=d;best=ref;}};
-  if(n.team==='e'){if(player.alive)test(player,player.pos,1.3,player.cloak?60:0);if(MP.on)for(const r of MP.remotes.values())if(r.alive)test(r,r.pos,1.3,r.cloak?60:0);}
-  else for(const d of drones)if(d.alive)test(d,d.obj.position,0,8);
+  const test=(ref,q,h,ex)=>{let d=Math.hypot(q.x-p.x,q.z-p.z);if(d-6>bs||(ex===60&&d>4))return; // 60: cloaked, seen only from very close
+    if(d>5&&d<60&&segBlocked(_se,_st.set(q.x,q.y+h,q.z)))d+=14;d+=ex-(ref===n.tg?4:0);if(d<bs){bs=d;best=ref;}};
+  if(n.team==='e'||duel()){if(player.alive&&n.owner!==me())test(player,player.pos,1.3,player.cloak?60:0);if(MP.on)for(const r of MP.remotes.values())if(r.alive&&r.id!==n.owner)test(r,r.pos,1.3,time<r.cloakU?60:0);} // 1v1: the turret looks for the opponent of its owner
+  if(n.team!=='e')for(const d of drones)if(d.alive)test(d,d.obj.position,0,8);
   for(const q of npcs)if(q.alive&&q.team!==n.team)test(q,q.obj.position,1.2,0);
   n.tg=best;
 }
@@ -4370,7 +4375,7 @@ function soldierAI(n,dt){
 }
 function infAnim(n,dt){ // pose from n.vel and n.fl: the same on the host and on the guests
   const s=n.s,f=n.fl||0,v=Math.hypot(n.vel.x,n.vel.z),sn=Math.sin(n.yaw),cs=Math.cos(n.yaw),vf=n.vel.x*sn+n.vel.z*cs,vl=n.vel.x*cs-n.vel.z*sn,amp=Math.min(.72,v*.19);
-  s.cr=damp(s.cr,f&1,9,dt);s.aim=damp(s.aim,f&2?1:0,9,dt);s.pit=damp(s.pit,((f>>8)&63)/31.5-1,12,dt);s.shU=damp(s.shU,f&32?0:1,9,dt);s.rpm=damp(s.rpm||0,f&16?1:0,3,dt);
+  s.cr=damp(s.cr,f&1,9,dt);s.aim=damp(s.aim,f&2?1:n.low||0,9,dt);s.pit=damp(s.pit,((f>>8)&63)/31.5-1,12,dt);s.shU=damp(s.shU,f&32?0:1,9,dt);s.rpm=damp(s.rpm||0,f&16?1:0,3,dt);
   s.rl=f&4?Math.min(.99,s.rl+dt/(n.K.rl||2)):0;s.thr=f&8?Math.min(.99,(s.thr||0)+dt/.95):0;if(f&64){s.hk=Math.max(s.hk,.5+.3*Math.sin(time*7+n.id));}
   if(v>.2)n.walk+=dt*v/(.92*Math.max(.24,amp))*(vf<-.25*v?-1:1);
   animSoldier(s,n.walk,amp,dt,v>.2?vl/v:0,v>.2?vf/v:1);if(n.K.fx)n.K.fx(n,dt);
@@ -4380,7 +4385,7 @@ const _bo=new V3(),_bd=new V3();
 const panOf=(x,z)=>{const tx=x-player.pos.x,tz=z-player.pos.z,d=Math.hypot(tx,tz);return clamp((tx*Math.cos(player.yaw)-tz*Math.sin(player.yaw))/Math.max(4,d),-1,1);};
 function muzzleOf(n,o=_bo){const p=n.obj.position,sn=Math.sin(n.yaw),cs=Math.cos(n.yaw);return o.set(p.x+sn*.75-cs*.1,p.y+((n.fl&1)?1.02:1.44),p.z+cs*.75+sn*.1);}
 function foeBolt(n,o,dir,speed,dmg,style=0){ // style: 0 normal, 2 heavy
-  const b=bolts.find(x=>!x.on);if(!b)return;b.m.position.copy(o);b.v.copy(dir).multiplyScalar(speed);b.on=true;b.t=0;b.team=n.team;b.by=n.owner||0;b.dmg=dmg*(n.team==='e'?(1+Math.min(12,game.wave)*.03)*dm().dmg:1.4);b.src.copy(n.obj.position);boltLook(b,style||(n.team==='a'?1:0));b.m.lookAt(_n.copy(o).add(dir));b.m.visible=true;
+  const b=bolts.find(x=>!x.on);if(!b)return;b.m.position.copy(o);b.v.copy(dir).multiplyScalar(speed);b.on=true;b.t=0;b.team=n.team;b.by=n.owner||0;b.dmg=dmg*(duel()?.7:n.team==='e'?(1+Math.min(12,game.wave)*.03)*dm().dmg:1.4);b.src.copy(n.obj.position);boltLook(b,style||(n.team==='a'?1:0));b.m.lookAt(_n.copy(o).add(dir));b.m.visible=true;
 }
 function aimDir(n,o,at,speed,acc,out=_bd){ // direction from o to the target, with lead and error
   const d=o.distanceTo(at||TGT.chest);if(at)out.copy(at);else out.copy(aimAt(o.x,o.z)).addScaledVector(TGT.vel,d/speed*(n.lead||.5));out.sub(o).normalize();
@@ -4589,16 +4594,16 @@ function fillTurret(P){return a=>{const D=0x202328,G=0x3a3f46;
 };}
 ET.torretta={label:'Torretta',score:160,hp:230,speed:0,range:[0,1],dmg:5,bspd:75,sight:42,metal:true,noDrop:true,noTag:true,still:true,r:.42,h:1.15,hit:[[.98,.27,1],[.55,.26,.7]],
   build:team=>Object.assign(mkRig(rigGeo('turret'+team+(MAP?MAP.id:''),TBON,fillTurret(palOf(team)),1.1,.6)),{hk:0,fk:0}),
-  init(n){n.hold=true;if(n.team==='a')n.maxHp=n.hp=n.K.hp;},
+  init(n){n.hold=true;n.A=n.team==='a'||n.owner>0;if(n.A)n.maxHp=n.hp=n.K.hp;},
   armor(n,dmg,dir,head,by){return dir&&facing(n,dir)<-.4?dmg*2.2:dmg;},
   anim(n,dt){const s=n.s,b=s.b,f=n.fl||0;s.fk=damp(s.fk,0,20,dt);s.hk=damp(s.hk,0,9,dt);b.base.rotation.y=-n.yaw;b.gun.rotation.x=-(((f>>8)&63)/31.5-1);b.bar.position.z=.3-s.fk*.07;b.yaw.rotation.z=s.hk*.05;},
   upd(n,dt){const p=n.obj.position,K=n.K;n.tgT-=dt;if(n.tgT<=0||!n.tg||!n.tg.alive){n.tgT=.5;acquire(n);}const seen=aimTGT(n.tg),dx=TGT.pos.x-p.x,dz=TGT.pos.z-p.z,d=Math.hypot(dx,dz);
     n.losT-=dt;if(n.losT<=0){n.losT=.15;n.los=seen&&!(n.blindT>0)&&d<K.sight&&sees(_se.set(p.x,p.y+1,p.z),TGT.chest);}if(!seen)n.los=false;
-    const want=n.los?Math.atan2(dx,dz):n.yaw+Math.sin(time*.7+n.id)*.6,df=angDiff(want,n.yaw),mx=(n.los?(n.team==='a'?4:2.3):.7)*dt;n.yaw+=clamp(df,-mx,mx);n.obj.rotation.y=n.yaw;
+    const want=n.los?Math.atan2(dx,dz):n.yaw+Math.sin(time*.7+n.id)*.6,df=angDiff(want,n.yaw),mx=(n.los?(n.A?4:2.3):.7)*dt;n.yaw+=clamp(df,-mx,mx);n.obj.rotation.y=n.yaw;
     n.pit=damp(n.pit,n.los?clamp(Math.atan2(TGT.chest.y-p.y-.95,d),-.9,.95):0,8,dt);n.fl=(Math.round((n.pit+1)*31.5)&63)<<8;
-    if(n.los&&!n.was){n.was=true;n.fireT=Math.max(n.fireT,n.team==='a'?.25:.75);foeSnd('turret',p);}if(!n.los&&n.seeT>2)n.was=false;n.seeT=n.los?0:n.seeT+dt;
-    n.fireT-=dt;if(n.burst>0){n.burstT-=dt;if(n.burstT<=0){n.burstT=.1;n.burst--;const o=_bo.set(p.x+Math.sin(n.yaw)*.85,p.y+.95+Math.sin(n.pit)*.8,p.z+Math.cos(n.yaw)*.85);foeBolt(n,o,aimDir(n,o,null,K.bspd,n.team==='a'?.5:1.1),K.bspd,K.dmg*(n.team==='a'?1.5:1));n.s.fk=1;shotFx(n,o,'foeSmg');}}
-    else if(n.los&&Math.abs(df)<.12&&n.fireT<=0){n.burst=n.team==='a'?6:9;n.burstT=0;n.fireT=(n.team==='a'?.9:rand(1.3,2.1)*dm().cd);}
+    if(n.los&&!n.was){n.was=true;n.fireT=Math.max(n.fireT,n.A?.25:.75);foeSnd('turret',p);}if(!n.los&&n.seeT>2)n.was=false;n.seeT=n.los?0:n.seeT+dt;
+    n.fireT-=dt;if(n.burst>0){n.burstT-=dt;if(n.burstT<=0){n.burstT=.1;n.burst--;const o=_bo.set(p.x+Math.sin(n.yaw)*.85,p.y+.95+Math.sin(n.pit)*.8,p.z+Math.cos(n.yaw)*.85);foeBolt(n,o,aimDir(n,o,null,K.bspd,n.A?.5:1.1),K.bspd,K.dmg*(n.A?1.5:1));n.s.fk=1;shotFx(n,o,'foeSmg');}}
+    else if(n.los&&Math.abs(df)<.12&&n.fireT<=0){n.burst=n.A?6:9;n.burstT=0;n.fireT=(n.A?.9:rand(1.3,2.1)*dm().cd);}
     n.K.anim(n,dt);},
   die:mechDeath};
 
@@ -4615,7 +4620,7 @@ const bossBar=()=>{const u=npcs.find(n=>n.alive&&n.K.boss&&n.team!=='a')||drones
 const warmL=[];let warmT=0,warmId='';
 function warmUnits(dt){
   if(warmId!==MAP.id){warmId=MAP.id;if(!isGuest())coverPoints();warmL.length=0;UMrim.value=MAP.env.night?.15:.07;for(const k in KGUN)for(const v of[1,2])warmL.push(['sold:'+k+'e'+MAP.id+v,k==='corazzato'?JBON:SBON,()=>fillSoldier(k,palOf('e'),v,false),1.7,.95]);
-    for(const v of[1,2])warmL.push(['sold:fantea'+MAP.id+v,SBON,()=>fillSoldier('fante',palOf('a'),v,true),1.7,.95]);warmL.push(['hounde'+MAP.id,HBON,()=>fillHound(palOf('e')),1.1,.5]);}
+    for(const k of MP.on?['giocatore','fante']:['fante'])for(const v of[1,2])warmL.push(['sold:'+k+'a'+MAP.id+v,SBON,()=>fillSoldier(k,palOf('a'),v,true),1.7,.95]);warmL.push(['hounde'+MAP.id,HBON,()=>fillHound(palOf('e')),1.1,.5]);}
   if(!warmL.length||(warmT-=dt)>0)return;warmT=.12;const [k,b,f,r,m]=warmL.shift();if(!RIGS[k])rigGeo(k,b,f(),r,m);
 }
 {const s=mkRig(rigGeo('warm',TBON,fillTurret(PAL_E.deposito),1,0));s.g.position.y=-80;s.mesh.frustumCulled=false;let k=0;s.mesh.onAfterRender=()=>{if(++k>3)setTimeout(()=>{scene.remove(s.g);freeRig(s);});};scene.add(s.g);} // compiles the shader while the page is loading
@@ -4913,9 +4918,9 @@ function mkGrenadeMesh(k=0){
   const m=p.clone();scene.add(m);return m;
 }
 function spawnGrenade(x,y,z,vx,vy,vz,owner,k=0){const m=mkGrenadeMesh(k);m.position.set(x,y,z);const g={id:++grId,m,vel:new V3(vx,vy,vz),t:0,owner:owner||0,k};grenades.push(g);if(k===3)m.lookAt(_t1.copy(m.position).add(g.vel));return g;}
-NETH.thr=(from,k,x,y,z,vx,vy,vz)=>{const r=MP.remotes.get(from),n=[k,x,y,z,vx,vy,vz].map(Number);if(!r||!n.every(Number.isFinite)||!(k>=0&&k<=3)||Math.hypot(n[1]-r.pos.x,n[3]-r.pos.z)>5)return;
+NETH.thr=(from,k,x,y,z,vx,vy,vz)=>{const r=MP.remotes.get(from),n=[k,x,y,z,vx,vy,vz].map(Number);if(!r||!n.every(Number.isFinite)||!(k>=0&&k<=3)||Math.hypot(n[1]-r.pos.x,n[3]-r.pos.z)>5||grenades.filter(g=>g.owner===from).length>11)return;
   const L=k===3?70:25;spawnGrenade(n[1],n[2],n[3],clamp(n[4],-L,L),clamp(n[5],-L,L),clamp(n[6],-L,L),from,k|0);};
-function launch(k,x,y,z,vx,vy,vz){if(isGuest())mpToHost(['thr',k,r2(x),r2(y),r2(z),r2(vx),r2(vy),r2(vz)]);else spawnGrenade(x,y,z,vx,vy,vz,MP.id||1,k);}
+function launch(k,x,y,z,vx,vy,vz){player.thrAt=time;if(isGuest())mpToHost(['thr',k,r2(x),r2(y),r2(z),r2(vx),r2(vy),r2(vz)]);else spawnGrenade(x,y,z,vx,vy,vz,MP.id||1,k);}
 function throwGrenade(k=0){
   aimRay(_o,_d);
   launch(k,_o.x+_d.x*.6,_o.y+_d.y*.6-.15,_o.z+_d.z*.6,_d.x*14+player.vel.x*.5,_d.y*14+3.2,_d.z*14+player.vel.z*.5);
@@ -4955,7 +4960,7 @@ function endGrenade(i){const g=grenades[i],p=g.m.position;grenades.splice(i,1);s
 function rocketStep(g,dt){ // true when it blows up
   const p=g.m.position,ox=p.x,oy=p.y,oz=p.z;g.vel.y-=1.6*dt;
   for(let s=0;s<4;s++){p.addScaledVector(g.vel,dt/4);
-    for(const n of npcs)if(n.alive&&n.team!=='a'){const q=n.obj.position,r=(n.K.r||.42)+.25;if(Math.hypot(p.x-q.x,p.z-q.z)<r&&p.y>q.y-.1&&p.y<q.y+(n.K.h||1.8)+.2){damageSoldier(n,130,_t1.copy(g.vel).normalize(),false,g.owner);return true;}}
+    for(const n of npcs)if(n.alive&&(duel()?n.owner!==g.owner:n.team!=='a')){const q=n.obj.position,r=(n.K.r||.42)+.25;if(Math.hypot(p.x-q.x,p.z-q.z)<r&&p.y>q.y-.1&&p.y<q.y+(n.K.h||1.8)+.2){damageSoldier(n,130,_t1.copy(g.vel).normalize(),false,g.owner);return true;}}
     for(const d of drones)if(d.alive&&d.obj.position.distanceTo(p)<d.r+.3){damageDrone(d,150,_t1.copy(g.vel).normalize(),g.owner);return true;}
     if(duel())for(const r of MP.remotes.values())if(r.alive&&r.id!==g.owner&&Math.hypot(p.x-r.pos.x,p.z-r.pos.z)<.6&&p.y>r.pos.y&&p.y<r.pos.y+1.9)return true;
     if(duel()&&g.owner!==me()&&player.alive&&Math.hypot(p.x-player.pos.x,p.z-player.pos.z)<.6&&p.y>player.pos.y&&p.y<player.pos.y+1.9)return true;
@@ -5181,7 +5186,7 @@ NETA.aw=(type,xp,label)=>award(String(type),+xp||0,String(label));
 // end of the match for everybody. r = {win:true|false|null, h3, h1, html, stars}
 function endMatch(r){
   if(game.over)return;game.over=r;game.timeLeft=Math.max(0,game.timeLeft||0);
-  if(MP.on)mpAll(['ov',r]);if(MP.host)mpSend({t:'end'}); // 'ov' must go out first: after 'end' the server stops relaying
+  if(MP.host){mpSnap();mpAll(['ov',r]);mpSend({t:'end'});} // the last snapshot first: score, objective, events still waiting. 'ov' before 'end': after it the server stops relaying
   finishMatch(r);
 }
 
@@ -5498,7 +5503,7 @@ function xpPop(n,label){xpAcc.n=xpAcc.t>0?xpAcc.n+n:n;xpAcc.t=1.7;xpAcc.l=label|
 function kfAdd(k,v,foe,head,mine){const d=document.createElement('div'),s=(t,c)=>{const e=document.createElement('span');e.textContent=t;e.className=c;d.append(e);};
   if(mine)d.className='me';if(k)s(k,mine?'y':foe?'a':'e');d.insertAdjacentHTML('beforeend',mine?wSvg(W[curW].id):gSvg('target'));if(head)d.insertAdjacentHTML('beforeend',gSvg('skull').replace('<svg','<svg class="hs"'));s(v,foe?'e':'a');hudAdd('kf',d,5000,TOUCH?3:5);}
 function killPop(score,label,head){game.hitHead=!!head;xpPop(score,head?label+' · testa':label);kfAdd('Tu',label,true,head,true);}
-function killFeed(by,u,head){const foe=u.team!=='a',v=u.name||(u.K||u.D).label,k=by>0&&MP.on?pname(by):npcs.some(n=>n.team==='a')?(foe?'Alleato':'Corvo Nero'):'';
+function killFeed(by,u,head){const foe=u.team!=='a',v=u.name||(u.K||u.D).label,k=duel()?'Avversario':by>0&&MP.on?pname(by):npcs.some(n=>n.team==='a')?(foe?'Alleato':'Corvo Nero'):'';
   mpEv(['kf',by,k,v,foe?1:0,head?1:0]);if(by!==me())kfAdd(k,v,foe,head);}
 NETA.kf=(by,k,v,foe,head)=>{if(by!==MP.id)kfAdd(k,v,!!foe,!!head);};
 
@@ -5577,7 +5582,7 @@ function aimScan(dt){
   aimT.dist=99;
   for(const n of npcs)if(n.alive&&n.team!=='a'){const p=n.obj.position;for(const h of n.K.hit||AIM_H)test(n,p.x,p.y+h[0],p.z,h[1]);}
   for(const d of drones)if(d.alive){const p=d.obj.position;test(d,p.x,p.y,p.z,d.r);}
-  if(duel())for(const r of MP.remotes.values())if(r.alive)test(r,r.pos.x,r.pos.y+1.1,r.pos.z,.35);
+  if(duel())for(const r of MP.remotes.values())if(r.alive&&!(time<r.cloakU))test(r,r.pos.x,r.pos.y+1.1,r.pos.z,.35);
   if(best&&(segBlocked(_ao,_ap)||best.fl&256))best=null;
   aimT.u=best;aimT.ang=best?ba:9;aimT.on=!!best&&bon;
 }
@@ -5627,7 +5632,7 @@ const grenLeft=()=>{const g=throwSlot();return g?g.ammo+(g.reserve===Infinity?0:
 let hudT=0;
 function updateHud(dt){
   const w=W[curW],P=player,O=game.ob,mel=!!w.melee;
-  hudT-=dt;const slow=hudT<=0;if(slow)hudT=TOUCH?.045:.03; // canvases: 20-30 times a second
+  hudT-=dt;const slow=hudT<=0;if(slow)hudT=VR.on?.1:TOUCH?.045:.03; // canvases: 20-30 times a second (the wrist panel of the headset: 10)
   scanBolts();aimScan(dt);hudDamage(dt);hudGrenades();hudRadioMedals(dt);
   if(TOUCH)touchAssist(dt);
   if(xpAcc.t>0){xpAcc.t-=dt;if(xpAcc.t<=0)$('xp').classList.remove('on');}
@@ -5856,7 +5861,7 @@ function startGame(){if(VR.on)uiClose();
   const o=MP.on?{mode:MP.room.mode,map:MP.room.map,mission:MP.room.mission}:game.sel;menuLeave();
   game.mode=MODES[o.mode]?o.mode:'coop';game.mission=o.mission||null;{const m=MODES[game.mode];if(m.mapFor)o.map=m.mapFor(game.mission);} // a mission brings its own map
   if(MAP.id!==o.map){restoreBunkers(true);loadMap(o.map);warm();}
-  resetGame();if(!isGuest()&&!MODES[game.mode].noCrates)placeMapWeapons();
+  resetGame();if(VR.on)vrFace(player.yaw);if(!isGuest()&&!MODES[game.mode].noCrates)placeMapWeapons();
   game.duration=(MODES[game.mode].noTime?0:(MP.on?(MP.room&&MP.room.dur)||0:+$('dur').value)||0)*60;game.timeLeft=game.duration;
   game.foes=MP.on?(MP.room&&MP.room.foes)||'both':$('foes').value;game.diff=MP.on?(MP.room&&MP.room.diff)||'normal':$('diff').value;
   try{for(const id of ['dur','foes','diff','quality'])localStorage.setItem('up_'+id,$(id).value);if(!MP.on)localStorage.setItem('up_sel',JSON.stringify(game.sel));}catch(_){}
@@ -6233,7 +6238,7 @@ function skillWorld(k,by,x,z,y,yaw){ // host / single player
     let tx=x,tz=z;for(const [d,a] of [[2,0],[2,.6],[2,-.6],[1.2,0],[1.4,1.6],[1.4,-1.6]]){const qx=x-Math.sin(yaw+a)*d,qz=z-Math.cos(yaw+a)*d;if(roomAt(qx,qz,0,.5)){tx=qx;tz=qz;break;}}x=tx;z=tz;}
   if(k==='torretta'){
     const old=turrets.findIndex(t=>t.by===by);if(old>=0)turretOff(old);
-    const n=spawnSoldier(ET.torretta?'torretta':'fante',{team:'a',x,z,hold:true,name:'Torretta'});n.owner=by;n.yaw=yaw+Math.PI;n.fireT=.6;turrets.push({n,by,end:skClock+35});
+    const n=spawnSoldier(ET.torretta?'torretta':'fante',{team:duel()&&by!==me()?'e':'a',owner:by,x,z,hold:true,name:'Torretta'});n.yaw=yaw+Math.PI;n.fireT=.6;turrets.push({n,by,end:skClock+35});
   }
   mpEv(['ska',k,by,r2(x),r2(z)]);skillShow(k,by,x,z);
 }
@@ -6247,7 +6252,7 @@ function skillShow(k,by,x,z){
     g.position.set(x,groundAt(x,z,2),z);scene.add(g);crates.push({g,x,z,end:skClock+SKILLS.cassa.dur,am:0});}
   else if(k==='ombra'){if(r){r.cloakU=time+SKILLS.ombra.dur;ghost(r.obj,true);r.gh=true;}}
   else if(k==='luce'){if(r)r.cloakU=0;}
-  else if(k==='torretta'&&r)feed(r.name+' ha piazzato una torretta');
+  else if(k==='torretta'&&r)feed((foe?"L'avversario":r.name)+' ha piazzato una torretta');
 }
 const CRATE_R=4.5,ghostMat=new THREE.MeshBasicMaterial({color:0x6fc8e8,transparent:true,opacity:.13,depthWrite:false,blending:THREE.AdditiveBlending});
 function ghost(o,on){o.traverse(m=>{if(!m.isMesh)return;if(on){if(!m.userData.m0){m.userData.m0=m.material;m.material=ghostMat;}}else if(m.userData.m0){m.material=m.userData.m0;delete m.userData.m0;}});}
@@ -6265,7 +6270,7 @@ function skillTick(dt){ // every frame while the local player is in the match
   if(s.on>0){s.on=Math.max(0,s.on-dt);
     if(s.id==='ombra'&&P.cloak){const a=W[curW].ammo;if(a<skAmmo){s.on=0;feed('Ti sei scoperto');}skAmmo=a;}
     if(s.on===0&&s.id!=='cassa')skillEnd();}
-  if(scanT>0){scanT=Math.max(0,scanT-dt);scanC-=dt;if(scanC<=0){scanC=.25;for(const n of npcs)if(n.alive&&n.team!=='a')xray(n.obj);for(const d of drones)if(d.alive)xray(d.obj);if(duel())for(const r of MP.remotes.values())if(r.alive)xray(r.obj);}
+  if(scanT>0){scanT=Math.max(0,scanT-dt);scanC-=dt;if(scanC<=0){scanC=.25;for(const n of npcs)if(n.alive&&n.team!=='a')xray(n.obj);for(const d of drones)if(d.alive)xray(d.obj);if(duel())for(const r of MP.remotes.values())if(r.alive&&!(time<r.cloakU))xray(r.obj);}
     xrayMat.opacity=.42*Math.min(1,scanT)*(.85+.15*Math.sin(time*9));if(scanT===0)xrayOff();}
   game.scanT=scanT;
   for(let i=crates.length-1;i>=0;i--){const c=crates[i];
@@ -6679,6 +6684,53 @@ if(TOUCH){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame();});
 }
 
+/* ================================================================== THE OTHER PLAYERS: body, weapon in hand, animation */
+// r (in MP.remotes) = what the network says of a player; r.u = a unit without a brain, moved by the soldiers' own animation (infAnim, soldierDeath).
+// State bits of a player on the network (mpState): 1 shield up, 2 shield broken, 4 alive, 8 owns the shield, 16 aiming, 32 reloading, 64 throwing or launching, 128 knife swing
+const TPLH={pistol:[.035,-.03,.03],shield:[.035,-.03,.03],magnum:[.035,-.03,.03],smg:[.02,-.01,.24],launcher:[.02,-.02,.24],knife:[.26,-.12,.02],gren:[.26,-.12,.02],flash:[.26,-.12,.02],smoke:[.26,-.12,.02]}; // left hand, in the space of the grip (the others: on the fore-end)
+const tpGeo=[];
+function tpGun(i){ // weapon in the hands of somebody else: the parts of the real model in one mesh, without hands and attachments
+  if(tpGeo[i])return tpGeo[i];const w=W[i],l=[];
+  const walk=(o,M)=>{if(o===w.rh||o===w.lh||o===w.attG||o===w.shell||o===w.loader||o.name==='mflash'||!(o.visible||(w.hideAds&&w.hideAds.includes(o))||o===w.rocket))return;
+    const Q=M.clone().multiply(new THREE.Matrix4().compose(o===w.magM?o.userData.p0:o.position,o.quaternion,o.scale));
+    if(o.isMesh&&o.geometry.attributes.fin)l.push(o.geometry.clone().applyMatrix4(Q));o.children.forEach(c=>walk(c,Q));};
+  const R=new THREE.Matrix4().makeRotationY(Math.PI).setPosition(0,.05,0);w.g.children.forEach(c=>walk(c,R));
+  const g=tpGeo[i]=mergeGeometries(l);l.forEach(q=>q.dispose());g.computeBoundingBox();g.computeBoundingSphere();return g;
+}
+function mpRemote(id){
+  let r=MP.remotes.get(id);if(r)return r;const obj=new THREE.Group();obj.rotation.order='YXZ';scene.add(obj);
+  r={id,name:pname(id),obj,s:null,u:{id,K:{rl:2},obj,s:null,vel:new V3(),yaw:0,walk:0,fl:0,dying:0,low:.5},pos:new V3(MAP.spawn[0][0],0,MAP.spawn[0][1]),tpos:new V3(),vel:null,chest:new V3(),yaw:0,tyaw:0,pitch:0,crouch:0,fl:4,shieldUp:false,rsBroken:false,hasShield:false,alive:true,wi:0,gi:-1,hp:100,shT:-9,sl:0,init:false};
+  r.vel=r.u.vel;if(!duel())nameTag(r.u,r.name,'#fff'); // no name above the opponent in a duel
+  MP.remotes.set(id,r);return r;
+}
+function mpDrop(r){removeSoldier(r.u);MP.remotes.delete(r.id);}
+function dressRemote(r){ // the uniform follows the map (the avatar may be older than the map)
+  const key=MAP.id+duel();if(r.look===key)return;r.look=key;if(r.s){r.obj.remove(r.s.g);freeRig(r.s);}
+  const s=r.s=r.u.s=mkSoldier('giocatore',duel()?'e':'a'),m=r.gun=new THREE.Mesh(tpGun(r.wi),WMAT);r.gi=-1;
+  if(duel()){s.mesh.material=UM.clone();s.mesh.material.color.setRGB(2.2,1.05,.9);} // the opponent leans to red, and brighter than the troops: he must be seen at night too
+  m.castShadow=m.receiveShadow=true;s.b.gun.add(m);
+  const p=r.plate=new THREE.Group();p.rotation.y=Math.PI;p.position.y=.2;for(const q of shieldG.children.slice(0,2)){const c=new THREE.Mesh(q.geometry,q.material);c.position.copy(q.position);c.castShadow=!q.material.transparent;p.add(c);}s.b.ext.add(p); // the same shield one holds, window included
+  r.obj.add(s.g);if(r.gh)ghost(r.obj,true);
+}
+const _rm=new V3();
+function remoteShot(r){ // a shot was heard from this player: recoil and flash
+  r.shT=time;if(!r.s||!r.alive)return;r.s.fk=1;r.gun.updateWorldMatrix(true,false);_rm.set(0,.05,r.gun.geometry.boundingBox.max.z+.08).applyMatrix4(r.gun.matrixWorld);fire.add(_rm.x,_rm.y,_rm.z,0,0,0,.06,.6,.15,8,3.5,1,1);
+}
+function poseRemote(r,dt){
+  dressRemote(r);const u=r.u,s=r.s,o=r.obj,f=r.fl,w=W[r.wi];
+  if(r.gi!==r.wi){r.gi=r.wi;r.gun.geometry=tpGun(r.wi);s.gun={lh:TPLH[w.id]||[.02,-.01,.3]};}
+  u.tx=r.pos.x;u.tz=r.pos.z;
+  if(!r.alive){if(!u.dying){u.dying=.001;u.dk=u.thud=0;o.position.copy(r.pos);}if(u.dying<6)soldierDeath(u,dt);return;} // (it would remove a unit after 7 s: this one gets up again)
+  if(u.dying){u.dying=0;o.rotation.set(0,0,0);s.cr=0;}
+  o.position.copy(r.pos);u.yaw=o.rotation.y=r.yaw+Math.PI;
+  const up=(f&1)&&(f&8),run=Math.hypot(r.vel.x,r.vel.z)>5.4;r.plate.visible=!!(f&8);
+  if(up)s.kind='scudato';else{s.kind='giocatore';s.b.ext.position.set(0,.02,-.24);s.b.ext.rotation.set(0,Math.PI,0);} // carried on the back when it is not raised
+  if(f&64){r.shT=time;if(w.rocket)s.fk=Math.max(s.fk,.8);}
+  if(f&128&&r.sl<=0)r.sl=1;r.sl=Math.max(0,r.sl-dt/.34);s.sl=r.sl;
+  u.low=run?0:.5; // weapon low while running, half way when walking, at the shoulder to aim and just after a shot
+  u.fl=(r.crouch>.5?1:0)|(f&16||up||time-r.shT<.7?2:0)|(f&32?4:0)|(f&64&&!w.rocket?8:0)|(f&2?32:0)|((Math.round((clamp(r.pitch,-.95,.95)+1)*31.5)&63)<<8);
+  infAnim(u,dt);
+}
 /* ================================================================== MULTIPLAYER (client) */
 // Host-authoritative co-op: the leader's browser simulates enemies, waves, pickups and the world;
 // guests move/shoot locally, send hits to the host and mirror its snapshots (15 Hz).
@@ -6694,23 +6746,14 @@ const dealDrone=(d,dmg,dir)=>{game.hitHead=game.hitArm=false;if(isGuest())mpToHo
 const dealSoldier=(n,dmg,dir,head)=>{const hp=n.hp;game.hitHead=!!head;game.hitArm=false;if(isGuest())mpToHost(['h','n',n.id,dmg,r2(dir.x),r2(dir.y),r2(dir.z),head?1:0]);else{damageSoldier(n,dmg,dir,head,me());if(n.alive&&hp-n.hp<dmg*.5)game.hitArm=true;}}; // hitHead / hitArm: which hit mark the HUD shows (armour took most of it)
 const dealBarrel=(b,dmg)=>{if(isGuest())mpToHost(['h','b',b.idx,dmg]);else damageBarrel(b,dmg,me());};
 
-// ---- remote players (avatars)
-function mpRemote(id){
-  let r=MP.remotes.get(id);if(r)return r;
-  const pl=(MP.room&&MP.room.players.find(p=>p.id===id))||{name:'Giocatore'},s=buildSoldier(!duel());
-  if(duel())s.g.traverse(o=>{if(o.isMesh&&o.material&&o.material.color){o.material=o.material.clone();o.material.color.lerp(new THREE.Color(0xc03020),.6);}}); // the opponent is tinted red
-  const cv=document.createElement('canvas');cv.width=256;cv.height=64;const c=cv.getContext('2d');c.font='bold 34px sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#000';c.fillStyle='#fff';c.strokeText(pl.name,128,44);c.fillText(pl.name,128,44);
-  const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false,transparent:true}));tag.scale.set(1.6,.4,1);tag.position.y=2.15;tag.renderOrder=5;if(!duel())s.g.add(tag); // no name above the opponent in a duel
-  const plate=new THREE.Mesh(bx(.5,.8,.05),M.frame);plate.position.set(0,1.25,-.2);plate.castShadow=true;s.g.add(plate);
-  s.g.rotation.order='YXZ';scene.add(s.g);
-  r={id,name:pl.name,s,obj:s.g,plate,pos:new V3(MAP.spawn[0][0],0,MAP.spawn[0][1]),tpos:new V3(),vel:new V3(),chest:new V3(),yaw:0,tyaw:0,pitch:0,crouch:0,shieldUp:false,rsBroken:false,hasShield:false,alive:true,walk:0,wi:0,hp:100,init:false};
-  MP.remotes.set(id,r);return r;
-}
-function mpState(){return [r2(player.pos.x),r2(player.pos.y),r2(player.pos.z),r2(player.yaw),r2(player.pitch),curW,(player.shieldUp?1:0)|(player.rsBroken?2:0)|(player.alive?4:0)|(hasShield()?8:0),r2(player.crouchT),Math.round(player.hp)];}
+// ---- remote players (their bodies are in 78-avatars.js)
+function mpState(){return [r2(player.pos.x),r2(player.pos.y),r2(player.pos.z),r2(player.yaw),r2(player.pitch),curW,(player.shieldUp?1:0)|(player.rsBroken?2:0)|(player.alive?4:0)|(hasShield()?8:0)|(player.wantAds?16:0)|(W[curW].reloading?32:0)|(time-player.thrAt<.45?64:0)|(W[curW].melee&&W[curW].slashT>.3?128:0),r2(player.crouchT),Math.round(player.hp)];}
 function mpSetRemote(id,s){
-  if(!Array.isArray(s)||s.length<9||!s.every(Number.isFinite))return;
-  const r=mpRemote(id);r.tpos.set(clamp(s[0],-MAP.b,MAP.b),clamp(s[1],-5,30),clamp(s[2],-MAP.b,MAP.b));r.tyaw=s[3];r.pitch=s[4];r.wi=s[5];r.shieldUp=!!(s[6]&1);r.rsBroken=!!(s[6]&2);r.alive=!!(s[6]&4);r.hasShield=!!(s[6]&8);r.crouch=clamp(s[7],0,1);r.hp=s[8];
-  if(!r.init){r.init=true;r.pos.copy(r.tpos);}
+  if(!Array.isArray(s)||s.length<9||!s.every(Number.isFinite)||!MP.room.players.some(p=>p.id===id))return; // (a late snapshot may still list somebody who has left)
+  const r=mpRemote(id),f=s[6]&255,hp=clamp(s[8],0,999);r.tpos.set(clamp(s[0],-MAP.b,MAP.b),clamp(s[1],-5,30),clamp(s[2],-MAP.b,MAP.b));r.tyaw=s[3]%6.2832;r.pitch=clamp(s[4],-1.6,1.6);r.wi=W[s[5]]?s[5]:0;
+  if(!r.init||(f&4&&!r.alive)||r.pos.distanceToSquared(r.tpos)>64){r.init=true;r.pos.copy(r.tpos);r.yaw=r.tyaw;} // back in the game somewhere else: it does not slide across the map
+  if(hp<r.hp&&r.s)r.s.hk=1;
+  r.fl=f;r.shieldUp=!!(f&1);r.rsBroken=!!(f&2);r.alive=!!(f&4);r.hasShield=!!(f&8);r.crouch=clamp(s[7],0,1);r.hp=hp;
 }
 function updateRemotes(dt){
   const k=1-Math.exp(-12*dt);
@@ -6719,9 +6762,7 @@ function updateRemotes(dt){
     r.vel.x=damp(r.vel.x,(r.pos.x-px)/Math.max(dt,.001),8,dt);r.vel.z=damp(r.vel.z,(r.pos.z-pz)/Math.max(dt,.001),8,dt);
     r.yaw+=angDiff(r.tyaw,r.yaw)*Math.min(1,dt*12);
     r.chest.set(r.pos.x,r.pos.y+lerp(1.31,.7,r.crouch),r.pos.z);
-    const o=r.obj;o.position.copy(r.pos);o.rotation.y=r.yaw+Math.PI;o.scale.y=lerp(1,.72,r.crouch);o.rotation.x=r.alive?0:-1.5;
-    r.plate.position.z=r.shieldUp?.35:-.2;r.plate.visible=r.hasShield;
-    const spd=Math.hypot(r.vel.x,r.vel.z);r.walk+=spd*dt*1.9;animSoldier(r.s,r.walk,Math.min(.7,spd*.3),dt);
+    poseRemote(r,dt);
   }
 }
 
@@ -6737,8 +6778,8 @@ function updateDroneProxy(d,dt){
   const k=1-Math.exp(-14*dt),ox=p.x,oz=p.z;p.x+=(d.tx-p.x)*k;p.y+=(d.ty-p.y)*k;p.z+=(d.tz-p.z)*k;d.vel.x=damp(d.vel.x,(p.x-ox)/dt,6,dt);d.vel.z=damp(d.vel.z,(p.z-oz)/dt,6,dt);d.yaw+=angDiff(d.tyaw,d.yaw)*Math.min(1,dt*10);{const c=Math.cos(d.yaw),s=Math.sin(d.yaw);o.rotation.set(clamp((d.vel.x*s+d.vel.z*c)*.05,-.4,.4),d.yaw,clamp((d.vel.z*s-d.vel.x*c)*.05,-.4,.4));}if(d.D.anim)d.D.anim(d,dt);
 }
 function mkSoldierProxy(e){
-  const n=mkUnit(ETYPES[e[7]],e[9]?'a':'e');Object.assign(n,{id:e[0],yaw:e[3],tx:e[1],tz:e[2],tyaw:e[3],vx:0,vz:0,fl:0,hp:1,maxHp:1});
-  n.obj.position.set(e[1],e[8],e[2]);npcs.push(n);return n;
+  const n=mkUnit(ETYPES[e[7]],!e[9]===duel()?'a':'e');Object.assign(n,{id:e[0],yaw:e[3],tx:e[1],tz:e[2],tyaw:e[3],vx:0,vz:0,fl:0,hp:1,maxHp:1});
+  n.obj.position.set(e[1],e[8],e[2]);npcs.push(n);if(n.team==='a'&&!n.K.still&&!n.K.noTag)nameTag(n,CODEN[n.id%CODEN.length]);return n; // a name given by the mode comes with 'nm'
 }
 function updateSoldierProxy(n,dt){
   const o=n.obj,p=o.position;
@@ -6757,7 +6798,7 @@ function mpSnapshot(){
     n:npcs.map(n=>{const p=n.obj.position;return [n.id,r2(p.x),r2(p.z),r2(n.yaw),r2(n.vel.x),r2(n.vel.z),n.alive?0:1,ETYPES.indexOf(n.kind),r2(p.y),n.team==='a'?1:0,n.fl||0];} /* fl: free flags of the kind (laser on, shield up...) */),
     b:bolts.filter(b=>b.on).map(b=>{const p=b.m.position;return [rb(p.x),rb(p.y),rb(p.z),rb(b.v.x),rb(b.v.y),rb(b.v.z),b.st||0];}),
     pk:pickups.map(p=>[p.id,KINDS.indexOf(p.kind),r2(p.g.position.x),r2(p.g.position.y),r2(p.g.position.z),p.keep?1:0]),
-    pl:[[1].concat(mpState())].concat([...MP.remotes.values()].map(r=>[r.id,r2(r.tpos.x),r2(r.tpos.y),r2(r.tpos.z),r2(r.tyaw),r2(r.pitch),r.wi,(r.shieldUp?1:0)|(r.rsBroken?2:0)|(r.alive?4:0)|(r.hasShield?8:0),r2(r.crouch),r.hp])),
+    pl:[[1].concat(mpState())].concat([...MP.remotes.values()].map(r=>[r.id,r2(r.tpos.x),r2(r.tpos.y),r2(r.tpos.z),r2(r.tyaw),r2(r.pitch),r.wi,r.alive?r.fl|4:r.fl&~4,r2(r.crouch),r.hp])),
     gr:grenades.map(grSnap),
     bm:{c:bunkers.map(b=>b.pieces.map(m=>m.userData.cut?1:0).join('')),b:breakables.map(b=>b.alive?1:0).join(''),r:barrelSpecs.map(s=>s.alive?1:0).join(''),k:bunkers.map(b=>[Math.floor(b.hits+1e-6),b.down?1:0])},
     e:MP.ev};
@@ -6776,10 +6817,10 @@ function mpApplySnap(s){
     if(e){b.on=true;b.m.visible=true;boltLook(b,e[6]||0);b.m.position.set(e[0],e[1],e[2]);b.v.set(e[3],e[4],e[5]);b.m.lookAt(e[0]+e[3],e[1]+e[4],e[2]+e[5]);}
     else if(b.on){b.on=false;b.m.visible=false;}}
   const pseen=new Set();
-  for(const e of s.pk){pseen.add(e[0]);if(!pickups.some(p=>p.id===e[0])){const rec=spawnPickup(KINDS[e[1]],e[2],e[4],!!e[5],true);if(rec){rec.id=e[0];rec.g.position.y=e[3];}}}
+  for(const e of s.pk){if(!KINDS[e[1]])continue;pseen.add(e[0]);if(!pickups.some(p=>p.id===e[0])){const rec=spawnPickup(KINDS[e[1]],e[2],e[4],!!e[5],true);if(rec){rec.id=e[0];rec.g.position.y=e[3];}}}
   for(const p of pickups.slice())if(!pseen.has(p.id)){scene.remove(p.g);pickups.splice(pickups.indexOf(p),1);}
   const gseen=new Set();
-  for(const e of s.gr){gseen.add(e[0]);grMirror(e);}
+  for(const e of s.gr||[]){gseen.add(e[0]);grMirror(e);}
   for(const g of grenades.slice())if(!gseen.has(g.id)){scene.remove(g.m);grenades.splice(grenades.indexOf(g),1);}
   for(const e of s.pl)if(e[0]!==MP.id)mpSetRemote(e[0],e.slice(1));
   mpApplyWorld(s.bm);
@@ -6807,7 +6848,7 @@ function mpHit(e,from){
 function mpTake(from,id){
   const i=pickups.findIndex(p=>p.id===id),r=MP.remotes.get(from);if(i<0||!r)return;
   const p=pickups[i];if(Math.hypot(r.pos.x-p.g.position.x,r.pos.z-p.g.position.z)>4)return;
-  scene.remove(p.g);pickups.splice(i,1);mpDirect(from,['gv',p.kind,p.w?1:0,p.w?p.w.ammo:0,p.w?enc(p.w.reserve):0]);
+  scene.remove(p.g);pickups.splice(i,1);mpDirect(from,['gv',p.kind,p.w?1:0,p.w?enc(p.w.ammo):0,p.w?enc(p.w.reserve):0]);
 }
 function dealPlayer(r,dmg,end){ // you hit the opponent: the host tells them, they apply it (shield, armour...) to themselves
   const vx=r.pos.x-player.pos.x,vz=r.pos.z-player.pos.z;
@@ -6815,6 +6856,7 @@ function dealPlayer(r,dmg,end){ // you hit the opponent: the host tells them, th
   else mpDirect(r.id,['pd',r2(dmg),r2(vx),r2(vz),r2(end.y),r2(player.pos.x),r2(player.pos.z),MP.id]);
 }
 function pdHit(dmg,vx,vz,y,sx,sz,from){player.lastAtk={id:from,t:time};bulletHitLocal(clamp(+dmg||0,0,150),vx,vz,y,{x:sx,z:sz},new V3(player.pos.x,y,player.pos.z));}
+const num=(e,a,b)=>{for(let i=a;i<=b;i++)if(!Number.isFinite(e[i]))return false;return true;}; // e[a..b] are numbers
 const pname=id=>{const p=MP.room&&MP.room.players.find(q=>q.id===id);return p?p.name:'Giocatore';};
 function dkFeed(k,v){
   if(duel()){feed(k&&k!==v?(k===MP.id?"Hai eliminato l'avversario":"L'avversario ti ha eliminato"):(v===MP.id?'Sei caduto':"L'avversario è caduto"));return;} // no names in a duel
@@ -6828,18 +6870,19 @@ function duelTick(dt){ // 1v1 has no waves: a bonus appears in a random bunker e
   spawnPickup(ks[(Math.random()*ks.length)|0],b.x+rand(-2.4,2.4),b.z+rand(-1.4,1.4),true,true);placeMapWeapons();
 }
 function mpSwap(from,id,old,am,rs){
-  const i=pickups.findIndex(p=>p.id===id),r=MP.remotes.get(from);if(i<0||!r||!(old>=0&&old<W.length))return;
+  const i=pickups.findIndex(p=>p.id===id),r=MP.remotes.get(from);if(i<0||!r||!W[old])return;
   const p=pickups[i];if(p.kind[0]!=='w'||Math.hypot(r.pos.x-p.g.position.x,r.pos.z-p.g.position.z)>4)return;
-  scene.remove(p.g);pickups.splice(i,1);
-  const rec=spawnPickup(KIND_OF[old],r.pos.x,r.pos.z,true,true);if(rec)rec.w={ammo:+am||0,reserve:dec(+rs)};
-  mpDirect(from,['gs',p.kind,p.w?1:0,p.w?p.w.ammo:0,p.w?enc(p.w.reserve):0]);
+  scene.remove(p.g);pickups.splice(i,1);const w=W[old],n=(v,m)=>v<0?Infinity:Math.min(m,Math.floor(+v)||0); // what a guest says is checked
+  const rec=spawnPickup(KIND_OF[old],r.pos.x,r.pos.z,true,true);if(rec)rec.w={ammo:n(am,w.mag),reserve:n(rs,w.resMax)};
+  mpDirect(from,['gs',p.kind,p.w?1:0,p.w?enc(p.w.ammo):0,p.w?enc(p.w.reserve):0]);
 }
 function mpHandleEvents(from,list){
   if(!Array.isArray(list))return;
-  for(const e of list){
-    if(NETH[e[0]]){if(MP.host)NETH[e[0]](from,...e.slice(1));continue;}   // events registered by the other files
-    if(NETA[e[0]]){if(!MP.host)NETA[e[0]](...e.slice(1));continue;}
-    const hostOnly=e[0]==='h'||e[0]==='t'||e[0]==='dn'||e[0]==='g'||e[0]==='sw'||e[0]==='pv'||e[0]==='kl';
+  for(const e of list.slice(0,MP.host?60:999)){
+    if(!Array.isArray(e))continue;if(e[0]==='g')e.splice(0,1,'thr',0); // 'g': grenade of an older page
+    if(Object.hasOwn(NETH,e[0])){if(MP.host)NETH[e[0]](from,...e.slice(1));continue;}   // events registered by the other files
+    if(Object.hasOwn(NETA,e[0])){if(!MP.host)NETA[e[0]](...e.slice(1));continue;}
+    const hostOnly=e[0]==='h'||e[0]==='t'||e[0]==='dn'||e[0]==='sw'||e[0]==='pv'||e[0]==='kl';
     if(hostOnly&&!MP.host)continue;
     if(!hostOnly&&e[0]!=='tr'&&MP.host)continue;
     switch(e[0]){
@@ -6847,11 +6890,10 @@ function mpHandleEvents(from,list){
       case 'kr':killReward(e[1],!!e[2]);break;
       case 't':mpTake(from,e[1]);break;
       case 'sw':mpSwap(from,e[1],e[2],e[3],e[4]);break;
-      case 'pv':if(duel()){if(e[1]===MP.id)pdHit(e[2],e[3],e[4],e[5],e[6],e[7],from);else mpDirect(e[1],['pd',e[2],e[3],e[4],e[5],e[6],e[7],from]);}break;
-      case 'kl':if(duel())duelKill(+e[1]||0,+e[2]||0);break;
-      case 'g':{const r=MP.remotes.get(from);if(r)spawnGrenade(+e[1],+e[2],+e[3],clamp(+e[4],-25,25),clamp(+e[5],-25,25),clamp(+e[6],-25,25),from);break;}
+      case 'pv':if(duel()){if(e[1]===MP.id&&num(e,2,7))pdHit(e[2],e[3],e[4],e[5],e[6],e[7],from);else if(num(e,2,7))mpDirect(e[1],['pd',e[2],e[3],e[4],e[5],e[6],e[7],from]);}break;
+      case 'kl':if(duel())duelKill(e[1]===MP.id?e[1]:0,from);break;
       case 'dn':{const r=MP.remotes.get(from);if(r){r.alive=false;const m=MODES[game.mode];if(m.onDeath)m.onDeath(from);}break;}
-      case 'tr':if(e[7]!==MP.id){addTracer(new V3(e[1],e[2],e[3]),new V3(e[4],e[5],e[6]));
+      case 'tr':if(MP.host)e[7]=from;if(e[7]!==MP.id&&num(e,1,6)){const q=MP.remotes.get(e[7]);if(q)remoteShot(q);addTracer(new V3(e[1],e[2],e[3]),new V3(e[4],e[5],e[6]));
         const dx=e[1]-player.pos.x,dz=e[3]-player.pos.z,dist=Math.hypot(dx,dz);SND.npcShot(dist,clamp((dx*Math.cos(player.yaw)-dz*Math.sin(player.yaw))/Math.max(4,dist),-1,1));
         if(MP.host)mpEv(e);}break;
       case 'b':explodeFx(new V3(e[1],e[2],e[3]),e[4],e[5],e[6]);break;
@@ -6860,8 +6902,8 @@ function mpHandleEvents(from,list){
         if(e[1]===0)SND.bolt(dist,pan);else SND.npcShot(dist,pan);break;}
       case 'wd':waveBonus();break;
       case 'ph':bulletHitLocal(e[1],e[2],e[3],e[4],{x:e[5],z:e[6]},new V3(player.pos.x,e[4],player.pos.z));break;
-      case 'gv':pickupApply(e[1],e[2]?{ammo:e[3],reserve:dec(e[4])}:null);break;
-      case 'gs':{const ps=pendingSwap;pendingSwap=null;if(ps&&WK[e[1]]!==undefined)equipSwap(ps.slot,WK[e[1]],e[2]?{ammo:e[3],reserve:dec(e[4])}:null);break;}
+      case 'gv':pickupApply(e[1],e[2]?{ammo:dec(e[3]),reserve:dec(e[4])}:null);break;
+      case 'gs':{const ps=pendingSwap;pendingSwap=null;if(ps&&WK[e[1]]!==undefined)equipSwap(ps.slot,WK[e[1]],e[2]?{ammo:dec(e[3]),reserve:dec(e[4])}:null);break;}
       case 'rv':revivePlayer();break;
       case 'ov':if(!game.over){game.over=e[1];finishMatch(e[1]);}break;
       case 'pd':pdHit(e[1],e[2],e[3],e[4],e[5],e[6],e[7]);break;
@@ -6879,15 +6921,16 @@ function revivePlayer(){
   player.alive=true;player.hp=player.maxHp;player.cloak=0;player.shield=0;player.adrenT=0;player.rsHp=RS_MAX;player.rsBroken=false;player.lastHurt=9;player.invT=2;player.respawnT=0;
   {const sp=spawnAt(false);player.pos.set(sp[0],0,sp[1]);}player.vel.set(0,0,0);player.slideT=0;
   if(game.state==='down')game.state='playing';else if(game.state==='paused'&&game.prev==='down')game.prev='playing';
-  vm.visible=true;camera.rotation.z=0;banner('RIENTRATO','Protezione per 2 secondi',1.6);
+  vm.visible=true;if(!VR.on)camera.rotation.z=0;banner('RIENTRATO','Protezione per 2 secondi',1.6);
 }
 // ---- network tick: guests send their state (20 Hz), the host sends snapshots (15 Hz)
 function mpTick(dt){
   if(isGuest()){MP.sendT-=dt;if(MP.sendT<=0){MP.sendT=.05;mpSend({t:'msg',to:'host',data:{k:'p',s:mpState(),e:MP.out}});MP.out=[];}}
-  else if(MP.host){MP.snapT-=dt;if(MP.snapT<=0){MP.snapT=.066;mpSend({t:'msg',to:'all',data:mpSnapshot()});MP.ev=[];}}
+  else if(MP.host){MP.snapT-=dt;if(MP.snapT<=0){MP.snapT=.066;mpSnap();}}
 }
+function mpSnap(){mpSend({t:'msg',to:'all',data:mpSnapshot()});MP.ev=[];}
 function mpOnData(from,d){
-  if(!d)return;
+  if(!d||!MP.on||(!MP.host&&from!==MP.room.host))return; // guests listen to the leader only
   if(d.k==='p'&&MP.host){mpSetRemote(from,d.s);mpHandleEvents(from,d.e);}
   else if(d.k==='s'&&isGuest())mpApplySnap(d);
   else if(d.k==='e')mpHandleEvents(from,d.e);
@@ -6903,16 +6946,18 @@ function mpRenderRoom(){
 }
 function mpLobbyReset(msg){MP.room=null;MP.id=0;show('mp1',true);show('mp2',false);mpStatus(msg);}
 function mpBegin(){
-  MP.on=true;MP.host=MP.id===MP.room.host;MP.remotes.forEach(r=>scene.remove(r.obj));MP.remotes.clear();MP.out=[];MP.ev=[];MP.sendT=MP.snapT=0;
+  MP.on=true;MP.host=MP.id===MP.room.host;MP.remotes.forEach(mpDrop);MP.out=[];MP.ev=[];MP.sendT=MP.snapT=0;
   for(const p of MP.room.players)if(p.id!==MP.id)mpRemote(p.id);
   show('mpm',false);startGame();
 }
 function mpOnMsg(m){
   switch(m.t){
     case 'joined':MP.id=m.id;MP.room=m.room;mpStatus('');mpRenderRoom();break;
-    case 'players':MP.room=m.room;mpRenderRoom();
-      if(MP.on){for(const [id,r] of [...MP.remotes])if(!m.room.players.some(p=>p.id===id)){scene.remove(r.obj);MP.remotes.delete(id);}}
-      break;
+    case 'players':{const old=MP.room?MP.room.players:[];MP.room=m.room;mpRenderRoom();if(!MP.on)break;
+      const say=(p,t)=>feed((duel()?"L'avversario":p.name)+t);
+      for(const r of [...MP.remotes.values()])if(!m.room.players.some(p=>p.id===r.id)){say(r,' ha lasciato la partita');mpDrop(r);}
+      for(const p of m.room.players)if(!old.some(q=>q.id===p.id)){say(p,' è entrato in partita');for(const n of npcs)if(n.name)mpEv(['nm',n.id,n.name]);} // who comes later learns the names
+      break;}
     case 'start':MP.room=m.room;mpBegin();break;
     case 'msg':mpOnData(m.from,m.data);break;
     case 'closed':if(MP.on)mpEndScreen('Il leader ha lasciato la partita');else mpLobbyReset('Il leader ha chiuso la stanza');break;
@@ -6925,7 +6970,7 @@ function mpConnect(){
     if(location.protocol==='file:')return rej(new Error('Per giocare online apri il gioco dall\'indirizzo del server'));
     const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
     ws.onopen=()=>{MP.ws=ws;res();};ws.onerror=()=>rej(new Error('Server non raggiungibile'));
-    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(_){return;}mpOnMsg(m);};
+    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(_){return;}mpOnMsg(m);if(document.hidden&&MP.on)hiddenStep();};
     ws.onclose=()=>{if(MP.ws===ws){MP.ws=null;if(MP.on&&game.state!=='dead')mpEndScreen('Connessione persa');else if(!MP.on)mpLobbyReset('Connessione persa');}};
   });
 }
@@ -6938,7 +6983,7 @@ $('mpstart').onclick=()=>mpSend({t:'start'});
 function quitToMenu(){
   if(game.score>game.best){game.best=game.score;try{localStorage.setItem('up_best',game.best);}catch(e){}}
   if(MP.ws){mpSend({t:'leave'});const w=MP.ws;MP.ws=null;w.close();} // a guest just leaves; if the leader leaves the room closes for everybody
-  MP.on=false;MP.host=false;MP.id=0;MP.room=null;MP.remotes.forEach(r=>scene.remove(r.obj));MP.remotes.clear();MP.out=[];MP.ev=[];
+  MP.on=false;MP.host=false;MP.id=0;MP.room=null;MP.remotes.forEach(mpDrop);MP.out=[];MP.ev=[];
   resetGame();game.state='menu';vm.visible=false;nav('home');
   for(const k in keys)keys[k]=false;mouse.l=mouse.r=false;
   for(const id of ['pause','hud','dead','invm','keysm','legm','mpm','quitm'])show(id,false);show('menu',true);
@@ -6987,25 +7032,28 @@ function vrAttach(){const sx=SET.lefty?-1:1;
 vrC.forEach(c=>{
   rig.add(c);
   c.addEventListener('connected',e=>{c.userData.hand=e.data.handedness;c.userData.gp=e.data.gamepad;vrAttach();});
-  c.addEventListener('disconnected',()=>{c.userData.gp=null;});
+  c.addEventListener('disconnected',()=>{c.userData.gp=null;if(c===VR.ctl){mouse.l=false;tj.jump=false;}});
 });
 // names of the buttons as they are printed on the controllers
 const vrKey=a=>(SET.lefty?{reload:'Y',jump:'X',next:'A',pause:'B',take:'il grilletto destro'}:{reload:'B',jump:'A',next:'X',pause:'Y',take:'il grilletto sinistro'})[a];
 function vrPulse(c,power,ms){if(!SET.hapt)return;try{const a=c&&c.userData.gp&&c.userData.gp.hapticActuators;if(a&&a[0]&&a[0].pulse)a[0].pulse(power,ms);}catch(_){}}
 function vrNextSlot(dir){const cs=inv.indexOf(curW),d=dir>0?1:3;for(let k=1;k<=4;k++){const s=(cs+d*k)%4;if(inv[s]>=0){switchWeapon(s);break;}}}
-function vrTurn(a){ // turn around the head, not around the middle of the room
-  _t1.copy(camera.position).applyAxisAngle(_yUp,rig.rotation.y);const x=_t1.x,z=_t1.z;rig.rotation.y+=a;_t1.copy(camera.position).applyAxisAngle(_yUp,rig.rotation.y);player.pos.x+=x-_t1.x;player.pos.z+=z-_t1.z;
-}
-const _yUp=new V3(0,1,0);
+// The player's feet are always under the head: real steps in the room move player.pos (so walls, enemies and pick-ups agree with what you see), then the rig is put where the head falls on player.pos.
+// Turning the rig is therefore turning around the head, whatever corner of the room you are in.
+const vrOff=(o,x,z)=>{const a=rig.rotation.y,c=Math.cos(a),s=Math.sin(a);return o.set(x*c+z*s,0,z*c-x*s);}; // from the room to the world
+function vrStep(P){const x=camera.position.x,z=camera.position.z,dx=x-VR.hx,dz=z-VR.hz;VR.hx=x;VR.hz=z;if(!P.vault&&Math.hypot(dx,dz)<.5){vrOff(_t1,dx,dz);P.pos.x+=_t1.x;P.pos.z+=_t1.z;}} // a jump = the headset was recentred: you stay where you are
+function vrStand(P){vrOff(_t1,camera.position.x,camera.position.z);rig.position.set(P.pos.x-_t1.x,P.pos.y+SET.vrH,P.pos.z-_t1.z);} // vrH: height offset (seated players)
+function vrFace(yaw){_d.set(0,0,-1).applyQuaternion(camera.quaternion);rig.rotation.set(0,yaw-Math.atan2(-_d.x,-_d.z),0);} // look that way, however you are turned in the room
+const vrTurn=a=>{rig.rotation.y+=a;};
 function vrInput(dt){ // PC commands on the controllers; no crouch/sprint buttons (you crouch for real, a full stick push runs)
-  const P=player,dom=vrDom();let mx=0,my=0,grip=false;
+  const P=player,dom=vrDom();let mx=0,my=0,grip=false;vrStep(P);
   for(const c of vrC){
     const gp=c.userData.gp;if(!gp)continue;
     const h=c.userData.hand,a=gp.axes,b=gp.buttons,pv=VR.prev[h]||(VR.prev[h]=[]),ax=a[2]||0,ay=a[3]||0;
     const btn=i=>!!(b[i]&&b[i].pressed),edge=i=>btn(i)&&!pv[i]&&!vrUI.open;
     if(btn(1))grip=true;
     if(h===dom){
-      if(btn(0)){if(!pv[0])mouse.buf=.18;mouse.l=true;}else mouse.l=false;
+      if(!btn(0))VR.hold=false;if(btn(0)&&!VR.hold){if(!pv[0])mouse.buf=.18;mouse.l=true;}else mouse.l=false; // hold: the click that closed the menu is not a shot
       tj.jump=btn(4);if(edge(5))startReload(W[curW]);if(edge(3))quickGrenade();
       if(SET.turn){const t=Math.abs(ax)>.2?(Math.abs(ax)-.2)/.8*Math.sign(ax):0;if(t&&!vrUI.open){vrTurn(-t*SET.tspd*Math.PI/180*dt);VR.snapT=.1;}} // smooth turn
       else if(Math.abs(ax)>.7){if(!VR.snap&&!vrUI.open){VR.snap=1;VR.snapT=.18;vrTurn(-Math.sign(ax)*SET.snap*Math.PI/180);}}else if(Math.abs(ax)<.3)VR.snap=0; // snap turn
@@ -7019,15 +7067,13 @@ function vrInput(dt){ // PC commands on the controllers; no crouch/sprint button
   camera.getWorldDirection(_d);P.yaw=Math.atan2(-_d.x,-_d.z);P.pitch=Math.asin(clamp(_d.y,-1,1)); // heading = where the head looks
 }
 function vrCamera(P,dt){
-  rig.position.set(P.pos.x,P.pos.y+SET.vrH,P.pos.z); // vrH: height offset (seated players)
-  camera.getWorldPosition(_t1);chest.set(_t1.x,_t1.y-.35,_t1.z);
+  vrStand(P);chest.set(P.pos.x,rig.position.y+camera.position.y-.35,P.pos.z);
   P.crouchT=clamp((1.5-camera.position.y-SET.vrH)/.55,0,1); // you really crouch: the hit box shrinks with your head
   if(VR.ctl)vm.quaternion.identity(); // the weapon follows its own controller only
   shieldG.position.set(0,-.02,-.42);shieldG.rotation.set(0,0,0);shieldG.scale.setScalar(1.15);vrArm.visible=true; // the shield is held right in front of the eyes, the arm reaches forward with it
   const sp=Math.hypot(P.vel.x,P.vel.z);VR.snapT=Math.max(0,VR.snapT-dt);
   VR.vig=damp(VR.vig,(SET.vig?1:0)*(Math.min(1,sp/4.5)*.6+(VR.snapT>0?.55:0)),8,dt);vrVig.visible=VR.vig>.03;vrVig.material.opacity=Math.min(.85,VR.vig); // comfort vignette while moving/turning
   vrLaserUpdate();
-  vrFlash.visible=game.dmgFx>.02;if(vrFlash.visible)vrFlash.material.opacity=Math.min(.4,game.dmgFx*.5);
   camera.updateMatrixWorld(true);
 }
 // ---- what you see in the headset besides the world
@@ -7035,13 +7081,14 @@ const VF=(b,px)=>(b?'bold ':'')+px+'px Bahnschrift,"Roboto Condensed",sans-serif
 function vTxt(c,s,x,y,px,col='#fff',al='left',b=true,max){c.font=VF(b,px);c.textAlign=al;c.textBaseline='middle';c.fillStyle=col;if(max)c.fillText(s,x,y,max);else c.fillText(s,x,y);}
 function vRound(c,x,y,w,h,r,f,st,lw=3){c.beginPath();c.roundRect(x,y,w,h,r);if(f){c.fillStyle=f;c.fill();}if(st){c.strokeStyle=st;c.lineWidth=lw;c.stroke();}}
 function vWrap(c,s,x,y,w,px,lh,max,col='#fff',al='left',b=false){c.font=VF(b,px);let l='',n=0;const out=t=>{if(n<max)vTxt(c,t,x,y+lh*n,px,col,al,b);n++;};for(const q of String(s).split(/\s+/)){if(l&&c.measureText(l+' '+q).width>w){out(l);l=q;}else l=l?l+' '+q:q;}if(l)out(l);return n;}
-let vrHudT=0;
+let vrHudT=0;const SDC=['#9fb0ba','#7aff9a','#ff8a7a']; // optional objective: open, done, lost
 function vrHud(dt){
   if(SET.lefty)vm.scale.x=-Math.abs(vm.scale.x); // mirrored weapon in the left hand
   vrFx(dt);vrHudT-=dt;if(vrHudT>0)return;vrHudT=.1; // wrist panel: about 10 times a second
   const w=W[curW],k=w.melee?'':w.ammo+'|'+w.reserve+'|'+(w.reloading?1:0);vrAmmo.visible=!!k&&vm.visible&&!vrUI.open;
   if(k&&k!==amKey){amKey=k;const a=amCv.getContext('2d');a.clearRect(0,0,128,64);vRound(a,1,1,126,62,8,'rgba(6,10,14,.6)');vTxt(a,w.reloading?'···':w.ammo,w.reserve===Infinity?64:50,33,46,w.ammo<=w.mag*.25&&!w.grenade?'#ff7a66':'#fff','center');if(w.reserve!==Infinity)vTxt(a,w.reserve,120,42,22,'#cfd8dd','right');amTex.needsUpdate=true;}
-  vrPanel.visible=!vrUI.open;if(!vrUI.open)vrWrist(vrCx);
+  vrPanel.visible=!vrUI.open;if(vrUI.open)return;
+  camera.getWorldDirection(_d);if(_d.dot(vrPanel.getWorldPosition(_t1).sub(camera.getWorldPosition(_t2)).normalize())>.5)vrWrist(vrCx); // redrawn and sent to the video card only while you can see it
 }
 function vrWrist(c){
   const P=player,w=W[curW],O=game.ob,T=teamScore();c.clearRect(0,0,640,424);vRound(c,2,2,636,420,18,'rgba(7,11,15,.86)','rgba(255,184,102,.8)',3);
@@ -7052,7 +7099,7 @@ function vrWrist(c){
   vTxt(c,game.duration?fmtT(game.timeLeft):'∞',624,32,32,game.duration&&game.timeLeft<30?'#ff7a66':'#ffb866','right');
   c.drawImage($('radar'),424,62,206,206);
   // objective
-  let y=80;if(O.t){vTxt(c,O.t.toUpperCase(),18,y,26,'#ffb866','left',true,396);y+=27;if(O.s){y+=vWrap(c,O.s,18,y,392,22,25,2,'#e6edf1')*25;}if(O.p>=0){c.fillStyle='rgba(255,255,255,.16)';c.fillRect(18,y-4,392,10);c.fillStyle='#ffb866';c.fillRect(18,y-4,392*clamp(O.p,0,1),10);}}
+  let y=80;if(O.t){vTxt(c,O.t.toUpperCase(),18,y,26,'#ffb866','left',true,396);y+=27;if(O.s){y+=vWrap(c,O.s,18,y,392,22,25,2,'#e6edf1')*25;}if(O.p>=0){c.fillStyle='rgba(255,255,255,.16)';c.fillRect(18,y-4,392,10);c.fillStyle='#ffb866';c.fillRect(18,y-4,392*clamp(O.p,0,1),10);y+=24;}if(O.sd&&O.sd[0]&&!O.boss)vWrap(c,'★ '+O.sd[0],18,y,392,19,21,2,SDC[O.sd[1]]||SDC[0]);}
   else if(game.bannerT>0)vWrap(c,$('bh').textContent+' · '+$('bp').textContent,18,y,392,23,27,3,'#ffe2ba');
   if(O.boss){vTxt(c,O.boss[0].toUpperCase(),18,172,21,'#ffb0a4','left',true,390);c.fillStyle='rgba(255,255,255,.16)';c.fillRect(18,186,392,12);c.fillStyle='#ff4a3a';c.fillRect(18,186,392*clamp(O.boss[1],0,1),12);}
   // body
@@ -7081,6 +7128,10 @@ const hitTex=[['#ffffff',9],['#ffc34a',12],['#ff3b2b',14],['#9fc6e2',7]].map(([c
 const vrHit=new THREE.Sprite(new THREE.SpriteMaterial({map:hitTex[0],depthTest:false,transparent:true,fog:false,toneMapped:false}));vrHit.renderOrder=994;vrHit.visible=false;scene.add(vrHit);
 function vrFx(dt){
   const on=!vrUI.open&&(game.state==='playing'||game.state==='down');
+  const red=!on?0:game.state==='down'?.2:Math.min(.14,game.dmgFx*.2),bl=on?Math.max(bloodK()*.75,Math.min(.7,game.dmgFx*.9)):0; // a hit shows at the edges: the middle stays clear under fire
+ vrFlash.visible=red>.01;vrFlash.material.opacity=red;vrBlood.visible=bl>.01;vrBlood.material.opacity=bl;
+  if(!on)vrVig.visible=flashPl.visible=false; // nothing stays in front of the eyes over a menu
+  if(!on||game.state==='down')vrLaser.visible=vrDot.visible=false;
   dmgA.forEach((s,i)=>{const m=vrDmg[i];m.visible=on&&s.t>0;if(m.visible){m.material.opacity=Math.min(1,s.t*1.6);m.rotation.z=-(s.w+player.yaw);}});
   vrGw.visible=on&&gw.d<8;if(vrGw.visible){vrGw.position.set(Math.sin(gw.a)*.17,Math.cos(gw.a)*.17,-.6);vrGw.material.opacity=Math.sin(time*18)>-.3?1:.5;}
   vrHit.visible=on&&game.hitT>.02;
@@ -7101,19 +7152,22 @@ function vrFx(dt){
   const cp=Math.cos(vmS.pit);vrMsg.position.set(_t1.x-Math.sin(vmS.yaw)*cp*1.9,_t1.y+Math.sin(vmS.pit)*1.9,_t1.z-Math.cos(vmS.yaw)*cp*1.9);vrMsg.lookAt(_t1);
 }
 async function enterVR(){
-  if(VR.on||!navigator.xr)return;
+  if(VR.on||!navigator.xr)return;let s=null;
   try{
+    const q=navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']}); // first of all: the browser wants it right after the click
     applyQuality('vr'); // light but sharp: 1x resolution, antialiasing on the XR layer, 2048 shadows, no post-processing
-    const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});
+    s=await q;
     renderer.xr.setReferenceSpaceType('local-floor');renderer.xr.setFramebufferScaleFactor(1);try{renderer.xr.setFoveation(.25);}catch(_){}
     await renderer.xr.setSession(s);
     VR.session=s;VR.on=true;VR.prev={};VR.prevUI={};s.addEventListener('end',vrEnd);
+    s.addEventListener('visibilitychange',()=>{if(s.visibilityState!=='visible'&&(game.state==='playing'||game.state==='down'))uiOpen('pause');}); // Meta button, headset taken off
+    vrUI.wait=3;VR.face=game.state==='menu'?null:player.yaw; // the pose of the head is known after a couple of frames: vrPlace()
     camera.add(shieldG);
     for(const id of ['menu','pause','keysm','legm','mpm','invm','quitm','setm'])show(id,false);
     if(game.state==='menu')uiOpen('main'); // the menu appears in the headset: set things up, then start
     else if(game.state==='paused')uiOpen('pause');
     else if(game.state==='dead')uiOpen('end');
-  }catch(e){applyQuality($('quality').value);alert('VR non disponibile: '+e.message);}
+  }catch(e){VR.on=false;if(s)s.end().catch(()=>{});applyQuality($('quality').value);alert('VR non disponibile: '+e.message);}
 }
 function vrEnd(){
   uiClose();VR.on=false;VR.session=null;VR.ctl=VR.left=null;
@@ -7123,26 +7177,29 @@ function vrEnd(){
   rig.position.set(0,0,0);rig.rotation.set(0,0,0);vrFlash.visible=false;
   tj.x=tj.y=0;tj.sprint=tj.jump=tj.crouch=false;mouse.l=mouse.r=false;VR.snap=VR.sw=0;VR.prev={};VR.prevUI={};
   applyQuality($('quality').value);
-  VR.pausing=true;pauseGame();VR.pausing=false; // back on the flat page: pause menu
+  // back on the flat page: the eyes return to their place and the page shows the screen that fits
+  const P=player,st=game.state;camera.position.set(P.pos.x,P.pos.y+1.66,P.pos.z);camera.rotation.set(clamp(P.pitch,-1.5,1.5),P.yaw,0);camera.scale.set(1,1,1);camera.fov=SET.fov;camera.updateProjectionMatrix();
+  if(st==='menu')show(MP.room?'mpm':'menu',true);else if(st==='paused'){pauseInfo();show('pause',true);show('addplayer',MP.on);}else pauseGame();
+  if(game.state==='paused')updateWeapon(0); // the weapon goes back in front of the camera
 }
 const _vz=new V3(0,0,-1);
 // the arm that holds the shield reaches forward with it (only in VR)
 const vrArm=new THREE.Group();vrArm.visible=false;shieldG.add(vrArm);
-{const Z=new V3(0,0,1),limb=(a,b,w,m)=>{const A=new V3(...a),D=new V3(...b).sub(A),l=D.length(),e=new THREE.Mesh(new THREE.BoxGeometry(w,w,l),m);e.position.copy(A).addScaledVector(D,.5);e.quaternion.setFromUnitVectors(Z,D.normalize());vrArm.add(e);};
- limb([-.78,-.95,.55],[-.5,-.55,.18],.16,M.sleeve);limb([-.5,-.55,.18],[-.34,-.36,.03],.12,M.sleeve);
- const g=new THREE.Mesh(new THREE.BoxGeometry(.2,.16,.2),M.glove);g.position.set(-.3,-.32,.03);vrArm.add(g);}
+fist(vrArm,-.17,-.215,.075,0,true,new V3(-.55,-.75,.75),.62).rotation.z=-1.35;
+shieldG.traverse(m=>{if(m.isMesh&&m.material.emissive&&m.material!==M.lens){m.material=m.material.clone();m.material.emissive.setHex(0x3c444c);}}); // seen from behind it is always in the shade: in the headset it was a black wall
 // laser sight while aiming (grip)
 const vrLaser=new THREE.Mesh(CYZ(.004,1,6),new THREE.MeshBasicMaterial({color:new THREE.Color(6,.25,.15),fog:false}));vrLaser.visible=false;vrLaser.frustumCulled=false;scene.add(vrLaser);
 const vrDot=new THREE.Mesh(new THREE.SphereGeometry(.03,8,8),vrLaser.material);vrDot.visible=false;scene.add(vrDot);
 function vrLaserUpdate(){
   const w=W[curW],on=adsT>.25&&VR.ctl&&!vrUI.open&&w.muzzle.parent;vrLaser.visible=vrDot.visible=!!on;if(!on)return;
-  muzzleWorld(w,_t1);aimRay(_o,_d);ray.set(_t1,_d);ray.far=40;
-  const hs=ray.intersectObjects(solids,false),len=hs.length?hs[0].distance:40;
+  aimRay(_o,_d);ray.set(_o,_d);ray.far=60;const hs=ray.intersectObjects(solids,false);_o.addScaledVector(_d,Math.min(hs.length?hs[0].distance:60,aimT.on?aimT.dist:60)); // the dot is where the bullet lands, not beside it
+  muzzleWorld(w,_t1);const len=_d.copy(_o).sub(_t1).length();_d.divideScalar(len||1);
   vrLaser.position.copy(_t1).addScaledVector(_d,len/2);vrLaser.scale.set(1,1,len);vrLaser.lookAt(_t2.copy(_t1).addScaledVector(_d,len));vrDot.position.copy(_t1).addScaledVector(_d,len);
 }
 // dark edges while moving or snap turning: less motion sickness
-const vrVig=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),g=x.createRadialGradient(128,128,70,128,128,128);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,1)');x.fillStyle=g;x.fillRect(0,0,256,256);
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,opacity:0,depthTest:false,depthWrite:false}));m.position.z=-.45;m.renderOrder=996;m.visible=false;camera.add(m);return m;})();
+const edgeTex=cvTex(256,c=>{const g=c.createRadialGradient(128,128,26,128,128,62);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(255,255,255,1)');c.fillStyle=g;c.fillRect(0,0,256,256);}); // clear up to 30 degrees from the centre, full at 52
+const vrEdge=(color,ord)=>{const m=vrPlane(2.6,2.6,edgeTex,ord,{color,opacity:0});m.position.z=-.45;m.visible=false;camera.add(m);return m;};
+const vrVig=vrEdge(0x000000,996),vrBlood=vrEdge(0x7a0600,995); // blood: health is low
 
 // ---- menu inside the headset: a panel in front of you, the right controller is the pointer, the trigger clicks
 const vrUI={open:false,screen:'main',regs:[],hover:-1,code:'',t:0};
@@ -7269,7 +7326,7 @@ const UIS={ // screens
     uiText('Per accovacciarti abbassati davvero. Ogni arma si tiene con una mano sola.',60,690,28,'#dfe7ec');uiText('Il polso della mano libera mostra mappa, obiettivo, salute e munizioni.',60,730,28,'#dfe7ec');
   },
   pause(){
-    uiHead('PAUSA');const O=game.ob;if(O.t){uiText(O.t,60,160,34,UL,'left',true,560);vWrap(uiCx,O.s||'',60,204,540,28,36,3,'#e8eef2');}
+    uiHead('PAUSA');const O=game.ob;if(O.t){uiText(O.t,60,160,34,UL,'left',true,560);const n=vWrap(uiCx,O.s||'',60,204,540,28,34,2,'#e8eef2');if(O.sd&&O.sd[0])vWrap(uiCx,'★ '+O.sd[0],60,210+n*34,540,24,28,2,SDC[O.sd[1]]||SDC[0]);}
     uiCx.save();uiCx.beginPath();uiCx.rect(60,320,540,420);uiCx.clip();const pl=mapPlan(),k=420/pl.width;uiCx.drawImage(pl,120,320,420,420);const px=q=>120+(q+MAP.b+2)*MPX*k,pz=q=>320+(q+MAP.b+2)*MPX*k;for(const e of O.m){uiCx.fillStyle=mkCol(e);uiCx.beginPath();uiCx.arc(px(e[2]),pz(e[4]),11,0,6.283);uiCx.fill();if(e[1].length===1)uiText(e[1],px(e[2]),pz(e[4])+1,18,'#111','center',true);}
     uiCx.translate(px(player.pos.x),pz(player.pos.z));uiCx.rotate(-player.yaw);uiCx.fillStyle='#fff';uiCx.beginPath();uiCx.moveTo(0,-15);uiCx.lineTo(10,11);uiCx.lineTo(-10,11);uiCx.closePath();uiCx.fill();uiCx.restore();
     uiBtn(680,150,540,104,'RIPRENDI',uiResume,{prim:1,fs:44});uiBtn(680,274,262,84,'Impostazioni',()=>uiOpen('set'),{fs:29});uiBtn(958,274,262,84,'Comandi',()=>uiOpen('keys'),{fs:29});
@@ -7294,28 +7351,36 @@ function uiDraw(){
 }
 function uiOpen(screen){
   vrUI.screen=screen;vrUI.hover=-1;const was=vrUI.open;vrUI.open=true;uiMesh.visible=true;
-  if(game.state==='menu'){rig.position.set(0,0,36);rig.rotation.set(0,0,0);uiMesh.position.set(0,1.5,34.1);uiMesh.rotation.set(0,0,0);} // menu: the panel is re-placed every time, also after leaving a match (the rig has just been moved)
-  else if(!was){camera.getWorldPosition(_t1);camera.getWorldDirection(_d);_d.y=0;_d.normalize();uiMesh.position.set(_t1.x+_d.x*1.9,_t1.y-.08,_t1.z+_d.z*1.9);uiMesh.rotation.set(0,Math.atan2(-_d.x,-_d.z),0);}
+  if(!was)uiPlace();
   if(screen==='pause'&&(game.state==='playing'||game.state==='down')){VR.pausing=true;pauseGame();VR.pausing=false;}
   vrBack.visible=true;
   uiDraw();
 }
-function uiClose(){vrUI.open=false;uiMesh.visible=false;uiRay.visible=false;vrBack.visible=false;}
+// the panel stands 1.9 m in front of the eyes, wherever you are and however you are turned
+function uiPlace(){
+  camera.getWorldPosition(_t1);camera.getWorldDirection(_d);const a=Math.atan2(-_d.x,-_d.z);uiMesh.position.set(_t1.x-Math.sin(a)*1.9,_t1.y-.08,_t1.z-Math.cos(a)*1.9);uiMesh.rotation.set(0,a,0);vrUI.away=0;
+}
+function uiFollow(dt){ // you turned round, walked off or recentred the headset: the panel comes back in front of you
+  camera.getWorldPosition(_t1);camera.getWorldDirection(_d);const x=uiMesh.position.x-_t1.x,z=uiMesh.position.z-_t1.z,off=Math.abs(angDiff(Math.atan2(-x,-z),Math.atan2(-_d.x,-_d.z)))>1||Math.hypot(x,z)>3||Math.hypot(x,z)<.7||Math.abs(uiMesh.position.y-_t1.y)>.6;
+  vrUI.away=off?(vrUI.away||0)+dt:0;if(vrUI.away>.45)uiPlace();
+}
+function uiClose(){VR.hold=true;vrUI.open=false;uiMesh.visible=false;uiRay.visible=false;vrBack.visible=false;}
 function uiResume(){uiClose();if(game.state==='paused')resumeGame();}
 function vrUiUpdate(dt){
-  const R=VR.ctl,L=vrC.find(c=>c.userData.hand&&c.userData.hand!==vrDom()&&c.userData.gp),gpR=R&&R.userData.gp,pv=VR.prevUI;
+  if(vrUI.wait>0){uiMesh.visible=vrUI.open&&--vrUI.wait===0;if(vrUI.wait)return;if(VR.face!==null){vrFace(VR.face);VR.face=null;vrStand(player);rig.updateMatrixWorld(true);}VR.hx=camera.position.x;VR.hz=camera.position.z;uiPlace();}
+  const L=vrC.find(c=>c.userData.hand&&c.userData.hand!==vrDom()&&c.userData.gp),R=VR.ctl&&VR.ctl.userData.gp?VR.ctl:L,gpR=R&&R.userData.gp,pv=VR.prevUI; // the weapon's controller is off: the other one points
   const bR=i=>!!(gpR&&gpR.buttons[i]&&gpR.buttons[i].pressed),bL=i=>!!(L&&L.userData.gp.buttons[i]&&L.userData.gp.buttons[i].pressed);
   const yEdge=bL(5)&&!pv.y,tEdge=bR(0)&&!pv.t;pv.y=bL(5);pv.t=bR(0);
   if(game.state==='dead'&&!(vrUI.open&&vrUI.screen==='end'))uiOpen('end');
   if(yEdge){if(!vrUI.open&&(game.state==='playing'||game.state==='down'))uiOpen('pause');else if(vrUI.open&&game.state==='paused')uiResume();}
   if(!vrUI.open)return;
   vrBack.visible=true;camera.getWorldPosition(vrBack.position);vrBack.material.opacity=(game.state==='menu'||game.state==='dead')?1:.6;
-  vrUI.t-=dt;if(vrUI.t<=0){vrUI.t=.5;uiDraw();} // lobby players, messages...
-  let hv=-1;
+  uiFollow(dt);vrUI.t-=dt;if(vrUI.t<=0){vrUI.t=.5;if(vrUI.screen==='mp'||MP.on)uiDraw();} // lobby players, messages...
+  let hv=-1;uiRay.visible=!!R;
   if(R){R.getWorldPosition(_t1);R.getWorldQuaternion(_vq);_d.set(0,0,-1).applyQuaternion(_vq);uiRC.set(_t1,_d);
     const h=uiRC.intersectObject(uiMesh,false)[0];let len=3;
     if(h){len=h.distance;const x=h.uv.x*1280,y=(1-h.uv.y)*800;hv=vrUI.regs.findIndex(g=>x>=g.x&&x<=g.x+g.w&&y>=g.y&&y<=g.y+g.h);}
-    uiRay.visible=true;uiRay.position.copy(_t1).addScaledVector(_d,len/2);uiRay.scale.set(1,1,len);uiRay.lookAt(_t2.copy(_t1).addScaledVector(_d,len));}
+    uiRay.position.copy(_t1).addScaledVector(_d,len/2);uiRay.scale.set(1,1,len);uiRay.lookAt(_t2.copy(_t1).addScaledVector(_d,len));}
   if(hv!==vrUI.hover){vrUI.hover=hv;uiDraw();}
   if(tEdge&&hv>=0){vrPulse(R,.5,30);vrUI.regs[hv].fn();}
 }
@@ -7329,6 +7394,8 @@ function frame(){
   const raw=clock.getDelta(),dt=Math.min(raw,.05);fpsA=lerp(fpsA,1/Math.max(dt,.001),.05);
   step(dt);if(VR.on){vrUiUpdate(dt);vrHud(dt);preFrame();renderer.render(scene,camera);}else{autoRes(raw);composer.render();} // no post-processing in VR
 }
+// A hidden tab gets no frames: online it goes on with the messages of the others, otherwise a leader who looks elsewhere would stop everybody
+function hiddenStep(){for(let d=Math.min(clock.getDelta(),.5);d>0;d-=.05)step(Math.min(d,.05));}
 function step(dt){
   time+=dt;camera.getWorldPosition(eyeW);
   const st=game.state;
@@ -7338,7 +7405,7 @@ function step(dt){
     if(!player.alive&&player.respawnT>0){player.respawnT-=dt;if(player.respawnT<=0)revivePlayer();}
     if(game.duration&&!isGuest()){if(!game.over){game.timeLeft-=dt;if(game.timeLeft<=0){timeUp();return;}}}
     if(st==='playing'){updatePlayer(dt);updateWeapon(dt);}
-    else if(st==='down'){player.deadT=Math.min(1,player.deadT+dt*1.4);camera.position.y=lerp(camera.position.y,player.pos.y+.35,player.deadT*.2);camera.rotation.z=lerp(camera.rotation.z,.9,player.deadT*.12);}
+    else if(st==='down'&&!VR.on){player.deadT=Math.min(1,player.deadT+dt*1.4);camera.position.y=lerp(camera.position.y,player.pos.y+.35,player.deadT*.2);camera.rotation.z=lerp(camera.rotation.z,.9,player.deadT*.12);}
     if(isGuest()){for(const d of drones)updateDroneProxy(d,dt);for(const n of npcs)updateSoldierProxy(n,dt);}
     else{for(const d of drones.slice())updateDrone(d,dt);for(const n of npcs.slice())updateSoldier(n,dt);}
     updateBolts(dt);updateGrenades(dt);updatePickups(dt);if(!isGuest()&&!game.over)MODES[game.mode].tick(dt);
@@ -7347,7 +7414,7 @@ function step(dt){
     updateHud(dt);
   }else if(st==='dead'){
     player.deadT=Math.min(1,player.deadT+dt*1.4);const k=game.end&&game.end.win?0:player.deadT; // the winner stays on his feet
-    camera.position.y=lerp(camera.position.y,player.pos.y+.35,k*.2);camera.rotation.z=lerp(camera.rotation.z,.9,k*.12);
+    if(!VR.on){camera.position.y=lerp(camera.position.y,player.pos.y+.35,k*.2);camera.rotation.z=lerp(camera.rotation.z,.9,k*.12);} // the headset moves the camera by itself
     if(!isGuest())for(const d of drones.slice())updateDrone(d,dt);
     updateBolts(dt);
   }else if(st==='menu'&&!VR.on){
@@ -7389,9 +7456,9 @@ $('mpdur').value=$('dur').value;$('mpfoes').value=$('foes').value;$('mpdiff').va
 $('best').textContent=game.best?'Record: '+game.best:'';
 {const q=(new URLSearchParams(location.search).get('room')||'').trim().toUpperCase();if(/^[A-Z]{4}$/.test(q)){$('mpbtn').onclick();$('mpcode').value=q;}} // invite link
 vm.visible=false;game.state='menu';mpSync();nav('home');
-show('loading',false);show('menu',true);
+show('loading',false);show('menu',$('mpm').classList.contains('hidden')); // with an invite the room panel is already open
 window.__booted=true;
-window.__game={get MAP(){return MAP;},MAPS,MODES,ET,DT,MOD,loadMap,world,solids,damageSoldier,damageDrone,endMatch,timers,award,loadout,ENV0,game,player,drones,W,camera,renderer,scene,keys,mouse,startGame,spawnDrone,explode,get fps(){return fpsA;},get curW(){return curW;},switchWeapon,bunkers,breakables,pickups,spawnPickup,hurt,supplyDrop,colliders,npcs,spawnSoldier,bunkerHit,KB,bolts,MP,step,mpOnMsg,duel,spawnAt,duelTick,dealPlayer,pdHit,VR,vrC,vrInput,vrHud,vrCamera,aimRay,vrEnd,rig,vrUI,uiOpen,uiClose,uiDraw,vrUiUpdate,uiMesh,vrNextSlot,quitToMenu,takeWeapon,equipSwap,get swapId(){return game.swapId;},inv,IDX,grenades,spawnGrenade,placeMapWeapons,bunkerCut,TL,get shieldUp(){return player.shieldUp;},weaponIcon,applyAtt,ATT,attFits,composer,smokeBlocks,quickGrenade,SND,shotBuffer,foleyBuffer,vm,initAudio,get adsT(){return adsT;},navDir,updateWeather,setAmbience,sun,hemi,THREE,segBlocked,chest,DIFF,waveQueue,protos,coverPoints,navPath,COV,lobs,lob,UM,smoke,fire,mpSnapshot,mpApplySnap,updateFoeFx,mpHandleEvents,foesAlive,PAL_E};
+window.__game={mpSnap,mpDrop,remoteShot,tpGun,NETH,NETA,get MAP(){return MAP;},MAPS,MODES,ET,DT,MOD,loadMap,world,solids,damageSoldier,damageDrone,endMatch,timers,award,loadout,ENV0,game,player,drones,W,camera,renderer,scene,keys,mouse,startGame,spawnDrone,explode,get fps(){return fpsA;},get curW(){return curW;},switchWeapon,bunkers,breakables,pickups,spawnPickup,hurt,supplyDrop,colliders,npcs,spawnSoldier,bunkerHit,KB,bolts,MP,step,mpOnMsg,duel,spawnAt,duelTick,dealPlayer,pdHit,VR,vrC,vrInput,vrHud,vrCamera,aimRay,vrEnd,rig,vrUI,uiOpen,uiClose,uiDraw,vrUiUpdate,uiMesh,vrNextSlot,quitToMenu,takeWeapon,equipSwap,get swapId(){return game.swapId;},inv,IDX,grenades,spawnGrenade,placeMapWeapons,bunkerCut,TL,get shieldUp(){return player.shieldUp;},weaponIcon,applyAtt,ATT,attFits,composer,smokeBlocks,quickGrenade,SND,shotBuffer,foleyBuffer,vm,initAudio,get adsT(){return adsT;},navDir,updateWeather,setAmbience,sun,hemi,THREE,segBlocked,chest,DIFF,waveQueue,protos,coverPoints,navPath,COV,lobs,lob,UM,smoke,fire,mpSnapshot,mpApplySnap,updateFoeFx,mpHandleEvents,foesAlive,PAL_E};
 renderer.setAnimationLoop(frame); // drives both the page and WebXR sessions
 // profile and menus
 Object.assign(window.__game,{PROF,pauseGame,profSave,CLASSES,SKILLS,useSkill,skillTick,applyClass,gainXp,matchReward,nav,drawScr,crates,turrets,kitOf,lvlNeed,pickTarget,TGT,scr:()=>scr,composer,mpSnapshot});

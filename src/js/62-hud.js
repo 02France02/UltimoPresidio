@@ -62,7 +62,7 @@ function xpPop(n,label){xpAcc.n=xpAcc.t>0?xpAcc.n+n:n;xpAcc.t=1.7;xpAcc.l=label|
 function kfAdd(k,v,foe,head,mine){const d=document.createElement('div'),s=(t,c)=>{const e=document.createElement('span');e.textContent=t;e.className=c;d.append(e);};
   if(mine)d.className='me';if(k)s(k,mine?'y':foe?'a':'e');d.insertAdjacentHTML('beforeend',mine?wSvg(W[curW].id):gSvg('target'));if(head)d.insertAdjacentHTML('beforeend',gSvg('skull').replace('<svg','<svg class="hs"'));s(v,foe?'e':'a');hudAdd('kf',d,5000,TOUCH?3:5);}
 function killPop(score,label,head){game.hitHead=!!head;xpPop(score,head?label+' · testa':label);kfAdd('Tu',label,true,head,true);}
-function killFeed(by,u,head){const foe=u.team!=='a',v=u.name||(u.K||u.D).label,k=by>0&&MP.on?pname(by):npcs.some(n=>n.team==='a')?(foe?'Alleato':'Corvo Nero'):'';
+function killFeed(by,u,head){const foe=u.team!=='a',v=u.name||(u.K||u.D).label,k=duel()?'Avversario':by>0&&MP.on?pname(by):npcs.some(n=>n.team==='a')?(foe?'Alleato':'Corvo Nero'):'';
   mpEv(['kf',by,k,v,foe?1:0,head?1:0]);if(by!==me())kfAdd(k,v,foe,head);}
 NETA.kf=(by,k,v,foe,head)=>{if(by!==MP.id)kfAdd(k,v,!!foe,!!head);};
 
@@ -141,7 +141,7 @@ function aimScan(dt){
   aimT.dist=99;
   for(const n of npcs)if(n.alive&&n.team!=='a'){const p=n.obj.position;for(const h of n.K.hit||AIM_H)test(n,p.x,p.y+h[0],p.z,h[1]);}
   for(const d of drones)if(d.alive){const p=d.obj.position;test(d,p.x,p.y,p.z,d.r);}
-  if(duel())for(const r of MP.remotes.values())if(r.alive)test(r,r.pos.x,r.pos.y+1.1,r.pos.z,.35);
+  if(duel())for(const r of MP.remotes.values())if(r.alive&&!(time<r.cloakU))test(r,r.pos.x,r.pos.y+1.1,r.pos.z,.35);
   if(best&&(segBlocked(_ao,_ap)||best.fl&256))best=null;
   aimT.u=best;aimT.ang=best?ba:9;aimT.on=!!best&&bon;
 }
@@ -191,7 +191,7 @@ const grenLeft=()=>{const g=throwSlot();return g?g.ammo+(g.reserve===Infinity?0:
 let hudT=0,hudI=false;
 function updateHud(dt){
   const w=W[curW],P=player,O=game.ob,mel=!!w.melee;
-  hudT-=dt;const slow=hudT<=0;if(slow){hudT=TOUCH?.025:.015;hudI=!hudI;} // canvases: map and compass in turn, 15-30 times a second each
+  hudT-=dt;const slow=hudT<=0;if(slow){hudT=VR.on?.1:TOUCH?.025:.015;hudI=!hudI;} // canvases: map and compass in turn, 15-30 times a second each (the wrist panel of the headset: 10)
   scanBolts();aimScan(dt);hudDamage(dt);hudGrenades();hudRadioMedals(dt);
   if(TOUCH)touchAssist(dt);
   if(xpAcc.t>0){xpAcc.t-=dt;if(xpAcc.t<=0)$('xp').classList.remove('on');}

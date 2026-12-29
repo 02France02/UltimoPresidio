@@ -94,6 +94,33 @@ const last = (ws, t) => [...ws.inbox].reverse().find(m => m.t === t);
   send(d1, { t: 'start' }); await sleep(60);
   assert(last(d2, 'start') && last(d2, 'start').room.mode === 'duel', '1v1 avviato');
 
+  // modalità, mappa e missione arrivano a tutti così come scelte; ciò che non è un identificatore viene scartato
+  const g1 = await client(), g2 = await client(), g3 = await client();
+  send(g1, { t: 'create', name: '<img src=x>', mode: 'camp', map: 'artico', mission: 'm5', dur: 999, diff: 'boh', foes: 7 }); await sleep(60);
+  const gr = last(g1, 'joined').room;
+  assert(gr.mode === 'camp' && gr.map === 'artico' && gr.mission === 'm5' && gr.max === 4, 'campagna');
+  assert(gr.dur === 60 && gr.diff === 'normal' && gr.foes === 'both', 'valori fuori limite riportati nei limiti');
+  assert.strictEqual(gr.players[0].name, 'img srcx');
+  send(g2, { t: 'join', code: gr.code, name: 'G2' }); send(g3, { t: 'join', code: gr.code, name: { a: 1 } }); await sleep(60);
+  send(g1, { t: 'start' }); await sleep(60);
+  assert.deepStrictEqual([last(g3, 'start').room.mode, last(g3, 'start').room.map, last(g3, 'start').room.mission], ['camp', 'artico', 'm5'], 'lo start porta modalità, mappa e missione');
+  const bad = await client(); send(bad, { t: 'create', mode: '<b>', map: '../x', mission: { a: 1 } }); await sleep(60);
+  const br = last(bad, 'joined').room; assert(br.mode === 'coop' && br.map === 'deposito' && br.mission === null, 'identificatori non validi');
+  for (const m of ['tdm', 'dom']) { const x = await client(); send(x, { t: 'create', mode: m }); await sleep(40); assert(last(x, 'joined').room.mode === m && last(x, 'joined').room.max === 4, m); x.close(); }
+
+  // un ospite parla solo con il leader
+  send(g2, { t: 'msg', to: 'all', data: { finto: 1 } }); send(g2, { t: 'msg', to: 3, data: { finto: 1 } }); send(g2, { t: 'end' }); await sleep(80);
+  assert(!g3.inbox.some(m => m.t === 'msg') && !g1.inbox.some(m => m.t === 'msg'), 'niente messaggi da ospite a ospite');
+  send(g1, { t: 'msg', to: 3, data: { solo: 1 } }); await sleep(60);
+  assert(last(g3, 'msg').data.solo === 1 && !last(g2, 'msg'), 'messaggio diretto del leader');
+
+  // messaggi costruiti male: il server resta in piedi e la stanza anche
+  const evil = { toString: 1, valueOf: 1 };
+  for (const m of [{ t: 'join', code: evil }, { t: 'create', name: evil }, { t: 'create', dur: evil }]) { const x = await client(); send(x, m); x.send('non json'); x.send('[]'); x.send('null'); await sleep(30); x.close(); }
+  send(g1, { t: 'msg', to: evil, data: 1 }); await sleep(60); send(g1, { t: 'ping' }); await sleep(60); assert(last(g1, 'pong'), 'il server regge i messaggi malformati');
+  let cut = false; g3.on('close', () => { cut = true; }); send(g3, { t: 'msg', to: 'host', data: 'x'.repeat(33 * 1024) }); await sleep(100);
+  assert(cut && last(g1, 'players').room.players.length === 2, 'oltre 32 KB il collegamento si chiude, la stanza resta');
+
   const res = await fetch('http://127.0.0.1:' + port() + '/health');
   assert.strictEqual(await res.text(), 'ok');
   const page = await fetch('http://127.0.0.1:' + port() + '/');

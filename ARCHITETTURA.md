@@ -139,22 +139,22 @@ Hosting scelto: **Render** (Web Service Node con WebSocket; Vercel non supporta 
 |---|---|---|
 | 1 | Controlli touch + layout telefono | ✅ |
 | 2a | Server: stanze con codice, ingresso, avvio del leader, ponte messaggi, deploy Render | ✅ test automatici (`npm test`) |
-| 2b | Lobby nel client (crea/unisciti, elenco giocatori, Avvia solo per il leader) | 🔧 scritta, test a due client in corso |
-| 3 | Sincronizzazione co-op host-authoritative | 🔧 scritta, test a due client in corso |
+| 2b | Lobby nel client (crea/unisciti, elenco giocatori, Avvia solo per il leader) | ✅ provata con 4 pagine in Chrome |
+| 3 | Sincronizzazione host-authoritative, tutte le modalità | ✅ provata con 4 pagine in Chrome, anche con 150 ms di latenza |
 
 ### 9.1 Server (`server/server.js`)
 - HTTP: `/` serve **solo** `index.html`, `/health` per Render; tutto il resto 404.
-- WebSocket su `/ws` (controllo `Origin`, o `ALLOWED_ORIGINS`), messaggi JSON max 16 KB, 120 msg/s per connessione.
+- WebSocket su `/ws` (controllo `Origin`, o `ALLOWED_ORIGINS`), messaggi JSON max 32 KB, 240 msg/s per connessione (oltre, il collegamento viene chiuso). Un messaggio costruito male viene scartato senza fermare il server.
 - Stanza: codice di 4 lettere, massimo 4 giocatori, stato `lobby` → `playing`. Si può entrare anche a partita iniziata (fino a 4): il server manda subito `start` al nuovo arrivato, che si allinea con gli snapshot del leader.
 - Il **leader** (id 1) avvia. Se il leader esce la stanza si chiude (la simulazione è nel suo browser, non si può migrare). Le stanze scadono dopo 6 ore.
 - Keep-alive con ping ogni 30 s (i proxy chiudono le connessioni mute).
 
 | Client → server | Effetto |
 |---|---|
-| `{t:'create',name,dur,mode}` | crea la stanza (`dur` = minuti 0-60, 0 illimitata; `mode` = `coop` (max 4) o `duel` (max 2)) → `joined` |
+| `{t:'create',name,dur,mode,map,mission,foes,diff}` | crea la stanza (`dur` = minuti 0-60, 0 illimitata; `mode`: identificatore di `MODES`, `duel` = max 2, gli altri max 4; `map`, `mission` identificatori) → `joined` |
 | `{t:'join',code,name}` | entra → `joined` (+ `start` se la partita è già in corso); gli altri ricevono `players` |
 | `{t:'start'}` | solo leader → tutti ricevono `start` (con `seed`) |
-| `{t:'msg',to,data}` | ponte in partita: `to` = `'host'` \| `'all'` \| id; il destinatario riceve `{t:'msg',from,data}` |
+| `{t:'msg',to,data}` | ponte in partita: `to` = `'host'` \| `'all'` \| id (un ospite può scrivere solo a `'host'`); il destinatario riceve `{t:'msg',from,data}` |
 | `{t:'end'}` | solo leader: tempo scaduto, la stanza non accetta più ingressi |
 | `{t:'leave'}` / `{t:'ping'}` | esci / `pong` |
 
@@ -168,11 +168,16 @@ Server → client: `joined`, `players`, `start`, `msg`, `closed` (`reason`: `hos
 
 ### 9.3 Modello di rete (client)
 **Il leader simula, gli ospiti rispecchiano.** Il server non sa nulla del gioco (§9.1).
-- **Ospite → leader** (messaggio `p`, 20 Hz): stato del giocatore `[x,y,z,yaw,pitch,arma,flag,accovacciato,hp]` + eventi accodati: `h` colpo a drone/soldato/barile (id, danno, direzione), `pv` colpo a un giocatore (1v1), `kl` eliminazione subita (1v1), `t` richiesta di raccogliere un bonus, `g` lancio di una granata (posizione e velocità), `tr` traccia di sparo, `dn` sono a terra.
-- **Leader → tutti** (messaggio `s`, 15 Hz): snapshot con ondata/punteggio/nemici rimasti, droni `[id,tipo,x,y,z,yaw,morente]`, soldati, proiettili nemici, bonus `[id,tipo,x,y,z,keep]` (anche le casse arma), granate `gr`, tutti i giocatori (flag: 1 scudo alzato, 2 scudo rotto, 4 vivo, 8 ha lo scudo), bitmap del mondo (casse/container, barili, stato dei bunker e pezzi di muro staccati `c`) ed eventi: `dk` eliminazione (1v1), `b` esplosione (con il proprietario della granata), `ban` banner, `sh` sparo nemico, `wd` ondata finita, `tr` traccia.
+- **Ospite → leader** (messaggio `p`, 20 Hz): stato del giocatore `[x,y,z,yaw,pitch,arma,flag,accovacciato,hp]` + eventi accodati: `h` colpo a drone/soldato/barile (id, danno, direzione), `pv` colpo a un giocatore (1v1), `kl` eliminazione subita (1v1), `t` richiesta di raccogliere un bonus, `thr` lancio di granate e razzi (tipo, posizione, velocità), `sk` abilità, `tr` traccia di sparo, `dn` sono a terra.
+- **Leader → tutti** (messaggio `s`, 15 Hz): snapshot con ondata/punteggio/nemici rimasti, droni `[id,tipo,x,y,z,yaw,morente]`, soldati, proiettili nemici, bonus `[id,tipo,x,y,z,keep]` (anche le casse arma), granate `gr`, tutti i giocatori (flag: vedi Avatar), bitmap del mondo (casse/container, barili, stato dei bunker e pezzi di muro staccati `c`) ed eventi: `dk` eliminazione (1v1), `b` esplosione (con il proprietario della granata), `ban` banner, `sh` sparo nemico, `wd` ondata finita, `tr` traccia.
 - **Eventi diretti** (`e`, subito): `pd` danno da un giocatore (1v1), `ph` un proiettile ti ha colpito (lo applichi tu con scudo/armatura/scudo balistico), `gv` bonus assegnato, `rv` rianimato, `ov` fine partita.
 - **Ognuno applica il danno al proprio giocatore**: salute, scudo, armatura e scudo balistico restano locali. Il mondo (nemici, bonus, distruzioni) è deciso solo dal leader.
 - **Proxy**: sugli ospiti `drones` e `npcs` contengono solo copie visive che inseguono lo snapshot; i colpi dell'ospite passano da `dealDrone/dealSoldier/dealBarrel` → evento `h` al leader.
+- **Avatar** (`78-avatars.js`): soldato del Presidio con l'arma vera (`tpGun` unisce i pezzi del modello in una mesh), mosso da `infAnim`/`soldierDeath`. Flag dello stato: 1 scudo alzato, 2 rotto, 4 vivo, 8 ha lo scudo, 16 mira, 32 ricarica, 64 lancio, 128 coltellata.
+- **Torretta in 1v1**: sul client di chi la mette è `team 'a'`, su quello dell'avversario `'e'`; conta `n.owner`.
+- **Scheda nascosta**: senza fotogrammi il gioco avanza con i messaggi ricevuti (`hiddenStep`). Se il telefono del leader si blocca del tutto, il mondo si ferma.
+- **Controlli**: gli ospiti ascoltano solo il leader; il leader verifica numeri, indici e distanze (massimo 60 eventi per messaggio, 12 lanci in volo a testa).
+- **Traffico misurato** (4 giocatori, tutti i tipi di nemici, due boss, fuoco continuo): leader ~36 KB/s in uscita, snapshot mediano 2,3 KB, massimo 2,9 KB; ospite ~2 KB/s.
 - **Bersaglio dei nemici** (`pickTarget` → `TGT`): il giocatore vivo più vicino, locale o remoto.
 - **Esplosioni**: `explodeFx` (effetti + danno al giocatore locale, su tutti i client) e `explode` (solo leader: danno al mondo + evento `b` agli ospiti).
 - **Morte**: ognuno rientra da solo dopo 2 s (vedi §5); la partita finisce allo scadere del tempo o se il leader esce.

@@ -9,9 +9,9 @@ const ET={
   fante:{label:'Fante',score:120,hp:100,speed:3.4,range:[11,24],dmg:6,bspd:BSPD,burst:[3,5],burstDt:.1,cd:[1.1,2.3],acc:1,sight:62,mag:24,rl:2.3,cov:true,nade:true,build:team=>mkSoldier('fante',team),anim:infAnim,hit:SOLD_HIT,r:.42,h:1.8},
 };
 const CODEN=['Lupo','Grifone','Corsaro','Vento','Falena','Nebbia','Ariete','Volpe','Tuono','Cobra','Airone','Selce']; // code names of the allied bots
-function nameTag(n,name){ // floating name over an ally
+function nameTag(n,name,col='#ffc98a'){ // floating name over an ally
   if(n.tag){n.obj.remove(n.tag);n.tag.material.map.dispose();n.tag.material.dispose();}n.name=name;
-  const cv=document.createElement('canvas');cv.width=256;cv.height=64;const c=cv.getContext('2d');c.font='bold 34px sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#000';c.fillStyle='#ffc98a';c.strokeText(name,128,44);c.fillText(name,128,44);
+  const cv=document.createElement('canvas');cv.width=256;cv.height=64;const c=cv.getContext('2d');c.font='bold 34px sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#000';c.fillStyle=col;c.strokeText(name,128,44,250);c.fillText(name,128,44,250);
   const t=n.tag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false,transparent:true}));t.scale.set(1.5,.375,1);t.position.y=(n.K.h||1.8)+.32;t.renderOrder=5;n.obj.add(t);
 }
 const mkUnit=(kind,team)=>{const K=ET[kind]||ET.fante,s=K.build(team);s.g.rotation.order='YXZ';scene.add(s.g);return {K,kind:ET[kind]?kind:'fante',team,s,obj:s.g,alive:true,dying:0,vel:new V3(),yaw:0,walk:0,fl:0};};
@@ -25,11 +25,11 @@ function spawnSoldier(kind='fante',o={}){ // o: {team:'e'|'a', x, z, y (standing
   n.maxHp=n.hp;n.obj.position.set(x,o.y||0,z);if((team==='a'&&!K.still)||o.name){const nm=o.name||CODEN[n.id%CODEN.length];if(!K.noTag)nameTag(n,nm);if(o.name)mpEv(['nm',n.id,nm]);}
   npcs.push(n);if(K.init)K.init(n,o);return n;
 }
-NETA.nm=(id,name)=>{const n=npcs.find(q=>q.id===id);if(n&&typeof name==='string')nameTag(n,name.slice(0,16));};
+NETA.nm=(id,name)=>{const n=npcs.find(q=>q.id===id);if(!n||typeof name!=='string')return;n.name=name.slice(0,16);if(!n.K.noTag)nameTag(n,n.name);};
 function removeSoldier(n){scene.remove(n.obj);freeRig(n.s);if(n.tag){n.tag.material.map.dispose();n.tag.material.dispose();}if(n.cov)n.cov.u=null;const i=npcs.indexOf(n);if(i>=0)npcs.splice(i,1);}
 let blastTeam=null; // side of the unit whose rocket/grenade is exploding right now: it does not hurt its own
 function damageSoldier(n,dmg,dir,head,by=0){
-  if(!n.alive||(by>0&&n.team==='a')||blastTeam===n.team)return;if(n.K.armor)dmg=n.K.armor(n,dmg,dir,head,by);if(!(dmg>0))return;n.hp-=dmg;n.hurtBy=by; // K.armor -> damage that gets through
+  if(!n.alive||(by>0&&(duel()?n.owner===by:n.team==='a'))||blastTeam===n.team)return;if(n.K.armor)dmg=n.K.armor(n,dmg,dir,head,by);if(!(dmg>0))return;n.hp-=dmg;n.hurtBy=by; // K.armor -> damage that gets through
   if(dir&&n.K.r<1){n.vel.x+=dir.x*dmg*.02;n.vel.z+=dir.z*dmg*.02;n.hdir={x:dir.x,z:dir.z};}
   n.s.hk=1;n.s.hd=Math.random()<.5?-1:1;n.sup=1.2;
   if(n.hp>0)return;
@@ -45,9 +45,10 @@ const sees=(a,b)=>!segBlocked(a,b)&&!smoked(a,b);
 const _se=new V3(),_st=new V3();
 function acquire(n){ // choose whom to fight: the nearest, preferring those in sight and the one already engaged. n.tg = player | remote player | drone | unit
   const p=n.obj.position;let best=null,bs=1e9;_se.set(p.x,p.y+1.5,p.z);
-  const test=(ref,q,h,ex)=>{let d=Math.hypot(q.x-p.x,q.z-p.z);if(d-6>bs)return;if(d>5&&d<60&&segBlocked(_se,_st.set(q.x,q.y+h,q.z)))d+=14;d+=ex-(ref===n.tg?4:0);if(d<bs){bs=d;best=ref;}};
-  if(n.team==='e'){if(player.alive)test(player,player.pos,1.3,player.cloak?60:0);if(MP.on)for(const r of MP.remotes.values())if(r.alive)test(r,r.pos,1.3,r.cloak?60:0);}
-  else for(const d of drones)if(d.alive)test(d,d.obj.position,0,8);
+  const test=(ref,q,h,ex)=>{let d=Math.hypot(q.x-p.x,q.z-p.z);if(d-6>bs||(ex===60&&d>4))return; // 60: cloaked, seen only from very close
+    if(d>5&&d<60&&segBlocked(_se,_st.set(q.x,q.y+h,q.z)))d+=14;d+=ex-(ref===n.tg?4:0);if(d<bs){bs=d;best=ref;}};
+  if(n.team==='e'||duel()){if(player.alive&&n.owner!==me())test(player,player.pos,1.3,player.cloak?60:0);if(MP.on)for(const r of MP.remotes.values())if(r.alive&&r.id!==n.owner)test(r,r.pos,1.3,time<r.cloakU?60:0);} // 1v1: the turret looks for the opponent of its owner
+  if(n.team!=='e')for(const d of drones)if(d.alive)test(d,d.obj.position,0,8);
   for(const q of npcs)if(q.alive&&q.team!==n.team)test(q,q.obj.position,1.2,0);
   n.tg=best;
 }
@@ -177,7 +178,7 @@ function animUnit(n,dt){if(n.tag){const k=clamp(n.obj.position.distanceTo(eyeW)/
 }
 function infAnim(n,dt){ // pose from n.vel and n.fl: the same on the host and on the guests
   const s=n.s,f=n.fl||0,v=Math.hypot(n.vel.x,n.vel.z),sn=Math.sin(n.yaw),cs=Math.cos(n.yaw),vf=n.vel.x*sn+n.vel.z*cs,vl=n.vel.x*cs-n.vel.z*sn,amp=Math.min(.72,v*.19);
-  s.cr=damp(s.cr,f&1,9,dt);s.aim=damp(s.aim,f&2?1:0,9,dt);s.pit=damp(s.pit,((f>>8)&63)/31.5-1,12,dt);s.shU=damp(s.shU,f&32?0:1,9,dt);s.rpm=damp(s.rpm||0,f&16?1:0,3,dt);
+  s.cr=damp(s.cr,f&1,9,dt);s.aim=damp(s.aim,f&2?1:n.low||0,9,dt);s.pit=damp(s.pit,((f>>8)&63)/31.5-1,12,dt);s.shU=damp(s.shU,f&32?0:1,9,dt);s.rpm=damp(s.rpm||0,f&16?1:0,3,dt);
   s.rl=f&4?Math.min(.99,s.rl+dt/(n.K.rl||2)):0;s.thr=f&8?Math.min(.99,(s.thr||0)+dt/.95):0;if(f&64){s.hk=Math.max(s.hk,.5+.3*Math.sin(time*7+n.id));}
   if(v>.2)n.walk+=dt*v/(.92*Math.max(.24,amp))*(vf<-.25*v?-1:1);
   animSoldier(s,n.walk,amp,dt,v>.2?vl/v:0,v>.2?vf/v:1);if(n.K.fx)n.K.fx(n,dt);
@@ -187,7 +188,7 @@ const _bo=new V3(),_bd=new V3();
 const panOf=(x,z)=>{const tx=x-player.pos.x,tz=z-player.pos.z,d=Math.hypot(tx,tz);return clamp((tx*Math.cos(player.yaw)-tz*Math.sin(player.yaw))/Math.max(4,d),-1,1);};
 function muzzleOf(n,o=_bo){const p=n.obj.position,sn=Math.sin(n.yaw),cs=Math.cos(n.yaw);return o.set(p.x+sn*.75-cs*.1,p.y+((n.fl&1)?1.02:1.44),p.z+cs*.75+sn*.1);}
 function foeBolt(n,o,dir,speed,dmg,style=0){ // style: 0 normal, 2 heavy
-  const b=bolts.find(x=>!x.on);if(!b)return;b.m.position.copy(o);b.v.copy(dir).multiplyScalar(speed);b.on=true;b.t=0;b.team=n.team;b.by=n.owner||0;b.dmg=dmg*(n.team==='e'?(1+Math.min(12,game.wave)*.03)*dm().dmg:1.4);b.src.copy(n.obj.position);boltLook(b,style||(n.team==='a'?1:0));b.m.lookAt(_n.copy(o).add(dir));b.m.visible=true;
+  const b=bolts.find(x=>!x.on);if(!b)return;b.m.position.copy(o);b.v.copy(dir).multiplyScalar(speed);b.on=true;b.t=0;b.team=n.team;b.by=n.owner||0;b.dmg=dmg*(duel()?.7:n.team==='e'?(1+Math.min(12,game.wave)*.03)*dm().dmg:1.4);b.src.copy(n.obj.position);boltLook(b,style||(n.team==='a'?1:0));b.m.lookAt(_n.copy(o).add(dir));b.m.visible=true;
 }
 function aimDir(n,o,at,speed,acc,out=_bd){ // direction from o to the target, with lead and error
   const d=o.distanceTo(at||TGT.chest);if(at)out.copy(at);else out.copy(aimAt(o.x,o.z)).addScaledVector(TGT.vel,d/speed*(n.lead||.5));out.sub(o).normalize();
