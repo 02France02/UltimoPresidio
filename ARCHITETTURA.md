@@ -28,6 +28,10 @@ Tutto è generato a runtime, nessun file immagine/modello/audio:
 - **Audio**: Web Audio API (oscillatori e rumore filtrato), vento ambientale, nessun ronzio continuo.
 - **Resa**: cielo `Sky` + mappa ambiente (IBL), ombre 4096, tone mapping ACES, post-processing (MSAA, bloom, aberrazione cromatica, vignetta, grana).
 - **Qualità**: alta/media/bassa (`QUAL`). Sul telefono i livelli usano la densità di pixel reale (fino a 2x in *alta*, 1.5x in *media*, 1.15x in *bassa*) più un passaggio **FXAA** contro i bordi seghettati, senza multisampling e con ombre piccole; il livello iniziale è *media* (nitida, senza bloom). Su PC i livelli restano 0.75x–1.5x con MSAA.
+- **Pochi disegni**: `bakeWorld` unisce i materiali che differiscono solo per il colore (colore nei vertici, `matKey`/`tintMat`; uno shader modificato partecipa solo se dichiara `userData.sig`) e disegna le ombre del mondo con poche mesh apposite (`shadowOnly`). Gli oggetti fermi non ricalcolano le matrici: chi muove un figlio di `world` deve avere `userData.keep`.
+- **Collider vicini**: `colNear(x,z)` (griglia di 4 m) per tutto ciò che chiede ogni fotogramma; l'elenco completo `colliders` solo per i raggi e le costruzioni.
+- **Scaldata**: `warm()` compila tutto con un fotogramma in cui ogni oggetto è visibile; all'avvio `warmWait()` aspetta il driver senza bloccare la pagina. Ogni mappa ha sempre due luci puntiformi: con un numero diverso si ricompilerebbero tutti gli shader. Un materiale creato solo quando serve va aggiunto a `warmG`.
+- **Telefono e visore**: ombra vicina a fotogrammi alterni, nemici oltre 28 m animati a metà passo, mappa e bussola disegnate a turno.
 
 ## 3. Struttura del modulo JS (`<script type="module">`)
 Le sezioni sono marcate con commenti `/* ===== NOME */`, in quest'ordine:

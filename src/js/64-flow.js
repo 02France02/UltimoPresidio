@@ -13,7 +13,7 @@ function resetGame(){applyClass();player.maxHp=MOD.hp;game.over=null;game.ob=obN
 }
 // Shows the loading sign, lets the browser paint it, then does the heavy work
 function busy(txt,fn){$('loadt').textContent=txt;show('loading',true);setTimeout(()=>{try{fn();}finally{show('loading',false);}},60);}
-function playNow(){const m=MODES[game.sel.mode],id=m&&m.mapFor?m.mapFor(game.sel.mission):game.sel.map;if(MAP.id===id)startGame();else busy('Carico la mappa',startGame);}
+function playNow(){const m=MODES[game.sel.mode],id=m&&m.mapFor?m.mapFor(game.sel.mission):game.sel.map;if(MAP.id===id&&AC)startGame();else busy(MAP.id===id?'Preparo la partita':'Carico la mappa',startGame);}
 function show(id,on){$(id).classList.toggle('hidden',!on);}
 function startGame(){if(VR.on)uiClose();
   initAudio();sens=+$('sens').value;
