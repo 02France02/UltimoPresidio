@@ -82,7 +82,7 @@ ET.titano={label:'Titano',score:3000,hp:4300,speed:1.9,range:[9,19],dmg:13,bspd:
         else if(n.aT<=0&&!blind){if(n.los&&(n.last!=='can'||Math.random()<.35)){n.last='can';to('cannon',9);foeSnd('charge',p);}else{n.last='mis';to('missile',9);foeSnd('turret',p);}}}}
     else if(n.act==='stomp'){if(n.aT<=0){blastTeam=n.team;explode(new V3(p.x+sn*.6,.25,p.z+cs*.6),5.8,32*dm().dmg,null,0);blastTeam=null;foeSnd('mechStep',p);hot(.2);}}
     else if(n.act==='cannon'){n.k+=dt;const N=[8,11,14][n.ph];if(n.k>.95){n.sT-=dt;if(n.sT<=0){n.sT=.15;n.nS=(n.nS||0)+1;const s=n.nS%2?1:-1,o=_bo.set(p.x+cs*1.38*s+sn*1.7,p.y+3.25+Math.sin(n.pit)*1.2,p.z-sn*1.38*s+cs*1.7);
-        foeBolt(n,o,aimDir(n,o,n.los?null:n.lk,K.bspd,1.5),K.bspd,K.dmg,2);if(s>0)n.s.rL=1;else n.s.rR=1;fire.add(o.x,o.y,o.z,0,0,0,.09,1.7,.4,9,4,1.2,1);foeSnd('heavyShot',o);if(n.nS%N===0){hot([.42,.42,.36][n.ph]);}}}}
+        foeBolt(n,o,aimDir(n,o,n.los?null:n.lk,K.bspd,1.1),K.bspd,K.dmg,2);if(s>0)n.s.rL=1;else n.s.rR=1;fire.add(o.x,o.y,o.z,0,0,0,.09,1.7,.4,9,4,1.2,1);foeSnd('heavyShot',o);if(n.nS%N===0){hot([.42,.42,.36][n.ph]);}}}}
     else if(n.act==='missile'){n.k+=dt;const N=[4,6,8][n.ph];if(n.k>.55){n.sT-=dt;if(n.sT<=0){n.sT=.2;n.nM=(n.nM||0)+1;const s=n.nM%2?1:-1,i=n.nM%N,o=_bo.set(p.x+cs*.72*s,p.y+4.3,p.z-sn*.72*s),T=rand(1.9,2.3),a=rand(6.28),q=i===1?0:rand(2,6.5);
         lob('mis',o,clamp(TGT.pos.x+TGT.vel.x*T*(i%3===1?.6:.2)+Math.cos(a)*q,-MAP.lim,MAP.lim),clamp(TGT.pos.z+TGT.vel.z*T*(i%3===1?.6:.2)+Math.sin(a)*q,-MAP.lim,MAP.lim),{t:T,arc:9,ck:.25,r:3.5,dmg:38*dm().dmg,team:n.team});foeSnd('missile',o);if(n.nM%N===0)hot(.4);}}}
     else if(n.act==='vent'){if(n.aT<=0)to('walk',1);}

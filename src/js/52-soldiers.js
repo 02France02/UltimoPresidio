@@ -1,13 +1,31 @@
 /* ================================================================== GROUND UNITS: rules and tactics */
-const npcs=[],SOLD_HIT=[[1.65,.16,2.5],[1.28,.27,1],[.95,.24,.9],[.42,.21,.7]],CR_HIT=[[1.2,.17,2.5],[.86,.28,1],[.42,.3,.9]],BSPD=70,gc={};
+const npcs=[],SOLD_HIT=[[1.65,.16],[1.28,.27],[.95,.24],[.42,.21]],CR_HIT=[[1.2,.17],[.86,.28],[.42,.3]],BSPD=70,gc={};
 const bx=(w,h,d)=>{const k=w+','+h+','+d;return gc[k]||(gc[k]=B(w,h,d));};
 // Ground units. Every kind: label, score, hp, speed, range [min,max] it likes to keep, dmg, bspd (bolt speed), burst [min,max], burstDt, cd [min,max], acc (spread), sight,
 // mag/rl (rounds before a reload, seconds), cov (uses covers), rush (runs at the target when closer than this), nade (throws grenades),
 // build(team) -> {g,...} (g = root group, feet at y 0, facing +z), hit [[height,radius,multiplier],...], r/h body radius and height,
+// hum: a human, hit on the zones of HZ (hit is then only what the aim help looks for); zr: how much wider those zones are,
 // optional: still (scenery: no name tag), gun(n,dt,dist) own way of shooting, upd(n,dt) own behaviour, anim(n,dt) also called on the guests' copies (reads n.fl), die(n,dt) own death, armor(n,dmg,dir,head,by) -> damage that gets through, metal (sparks, no blood).
 const ET={
-  fante:{label:'Fante',score:120,hp:100,speed:3.4,range:[11,24],dmg:6,bspd:BSPD,burst:[3,5],burstDt:.1,cd:[1.1,2.3],acc:1,sight:62,mag:24,rl:2.3,cov:true,nade:true,build:team=>mkSoldier('fante',team),anim:infAnim,hit:SOLD_HIT,r:.42,h:1.8},
+  fante:{label:'Fante',score:120,hp:100,speed:3.4,range:[11,24],dmg:6,bspd:BSPD,burst:[3,5],burstDt:.1,cd:[1.1,2.3],acc:1,sight:62,mag:24,rl:2.3,cov:true,nade:true,build:team=>mkSoldier('fante',team),anim:infAnim,hum:true,hit:SOLD_HIT,r:.42,h:1.8},
 };
+// ---------------------------------------------------------------- body zones of the humans: capsules on the bones, so they follow every pose
+// [bone, from x,y,z, to x,y,z, radius, zone]. Zones: 0 head, 1 chest, 2 belly, 3 arms and legs. ZK: damage factor of each
+const ZK=[2.5,1.15,1.05,.8],BH={t:0,z:0},_za=new V3(),_zb=new V3(),_zc=new V3();
+const HZ=[['head',0,.07,.005,0,.205,-.005,.125,0],['chest',0,.06,0,0,.28,0,.205,1],['hip',0,-.01,0,0,.09,0,.18,2]];
+for(const s of['R','L'])HZ.push(['ua'+s,0,0,0,0,-.28,0,.085,3],['fa'+s,0,0,0,0,-.26,0,.07,3],['th'+s,0,-.05,0,0,-TH,0,.11,3],['sh'+s,0,0,0,0,-SHN,0,.088,3],['ft'+s,0,-.03,-.03,0,-.04,.14,.06,3]);
+function rayCap(o,d,a,b,r){ // distance at which a ray enters a capsule, -1 if it misses
+  const x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,u=o.x-a.x,v=o.y-a.y,w=o.z-a.z,bb=x*x+y*y+z*z,bd=x*d.x+y*d.y+z*d.z,bo=x*u+y*v+z*w,od=u*d.x+v*d.y+w*d.z,oo=u*u+v*v+w*w,A=bb-bd*bd,B=bb*od-bo*bd,h=B*B-A*(bb*oo-bo*bo-r*r*bb);
+  if(h<0)return -1;const t=A>1e-9?(-B-Math.sqrt(h))/A:0,s=bo+t*bd;if(A>1e-9&&s>0&&s<bb)return t;
+  const e=s<=0?a:b,p=o.x-e.x,q=o.y-e.y,k=o.z-e.z,m=p*d.x+q*d.y+k*d.z,g=m*m-(p*p+q*q+k*k-r*r);return g<0?-1:-m-Math.sqrt(g);}
+function bodyHit(obj,b,o,d,far,wide=1){ // -> true and BH={t: distance, z: zone}. An arm in front of the chest does not protect it: the more vital zone counts
+  const p=obj.position,x=p.x-o.x,y=p.y+.95-o.y,z=p.z-o.z,tc=x*d.x+y*d.y+z*d.z;if(tc<-1.5||x*x+y*y+z*z-tc*tc>2)return false;
+  if(obj.zT!==time){obj.zT=time;obj.updateMatrixWorld(true);}
+  const k=obj.scale.x*wide;let th=1e9,tt=1e9,tl=1e9,zt=1;
+  for(const c of HZ){const m=b[c[0]].matrixWorld,t=rayCap(o,d,_za.set(c[1],c[2],c[3]).applyMatrix4(m),_zb.set(c[4],c[5],c[6]).applyMatrix4(m),c[7]*k);if(t<0||t>=far)continue;
+    if(c[8]===0)th=t;else if(c[8]===3)tl=Math.min(tl,t);else if(t<tt){tt=t;zt=c[8];}}
+  if(th<1e9&&th<tt+.08){BH.t=th;BH.z=0;}else if(tt<1e9){BH.t=tt;BH.z=zt;}else if(tl<1e9){BH.t=tl;BH.z=3;}else return false;return true;
+}
 const CODEN=['Lupo','Grifone','Corsaro','Vento','Falena','Nebbia','Ariete','Volpe','Tuono','Cobra','Airone','Selce']; // code names of the allied bots
 // name over a head: the same size on the screen at any distance, gone when it is on top of you or far away
 function tagSprite(cv){const t=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false,transparent:true,sizeAttenuation:false,opacity:0}));t.center.set(.5,0);t.renderOrder=5;
@@ -33,7 +51,9 @@ NETA.nm=(id,name)=>{const n=npcs.find(q=>q.id===id);if(!n||typeof name!=='string
 function removeSoldier(n){scene.remove(n.obj);freeRig(n.s);if(n.tag){n.tag.material.map.dispose();n.tag.material.dispose();}if(n.cov)n.cov.u=null;const i=npcs.indexOf(n);if(i>=0)npcs.splice(i,1);}
 let blastTeam=null; // side of the unit whose rocket/grenade is exploding right now: it does not hurt its own
 function damageSoldier(n,dmg,dir,head,by=0){
-  if(!n.alive||(by>0&&(duel()?n.owner===by:n.team==='a'))||blastTeam===n.team)return;if(n.K.armor)dmg=n.K.armor(n,dmg,dir,head,by);if(!(dmg>0))return;n.hp-=dmg;n.hurtBy=by; // K.armor -> damage that gets through
+  if(!n.alive||(by>0&&(duel()?n.owner===by:n.team==='a'))||blastTeam===n.team)return;if(n.K.armor)dmg=n.K.armor(n,dmg,dir,head,by);if(!(dmg>0))return; // K.armor -> damage that gets through
+  if(head>1&&n.K.hum&&!n.boss)dmg=head===2||n.hlm?n.hp:n.maxHp*.52; // head shot (levels in dealBody): whatever the health
+  n.hp-=dmg;n.hurtBy=by;
   if(dir&&n.K.r<1){n.vel.x+=dir.x*dmg*.02;n.vel.z+=dir.z*dmg*.02;n.hdir={x:dir.x,z:dir.z};}
   n.s.hk=1;n.s.hd=Math.random()<.5?-1:1;n.sup=1.2;
   if(n.hp>0)return;
@@ -147,7 +167,7 @@ function soldierAI(n,dt){
   n.tgT-=dt;if(n.tgT<=0||!n.tg||!n.tg.alive){n.tgT=rand(.6,.9);acquire(n);}
   const seen=aimTGT(n.tg),dx=TGT.pos.x-p.x,dz=TGT.pos.z-p.z,dist=seen?Math.hypot(dx,dz):99;
   n.losT-=dt;if(n.losT<=0){n.losT=rand(.18,.3);n.eye.set(p.x,p.y+(n.cr?1.15:1.55),p.z);n.los=seen&&!blind&&dist<K.sight&&sees(n.eye,TGT.chest);}
-  if(!seen)n.los=false;if(n.los){n.seeT=0;n.lk.copy(TGT.chest);}else n.seeT+=dt;
+  if(!seen)n.los=false;if(n.los){if(n.seeT>1)n.aeS=time;n.seeT=0;n.lk.copy(TGT.chest);}else n.seeT+=dt;
   n.sup=Math.max(0,n.sup-dt);n.thk-=dt;if(n.thk<=0){n.thk=.5+Math.random()*.08;think(n,seen,dist);}
   n.dirT-=dt;if(n.dirT<=0){n.dirT=rand(1.5,4);if(Math.random()<.5)n.dir*=-1;}
   let wx=0,wz=0,run=false;const sp=K.speed*(n.goal||n.team==='a'?1.12:1);
@@ -173,7 +193,7 @@ function soldierAI(n,dt){
   n.yaw+=angDiff(ty,n.yaw)*Math.min(1,dt*(n.aimP?14:8));n.obj.rotation.y=n.yaw;
   n.pit=damp(n.pit,look?clamp(Math.atan2(look.y-(p.y+(n.cr?1:1.42)),Math.hypot(look.x-p.x,look.z-p.z)),-.95,.95):0,10,dt);
   const aim=!(run&&vv>2.5)&&n.mode!=='idle'&&n.rlT<=0&&!blind;
-  n.fl=(n.cr?1:0)|(aim?2:0)|(n.rlT>0?4:0)|(n.thrT>0?8:0)|(n.sp?16:0)|(n.shd?32:0)|(blind?64:0)|((Math.round((n.pit+1)*31.5)&63)<<8)|((n.pl||0)<<14);
+  n.fl=(n.cr?1:0)|(aim?2:0)|(n.rlT>0?4:0)|(n.thrT>0?8:0)|(n.sp?16:0)|(n.shd?32:0)|(blind?64:0)|((Math.round((n.pit+1)*31.5)&63)<<8)|((n.pl||0)<<14)|(n.hlm?131072:0);
   animUnit(n,dt);
 }
 function animUnit(n,dt){if(n.tag){const k=clamp(n.obj.position.distanceTo(eyeW)/7,.12,1);n.tag.scale.set(1.5*k,.375*k,1);} // the name does not fill the screen when an ally stands next to you
@@ -194,9 +214,16 @@ function muzzleOf(n,o=_bo){const p=n.obj.position,sn=Math.sin(n.yaw),cs=Math.cos
 function foeBolt(n,o,dir,speed,dmg,style=0){ // style: 0 normal, 2 heavy
   const b=bolts.find(x=>!x.on);if(!b)return;b.m.position.copy(o);if(n.obj&&n.K&&n.K.r<1&&segBlocked(_t3.set(n.obj.position.x,o.y,n.obj.position.z),o))b.m.position.copy(_t3); /* muzzle through a wall: the wall takes the shot */b.v.copy(dir).multiplyScalar(speed);b.on=true;b.t=0;b.team=n.team;b.by=n.owner||0;b.dmg=dmg*(duel()?.7:n.team==='e'?(1+Math.min(12,game.wave)*.03)*dm().dmg:1.4);b.src.copy(n.obj.position);boltLook(b,style||(n.team==='a'?1:0));b.m.lookAt(_n.copy(o).add(dir));b.m.visible=true;
 }
-function aimDir(n,o,at,speed,acc,out=_bd){ // direction from o to the target, with lead and error
-  const d=o.distanceTo(at||TGT.chest);if(at)out.copy(at);else out.copy(aimAt(o.x,o.z)).addScaledVector(TGT.vel,d/speed*(n.lead||.5));out.sub(o).normalize();
-  const sp=(.012+d*.0009)*acc*(n.team==='e'?dm().acc:1);out.x+=(Math.random()-.5)*2*sp;out.y+=(Math.random()-.5)*2*sp;out.z+=(Math.random()-.5)*2*sp;return out.normalize();
+const gauss=()=>(Math.random()+Math.random()+Math.random()-1.5)*2;
+// direction from o to the target, with lead and error. The error is in metres at the target and drifts from one shot to the next, so a burst sweeps around you:
+// it grows with the distance, the speed of both and the hits just taken; it is larger against somebody crouching and right after the target comes in sight (n.aeS), then it settles
+function aimDir(n,o,at,speed,acc,out=_bd){
+  const d=o.distanceTo(at||TGT.chest),v=Math.hypot(TGT.vel.x,TGT.vel.z),own=n.vel?Math.min(4,Math.hypot(n.vel.x,n.vel.z)):0;
+  if(at)out.copy(at);else out.copy(aimAt(o.x,o.z)).addScaledVector(TGT.vel,d/speed*.9);out.sub(o).normalize();
+  if(n.aeP!==TGT.pos){n.aeP=TGT.pos;n.aeS=time;}
+  const e=(.24+.025*d+.00025*d*d)/d*acc*(n.team==='e'?dm().acc/1.15:.87)*(TGT.unit&&dm().bb||1)*(1+.015*Math.min(v*v,100))*(1+.15*own)*(1+.5*Math.min(1,n.sup||0))*(TGT.chest.y-TGT.pos.y<1&&!(TGT.unit&&TGT.unit.D)?1.25:1)*lerp(1.7,1,clamp((time-n.aeS)/1.3,0,1));
+  n.aeX=(n.aeX||0)*.6+gauss()*.8;n.aeY=(n.aeY||0)*.6+gauss()*.8;const h=Math.hypot(out.x,out.z)||.001,rx=-out.z/h,rz=out.x/h,x=n.aeX*e,y=n.aeY*e*.6,oy=out.y;
+  out.x+=rx*x-out.x/h*oy*y;out.z+=rz*x-out.z/h*oy*y;out.y+=h*y;return out.normalize();
 }
 function shotFx(n,o,snd){n.s.fk=1;fire.add(o.x,o.y,o.z,0,0,0,.07,.6,.15,8,3.5,1,1);if(snd)foeSnd(snd,o);else{SND.npcShot(Math.hypot(o.x-player.pos.x,o.z-player.pos.z),panOf(o.x,o.z));mpEv(['sh',1,r2(o.x),r2(o.y),r2(o.z)]);}}
 function rifleman(n,dt,dist,seen){ // bursts from behind the cover, reload, suppressing fire on the last known position
@@ -205,7 +232,7 @@ function rifleman(n,dt,dist,seen){ // bursts from behind the cover, reload, supp
   if(n.mag<=0){n.rlT=K.rl;n.up=n.atk=false;n.burst=0;return;}
   n.fireT-=dt;
   if(n.burst>0){n.burstT-=dt;if(n.burstT>0)return;n.burstT=K.burstDt;n.burst--;n.mag--;
-    const o=muzzleOf(n);foeBolt(n,o,aimDir(n,o,n.los?null:n.lk,K.bspd,K.acc*(n.los?(Math.hypot(n.vel.x,n.vel.z)>1.5?1.7:1):3.2)),K.bspd,K.dmg);shotFx(n,o,K.snd);
+    const o=muzzleOf(n);foeBolt(n,o,aimDir(n,o,n.los?null:n.lk,K.bspd,K.acc*(n.los?1:2)),K.bspd,K.dmg);shotFx(n,o,K.snd);
     if(n.burst<=0||(!n.los&&!n.blankF)){n.burst=0;n.atk=n.blankF=false;n.fireT=rand(K.cd[0],K.cd[1])/(1+Math.min(12,game.wave)*.03)*(n.team==='e'?dm().cd:.7);if(n.mode==='cov'&&Math.random()<.75)n.up=false;}
     return;}
   if(n.up&&n.sup>.9&&n.mode==='cov'&&Math.random()<dt*6){n.up=n.atk=false;n.fireT=rand(.7,1.5);return;} // hit while leaning out: back down

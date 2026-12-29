@@ -28,29 +28,32 @@ function shoot(w){
     const end=hitscan(w,_o,_n);
     if(w.pellets===1||i%2===0){if(!w.quiet)addTracer(_m,end);mpTracer(_m,end);}
   }
+  for(const q of pelH)dealBody(q.u,q.dmg,q.dir,q.n>2&&q.d<=w.hs?2:1,q.end);pelH.length=0; // pellets on a head count together: three of them kill, one alone does not
   const wisps=w.kick>.05?5:2;for(let i=0;i<wisps;i++){const v=rsphere(.4);smoke.add(_m.x,_m.y,_m.z,v.x+_d.x*2.4,v.y+.4,v.z+_d.z*2.4,rand(.25,.55),.05,w.kick>.05?.6:.32,.55,.55,.55,.16,0,3);}
 }
 const fallK=(w,dist)=>w.fall?lerp(1,w.fall[2],clamp((dist-w.fall[0])/(w.fall[1]-w.fall[0]),0,1)):1;
 const wDmg=(w,dist=0)=>w.dmg*MOD.dmg*(w.melee?MOD.melee:1)*fallK(w,dist);
 function markHit(head){game.hitT=1;game.hitKill=false;game.hitHead=!!head;SND.hit(head);}
+const pelH=[];
+const dealBody=(u,dmg,dir,head,end)=>u.K?dealSoldier(u,dmg,dir,head):dealPlayer(u,dmg,end,head); // head: 0 no, 1 plain hit, 2 kills at once, 3 from too far: two of them kill
 function hitscan(w,o,dir,k=1,pen=w.pen||0,gone=0){ // k: damage left, pen: what the bullet can still go through, gone: metres already travelled
   ray.set(o,dir);ray.far=w.range;
   const hits=ray.intersectObjects(solids,false);
   let dist=hits.length?hits[0].distance:w.range,hit=hits[0]||null,dr=null;
   for(const d of drones){if(!d.alive)continue;const p=d.obj.position,ox=p.x-o.x,oy=p.y-o.y,oz=p.z-o.z,tca=ox*dir.x+oy*dir.y+oz*dir.z;if(tca<0)continue;
     const d2=ox*ox+oy*oy+oz*oz-tca*tca,rr=d.r*d.r;if(d2>rr)continue;const t=tca-Math.sqrt(rr-d2);if(t<dist){dist=t;dr=d;}}
-  let so=null,sm=1,pr=null,pm=1;
+  let so=null,sm=1,pr=null,z=-1;
   for(const n of npcs){if(!n.alive||n.team==='a')continue;const bp=n.obj.position;
+    if(n.K.hum){if(bodyHit(n.obj,n.s.b,o,dir,dist,n.K.zr)){dist=BH.t;z=BH.z;dr=null;so=n;}continue;}
     for(const s of n.K.hit){const ox=bp.x-o.x,oy=bp.y+s[0]-o.y,oz=bp.z-o.z,tca=ox*dir.x+oy*dir.y+oz*dir.z;if(tca<0)continue;
-      const d2=ox*ox+oy*oy+oz*oz-tca*tca,rr=s[1]*s[1];if(d2>rr)continue;const tt=tca-Math.sqrt(rr-d2);if(tt<dist){dist=tt;dr=null;so=n;sm=s[2];}}}
-  if(duel())for(const r of MP.remotes.values()){if(!r.alive)continue;const sc=lerp(1,.72,r.crouch);
-    for(const s of SOLD_HIT){const ox=r.pos.x-o.x,oy=r.pos.y+s[0]*sc-o.y,oz=r.pos.z-o.z,tca=ox*dir.x+oy*dir.y+oz*dir.z;if(tca<0)continue;
-      const d2=ox*ox+oy*oy+oz*oz-tca*tca,rr=s[1]*s[1];if(d2>rr)continue;const tt=tca-Math.sqrt(rr-d2);if(tt<dist){dist=tt;dr=null;so=null;pr=r;pm=s[2];}}}
+      const d2=ox*ox+oy*oy+oz*oz-tca*tca,rr=s[1]*s[1];if(d2>rr)continue;const tt=tca-Math.sqrt(rr-d2);if(tt<dist){dist=tt;dr=null;so=n;sm=s[2];z=-1;}}}
+  if(duel())for(const r of MP.remotes.values())if(r.alive&&r.s&&bodyHit(r.obj,r.s.b,o,dir,dist)){dist=BH.t;z=BH.z;dr=so=null;pr=r;}
   const end=_e.copy(o).addScaledVector(dir,dist),dmg=wDmg(w,dist+gone)*k;
   const through=(skip,left)=>hitscan(w,end.clone().addScaledVector(dir,skip),dir.clone(),k*left,pen-1,gone+dist+skip);
-  if(pr){bloodSpray(end,dir,9);markHit(pm>=2);dealPlayer(pr,dmg*pm,end);}
-  else if(so){hitFx(so,end,dir);
-    markHit(sm>=2);dealSoldier(so,dmg*sm,dir,sm>=2);if(pen>1&&!so.K.metal)return through(.8,.7);}
+  if(pr||so){const u=pr||so,D=dmg*(z<0?sm:w.melee&&z?1:ZK[z]);if(pr)bloodSpray(end,dir,9);else hitFx(so,end,dir);markHit(z===0);
+    if(z===0&&w.pellets>1){let q=pelH.find(q=>q.u===u);if(!q)pelH.push(q={u,n:0,dmg:0,d:dist+gone,dir:dir.clone(),end:end.clone()});q.n++;q.dmg+=D;}
+    else dealBody(u,D,dir,z?0:w.melee?1:dist+gone<=w.hs?2:3,end);
+    if(so&&pen>1&&!so.K.metal)return through(.8,.7);}
   else if(dr){sparks(end,7,3.5);fire.add(end.x,end.y,end.z,0,0,0,.08,.5,.2,6,4,2,1);markHit(false);dealDrone(dr,dmg,dir);}
   else if(hit){
     const obj=hit.object;_t2.copy(hit.face.normal).transformDirection(obj.matrixWorld);

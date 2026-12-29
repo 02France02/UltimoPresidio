@@ -36,14 +36,14 @@ for(const k in DRAWS){const D=DRAWS[k];protos[k]={clone(){
   if(!D.dg)D.dg=mergeGeometries(D.bones.filter(b=>b[0].startsWith('rot')).map(b=>{const g=new THREE.CircleGeometry(D.disc[0],24);g.rotateX(-Math.PI/2);g.translate(b[2],b[3]+D.disc[1],b[4]);return g;}));
   const m=new THREE.Mesh(D.dg,M.rotor);s.g.add(m);s.g.userData.rig=s;return s.g;}};}
 const DT={
-  scout:{hp:70,r:.52,speed:9,agil:1.6,orbit:.28,dist:[11,20],alt:[3,6.5],dmg:3.5,burstN:3,burstDt:.13,cd:[1.7,3.3],range:46,spread:.036,score:100,bolt:44,label:'Ricognitore'},
-  heavy:{hp:340,r:1.1,speed:5,agil:1.0,orbit:.14,dist:[15,24],alt:[5,8],dmg:5.5,burstN:6,burstDt:.1,cd:[2.5,4],range:58,spread:.046,score:400,bolt:40,label:'Cannoniera'},
+  scout:{hp:70,r:.52,speed:9,agil:1.6,orbit:.28,dist:[11,20],alt:[3,6.5],dmg:3.5,burstN:3,burstDt:.13,cd:[1.7,3.3],range:46,acc:1,score:100,bolt:44,label:'Ricognitore'},
+  heavy:{hp:340,r:1.1,speed:5,agil:1.0,orbit:.14,dist:[15,24],alt:[5,8],dmg:5.5,burstN:6,burstDt:.1,cd:[2.5,4],range:58,acc:1.15,score:400,bolt:40,label:'Cannoniera'},
   seeker:{hp:35,r:.4,speed:10.2,agil:2.2,score:75,label:'Kamikaze',anim(d){d.obj.userData.rig.b.hot.scale.setScalar(.8+.45*Math.abs(Math.sin(time*9)));d.obj.rotation.z=time*3;}},
   bomber:{hp:170,r:.85,speed:11,score:220,label:'Bombardiere',upd:bomberUpd,anim(d){d.obj.userData.rig.b.bay.visible=true;}},
 }; // optional: upd(d,dt) own behaviour, anim(d,dt) also on the guests' copies (d.fl travels), die(d,selfDet), fall(d,dt) the way it comes down, armor(d,dmg,dir,by)
 const DIFF={easy:{hp:.7,dmg:.45,cd:1.35,n:.75,acc:1.5},normal:{hp:.95,dmg:.72,cd:1.05,n:1,acc:1.15},hard:{hp:1.2,dmg:.92,cd:.88,n:1.2,acc:.9}}; // enemy health / damage / fire interval / count / spread
-// team modes: half of the enemies are busy with our bots, so each of them has to count more
-const DIFF_T={easy:{hp:.9,dmg:.75,cd:1.15,n:1,acc:1.3},normal:{hp:1.2,dmg:1.2,cd:.92,n:1,acc:.95},hard:{hp:1.5,dmg:1.6,cd:.78,n:1,acc:.8}};
+// team modes: half of the enemies are busy with our bots, so each of them has to count more. bb: spread of bots against bots
+const DIFF_T={easy:{hp:.9,dmg:.75,cd:1.15,n:1,acc:1.1,bb:.6},normal:{hp:1.2,dmg:1.2,cd:.92,n:1,acc:.7,bb:.55},hard:{hp:1.5,dmg:1.6,cd:.78,n:1,acc:.6,bb:.55}};
 const DIFF_C={};function campDiff(n){for(const k in DIFF)DIFF_C[k]={...DIFF[k],dmg:DIFF[k].dmg*(.65+.04*n)};} // campaign: the first missions hurt less, the last one as much as survival
 campDiff(1);
 const dm=()=>{const D=game.mode==='tdm'||game.mode==='dom'?DIFF_T:game.mode==='camp'?DIFF_C:DIFF;return D[game.diff]||D.normal;};
@@ -93,6 +93,7 @@ function updateDrone(d,dt){
   pickTarget(p.x,p.z);
   const toP=_t1.copy(TGT.chest).sub(p),distP=toP.length();
   d.losT-=dt;if(d.losT<=0){d.losT=.2+Math.random()*.12;d.los=!(d.blindT>0)&&sees(p,TGT.chest);}
+  if(d.los&&d.blocked>1)d.aeS=time;
   if(d.los)d.blocked=Math.max(0,d.blocked-dt*2.5);else d.blocked+=dt;
   const T=_t2;
   if(d.type==='seeker'){
@@ -146,8 +147,7 @@ function shootBolt(d,distP){
   const b=bolts.find(x=>!x.on);if(!b)return;const p=d.obj.position,D=d.D;
   const sn=Math.sin(d.yaw),cs=Math.cos(d.yaw);
   b.m.position.set(p.x+sn*d.r*.6,p.y-.16*d.r/.5,p.z+cs*d.r*.6);
-  const tt=distP/D.bolt*.55;_t3.copy(aimAt(p.x,p.z)).addScaledVector(TGT.vel,tt).sub(b.m.position).normalize();
-  const sp=D.spread*dm().acc;_t3.x+=(Math.random()-.5)*2*sp;_t3.y+=(Math.random()-.5)*2*sp;_t3.z+=(Math.random()-.5)*2*sp;_t3.normalize();
+  aimDir(d,b.m.position,null,D.bolt,D.acc,_t3);
   b.v.copy(_t3).multiplyScalar(D.bolt);b.m.lookAt(_n.copy(b.m.position).add(_t3));b.on=true;b.t=0;b.team='e';b.by=0;b.dmg=D.dmg*dm().dmg;boltLook(b,0);b.src.copy(p);b.m.visible=true;
   fire.add(b.m.position.x,b.m.position.y,b.m.position.z,0,0,0,.07,.7,.2,8,2,.6,1);
   const tx=p.x-player.pos.x,tz=p.z-player.pos.z;SND.bolt(distP,clamp((tx*Math.cos(player.yaw)-tz*Math.sin(player.yaw))/Math.max(4,distP),-1,1));mpEv(['sh',0,r2(p.x),r2(p.y),r2(p.z)]);
@@ -156,26 +156,36 @@ function bulletHitLocal(dmg,vx,vz,y,src,p){
   if(shieldBlock(vx,vz,y)){player.lastHurt=0;shieldHit(dmg);sparks(p,8,3.5);SND.clang();player.shake=Math.min(1.2,player.shake+.12);if(VR.on){vrPulse(VR.ctl,.5,60);vrPulse(VR.left,.5,60);}}
   else hurt(dmg,src);
 }
-const _bp=new V3();
+const _bp=new V3(),_bh=new V3(),_b0=new V3();let whizT=0;
+// does the bolt that goes from a to b cross a standing body (feet at q)? -> damage factor (head 1.35, chest 1, arms and legs .8), 0 = it misses. _bh: where
+function boltBody(a,b,q,r,H,hum){
+  const vx=b.x-a.x,vz=b.z-a.z,t=((q.x-a.x)*vx+(q.z-a.z)*vz)/(vx*vx+vz*vz||1e-9);if(t>=1)return 0;
+  _bh.lerpVectors(a,b,Math.max(0,t));const l=Math.hypot(_bh.x-q.x,_bh.z-q.z),h=(_bh.y-q.y)/H;if(l>r||h<0||h>1||segBlocked(a,_bh))return 0;
+  return !hum?1:h>.84?(l<r*.45?1.35:0):h<.45||l>r*.68?.8:1;
+}
+function whiz(b,a){ // a miss that passes close to the ear is heard
+  if(time<whizT||(b.st===1&&!duel()))return;const p=b.m.position,x=p.x-a.x,y=p.y-a.y,z=p.z-a.z,t=((eyeW.x-a.x)*x+(eyeW.y-a.y)*y+(eyeW.z-a.z)*z)/(x*x+y*y+z*z||1);if(t<0||t>=1)return;
+  const X=a.x+x*t,Y=a.y+y*t,Z=a.z+z*t;if(Math.hypot(X-eyeW.x,Y-eyeW.y,Z-eyeW.z)<1.5){whizT=time+.09;SND.whiz(panOf(X,Z));}
+}
 function updateBolts(dt){
   updateFoeFx(dt);
-  if(isGuest()){for(const b of bolts)if(b.on)b.m.position.addScaledVector(b.v,dt);return;} // the host sends the bolts: here they only glide between snapshots
+  if(isGuest()){for(const b of bolts)if(b.on){_b0.copy(b.m.position);b.m.position.addScaledVector(b.v,dt);whiz(b,_b0);}return;} // the host sends the bolts: here they only glide between snapshots
   const H=lerp(1.8,1.2,player.crouchT);
   const hitU=(b,p)=>{ // bolt against the units of the other side
-    for(const n of npcs){if(!n.alive||n.team===b.team)continue;const q=n.obj.position,dx=p.x-q.x,dz=p.z-q.z,r=n.K.r||.42;if(dx*dx+dz*dz<r*r&&p.y>q.y&&p.y<q.y+(n.K.h||1.8)){damageSoldier(n,b.dmg,_n.copy(b.v).normalize(),false,b.by);if(n.K.metal)sparks(p,4,3);else bloodSpray(p,_n,3);return true;}}
+    for(const n of npcs){if(!n.alive||n.team===b.team)continue;const q=n.obj.position,r=n.K.r||.42;if(Math.abs(p.x-q.x)>r+3||Math.abs(p.z-q.z)>r+3)continue;const f=boltBody(_bp,p,q,r,n.K.h||1.8,n.K.hum);if(f){damageSoldier(n,b.dmg*f,_n.copy(b.v).normalize(),false,b.by);if(n.K.metal)sparks(_bh,4,3);else bloodSpray(_bh,_n,3);return true;}}
     if(b.team==='a')for(const d of drones)if(d.alive&&d.obj.position.distanceToSquared(p)<d.r*d.r*1.3){damageDrone(d,b.dmg,_n.copy(b.v).normalize(),b.by);sparks(p,4,3);return true;}
     return false;};
-  for(const b of bolts){if(!b.on)continue;b.t+=dt;const p=b.m.position;let done=b.t>3.5;
+  for(const b of bolts){if(!b.on)continue;b.t+=dt;const p=b.m.position;let done=b.t>3.5,hit=false;_b0.copy(p);
     for(let s=0;s<3&&!done;s++){_bp.copy(p);p.addScaledVector(b.v,dt/3);
       if(hitU(b,p)){done=true;break;}
       if(b.team==='e'||duel()){
-      const dx=p.x-player.pos.x,dz=p.z-player.pos.z;
-      if((player.alive||!MP.on)&&!(duel()&&b.by===me())&&dx*dx+dz*dz<.2&&p.y>player.pos.y&&p.y<player.pos.y+H){if(duel())player.lastAtk={id:b.by,t:time};bulletHitLocal(b.dmg,b.v.x,b.v.z,p.y,b.src,p);done=true;break;}
-      if(MP.host)for(const r of MP.remotes.values()){if(!r.alive||(duel()&&r.id===b.by))continue;const rx=p.x-r.pos.x,rz=p.z-r.pos.z;
-        if(rx*rx+rz*rz<.2&&p.y>r.pos.y&&p.y<r.pos.y+lerp(1.8,1.2,r.crouch)){mpDirect(r.id,[duel()?'pd':'ph',r2(b.dmg),r2(b.v.x),r2(b.v.z),r2(p.y),r2(b.src.x),r2(b.src.z),b.by]);done=true;break;}}}
+      const f=(player.alive||!MP.on)&&!(duel()&&b.by===me())?boltBody(_bp,p,player.pos,.447,H,true):0;
+      if(f){if(duel())player.lastAtk={id:b.by,t:time};bulletHitLocal(b.dmg*f,b.v.x,b.v.z,_bh.y,b.src,_bh);done=hit=true;break;}
+      if(MP.host)for(const r of MP.remotes.values()){if(!r.alive||(duel()&&r.id===b.by))continue;const g=boltBody(_bp,p,r.pos,.447,lerp(1.8,1.2,r.crouch),true);
+        if(g){mpDirect(r.id,[duel()?'pd':'ph',r2(b.dmg*g),r2(b.v.x),r2(b.v.z),r2(_bh.y),r2(b.src.x),r2(b.src.z),b.by]);done=true;break;}}}
       if(done)break;
       if(p.y<.02||segBlocked(_bp,p)){sparks(p,5,3);fire.add(p.x,p.y,p.z,0,0,0,.09,.6,.2,8,2,.6,1);done=true;}}
-    if(done){b.on=false;b.m.visible=false;}}
+    if(!hit)whiz(b,_b0);if(done){b.on=false;b.m.visible=false;}}
 }
 
 
