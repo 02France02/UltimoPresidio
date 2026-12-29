@@ -28,7 +28,7 @@ function step(dt){
   }else if(st==='menu'&&!VR.on){
     menuCam(dt); // 69-menus.js
   }
-  updateMarkers();
+  updateMarkers();updateProps(dt);
   if(st!=='paused'||MP.on){
     updateWeather(dt);
     smoke.update(dt);fire.update(dt);

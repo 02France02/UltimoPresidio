@@ -76,7 +76,7 @@ const VF=(b,px)=>(b?'bold ':'')+px+'px Bahnschrift,"Roboto Condensed",sans-serif
 function vTxt(c,s,x,y,px,col='#fff',al='left',b=true,max){c.font=VF(b,px);c.textAlign=al;c.textBaseline='middle';c.fillStyle=col;if(max)c.fillText(s,x,y,max);else c.fillText(s,x,y);}
 function vRound(c,x,y,w,h,r,f,st,lw=3){c.beginPath();c.roundRect(x,y,w,h,r);if(f){c.fillStyle=f;c.fill();}if(st){c.strokeStyle=st;c.lineWidth=lw;c.stroke();}}
 function vWrap(c,s,x,y,w,px,lh,max,col='#fff',al='left',b=false){c.font=VF(b,px);let l='',n=0;const out=t=>{if(n<max)vTxt(c,t,x,y+lh*n,px,col,al,b);n++;};for(const q of String(s).split(/\s+/)){if(l&&c.measureText(l+' '+q).width>w){out(l);l=q;}else l=l?l+' '+q:q;}if(l)out(l);return n;}
-let vrHudT=0;
+let vrHudT=0;const SDC=['#9fb0ba','#7aff9a','#ff8a7a']; // optional objective: open, done, lost
 function vrHud(dt){
   if(SET.lefty)vm.scale.x=-Math.abs(vm.scale.x); // mirrored weapon in the left hand
   vrFx(dt);vrHudT-=dt;if(vrHudT>0)return;vrHudT=.1; // wrist panel: about 10 times a second
@@ -94,7 +94,7 @@ function vrWrist(c){
   vTxt(c,game.duration?fmtT(game.timeLeft):'∞',624,32,32,game.duration&&game.timeLeft<30?'#ff7a66':'#ffb866','right');
   c.drawImage($('radar'),424,62,206,206);
   // objective
-  let y=80;if(O.t){vTxt(c,O.t.toUpperCase(),18,y,26,'#ffb866','left',true,396);y+=27;if(O.s){y+=vWrap(c,O.s,18,y,392,22,25,2,'#e6edf1')*25;}if(O.p>=0){c.fillStyle='rgba(255,255,255,.16)';c.fillRect(18,y-4,392,10);c.fillStyle='#ffb866';c.fillRect(18,y-4,392*clamp(O.p,0,1),10);}}
+  let y=80;if(O.t){vTxt(c,O.t.toUpperCase(),18,y,26,'#ffb866','left',true,396);y+=27;if(O.s){y+=vWrap(c,O.s,18,y,392,22,25,2,'#e6edf1')*25;}if(O.p>=0){c.fillStyle='rgba(255,255,255,.16)';c.fillRect(18,y-4,392,10);c.fillStyle='#ffb866';c.fillRect(18,y-4,392*clamp(O.p,0,1),10);y+=24;}if(O.sd&&O.sd[0]&&!O.boss)vWrap(c,'★ '+O.sd[0],18,y,392,19,21,2,SDC[O.sd[1]]||SDC[0]);}
   else if(game.bannerT>0)vWrap(c,$('bh').textContent+' · '+$('bp').textContent,18,y,392,23,27,3,'#ffe2ba');
   if(O.boss){vTxt(c,O.boss[0].toUpperCase(),18,172,21,'#ffb0a4','left',true,390);c.fillStyle='rgba(255,255,255,.16)';c.fillRect(18,186,392,12);c.fillStyle='#ff4a3a';c.fillRect(18,186,392*clamp(O.boss[1],0,1),12);}
   // body
@@ -319,7 +319,7 @@ const UIS={ // screens
     uiText('Per accovacciarti abbassati davvero. Ogni arma si tiene con una mano sola.',60,690,28,'#dfe7ec');uiText('Il polso della mano libera mostra mappa, obiettivo, salute e munizioni.',60,730,28,'#dfe7ec');
   },
   pause(){
-    uiHead('PAUSA');const O=game.ob;if(O.t){uiText(O.t,60,160,34,UL,'left',true,560);vWrap(uiCx,O.s||'',60,204,540,28,36,3,'#e8eef2');}
+    uiHead('PAUSA');const O=game.ob;if(O.t){uiText(O.t,60,160,34,UL,'left',true,560);const n=vWrap(uiCx,O.s||'',60,204,540,28,34,2,'#e8eef2');if(O.sd&&O.sd[0])vWrap(uiCx,'★ '+O.sd[0],60,210+n*34,540,24,28,2,SDC[O.sd[1]]||SDC[0]);}
     uiCx.save();uiCx.beginPath();uiCx.rect(60,320,540,420);uiCx.clip();const pl=mapPlan(),k=420/pl.width;uiCx.drawImage(pl,120,320,420,420);const px=q=>120+(q+MAP.b+2)*MPX*k,pz=q=>320+(q+MAP.b+2)*MPX*k;for(const e of O.m){uiCx.fillStyle=mkCol(e);uiCx.beginPath();uiCx.arc(px(e[2]),pz(e[4]),11,0,6.283);uiCx.fill();if(e[1].length===1)uiText(e[1],px(e[2]),pz(e[4])+1,18,'#111','center',true);}
     uiCx.translate(px(player.pos.x),pz(player.pos.z));uiCx.rotate(-player.yaw);uiCx.fillStyle='#fff';uiCx.beginPath();uiCx.moveTo(0,-15);uiCx.lineTo(10,11);uiCx.lineTo(-10,11);uiCx.closePath();uiCx.fill();uiCx.restore();
     uiBtn(680,150,540,104,'RIPRENDI',uiResume,{prim:1,fs:44});uiBtn(680,274,262,84,'Impostazioni',()=>uiOpen('set'),{fs:29});uiBtn(958,274,262,84,'Comandi',()=>uiOpen('keys'),{fs:29});
