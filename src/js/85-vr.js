@@ -123,8 +123,10 @@ const hitTex=[['#ffffff',9],['#ffc34a',12],['#ff3b2b',14],['#9fc6e2',7]].map(([c
 const vrHit=new THREE.Sprite(new THREE.SpriteMaterial({map:hitTex[0],depthTest:false,transparent:true,fog:false,toneMapped:false}));vrHit.renderOrder=994;vrHit.visible=false;scene.add(vrHit);
 function vrFx(dt){
   const on=!vrUI.open&&(game.state==='playing'||game.state==='down');
-  const red=!on?0:game.state==='down'?.35:Math.min(.4,game.dmgFx*.5),bl=on?bloodK()*.75:0;vrFlash.visible=red>.01;vrFlash.material.opacity=red;vrBlood.visible=bl>.01;vrBlood.material.opacity=bl;
+  const red=!on?0:game.state==='down'?.2:Math.min(.14,game.dmgFx*.2),bl=on?Math.max(bloodK()*.75,Math.min(.7,game.dmgFx*.9)):0; // a hit shows at the edges: the middle stays clear under fire
+ vrFlash.visible=red>.01;vrFlash.material.opacity=red;vrBlood.visible=bl>.01;vrBlood.material.opacity=bl;
   if(!on)vrVig.visible=flashPl.visible=false; // nothing stays in front of the eyes over a menu
+  if(!on||game.state==='down')vrLaser.visible=vrDot.visible=false;
   dmgA.forEach((s,i)=>{const m=vrDmg[i];m.visible=on&&s.t>0;if(m.visible){m.material.opacity=Math.min(1,s.t*1.6);m.rotation.z=-(s.w+player.yaw);}});
   vrGw.visible=on&&gw.d<8;if(vrGw.visible){vrGw.position.set(Math.sin(gw.a)*.17,Math.cos(gw.a)*.17,-.6);vrGw.material.opacity=Math.sin(time*18)>-.3?1:.5;}
   vrHit.visible=on&&game.hitT>.02;
@@ -171,7 +173,7 @@ function vrEnd(){
   tj.x=tj.y=0;tj.sprint=tj.jump=tj.crouch=false;mouse.l=mouse.r=false;VR.snap=VR.sw=0;VR.prev={};VR.prevUI={};
   applyQuality($('quality').value);
   // back on the flat page: the eyes return to their place and the page shows the screen that fits
-  const P=player,st=game.state;camera.position.set(P.pos.x,P.pos.y+1.66,P.pos.z);camera.rotation.set(clamp(P.pitch,-1.5,1.5),P.yaw,0);
+  const P=player,st=game.state;camera.position.set(P.pos.x,P.pos.y+1.66,P.pos.z);camera.rotation.set(clamp(P.pitch,-1.5,1.5),P.yaw,0);camera.scale.set(1,1,1);camera.fov=SET.fov;camera.updateProjectionMatrix();
   if(st==='menu')show(MP.room?'mpm':'menu',true);else if(st==='paused'){pauseInfo();show('pause',true);show('addplayer',MP.on);}else pauseGame();
   if(game.state==='paused')updateWeapon(0); // the weapon goes back in front of the camera
 }
