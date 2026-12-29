@@ -87,9 +87,11 @@ function applyEnv(e){ // sky, reflections, sun, fog and weather of a map
   sun.color.setRGB(...E.sunC);sun.intensity=E.sunI;sunFar.position.copy(sunDir).multiplyScalar(160);sunFarN=0;setGrade(E);
   {const s=78*MAP.b/50,c=sunFar.shadow.camera;c.left=c.bottom=-s;c.right=c.top=s;c.updateProjectionMatrix();}
   hemi.color.setHex(E.hemi[0]);hemi.groundColor.setHex(E.hemi[1]);hemi.intensity=E.hemi[2];
-  const es=new THREE.Scene(),dome=E.night?nightDome:sky; // reflections: photograph the sky
+  envPhoto();groundWet.value=E.wet;clearFires();
+  setWeather(E.weather);setAmbience(E.amb);
+}
+function envPhoto(){const E=ENV; // reflections: photograph the sky (also when the graphics context comes back)
+  const es=new THREE.Scene(),dome=E.night?nightDome:sky;
   es.add(dome);const gd=new THREE.Mesh(new THREE.CircleGeometry(4000,32),new THREE.MeshBasicMaterial({color:new THREE.Color(...E.gnd)}));gd.rotation.x=-Math.PI/2;gd.position.y=-4;es.add(gd);
   if(envRT)envRT.dispose();envRT=pmrem.fromScene(es,0,.1,30000);scene.environment=envRT.texture;scene.add(dome);gd.geometry.dispose();gd.material.dispose();
-  groundWet.value=E.wet;clearFires();
-  setWeather(E.weather);setAmbience(E.amb);
 }

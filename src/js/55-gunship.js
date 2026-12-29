@@ -27,7 +27,8 @@ function fillGunship(){return a=>{const D=0x2b2f33,G=0x43494f,K=0x0f1113,C=0x353
   for(let i=0;i<4;i++)a('tail',cb(.03,1.7,.14,.01),K,SF.hard,0,0,0,i*.785);a('tail',cylZ(.08,.08,.14,8),D,SF.steel,0,0,0,0,1.571);
   a('gun',cyl(.2,.24,.24,10),D,SF.armor);a('gun',cb(.26,.22,.36,.05),K,SF.armor,0,-.12,.05);a('brl',cylZ(.05,.05,1.15,8),K,SF.gun,0,-.14,.6);a('brl',cylZ(.08,.08,.14,8),K,SF.gun,0,-.14,1.15);
 };}
-protos.falcone={clone(){const s=mkRig(rigGeo('gunship',FBON,fillGunship(),7,0)),g=new THREE.CircleGeometry(4.9,40);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,M.rotor);m.position.set(0,1.5,-.1);s.g.add(m);s.g.userData.rig=s;return s.g;}};
+const discG=new THREE.CircleGeometry(4.9,40);discG.rotateX(-Math.PI/2);
+protos.falcone={clone(){const s=mkRig(rigGeo('gunship',FBON,fillGunship(),7,0)),m=new THREE.Mesh(discG,M.rotor);m.position.set(0,1.5,-.1);s.g.add(m);s.g.userData.rig=s;return s.g;}};
 function flares(x,y,z){for(let i=0;i<14;i++){const s=i%2?1:-1,a=rand(6.28);fire.add(x,y,z,Math.cos(a)*rand(3,8)*s,rand(0,3),Math.sin(a)*rand(3,8),rand(1,1.9),.55,.25,10,8,5,1,7,.6);if(i%2)smoke.add(x,y,z,Math.cos(a)*4,0,Math.sin(a)*4,rand(1,2),.3,1.4,.8,.8,.8,.35,1,1);}}
 NETA.fla=flares;
 const inArena=(v)=>clamp(v,-MAP.lim,MAP.lim);

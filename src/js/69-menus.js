@@ -204,7 +204,7 @@ function drawPlan(){ // tactical plan drawn from the real walls of the loaded ma
 }
 function operator(){ // stands at the squad's entrance
   const c=scr==='cls'&&clsSel||PROF.cls,key=c+MAP.id;
-  if(opKey!==key){opKey=key;if(opG)scene.remove(opG);opS=lookOf(c);opG=opS.g;opG.scale.set(c==='pesante'?1.1:1,c==='ricognitore'?.97:1,c==='pesante'?1.08:1);scene.add(opG);}
+  if(opKey!==key){opKey=key;if(opG){scene.remove(opG);freeRig(opS);}opS=lookOf(c);opG=opS.g;opG.scale.set(c==='pesante'?1.1:1,c==='ricognitore'?.97:1,c==='pesante'?1.08:1);scene.add(opG);}
   if(opMap!==MAP){opMap=MAP;const [x,z]=MAP.spawn[0],s=Math.atan2(sunDir.x,sunDir.z);let bs=-1e9; // look for a side where the light is good, the view is open and the map is behind
     for(const o of [-1.9,-1.5,-1.1,-.7,.7,1.1,1.5,1.9]){const a=s+o,cx=x+Math.sin(a)*3.4,cz=z+Math.cos(a)*3.4;
       const hit=['x','z'].some(k=>Math.abs(k==='x'?cx:cz)>MAP.b-1)||segBlocked(new V3(cx,1.4,cz),new V3(x,1.2,z))||insideCollider(new V3(cx,1.4,cz));

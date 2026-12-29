@@ -89,7 +89,8 @@ T.metal=bakeTex(256,`void tex(vec2 u,out vec3 c,out float h,out float r){vec4 a=
 T.grain=bakeTex(128,`void tex(vec2 u,out vec3 c,out float h,out float r){vec4 a=texture2D(uN,u*2.0),b=texture2D(uN,u);h=b.a*0.6+a.r*0.4;c=vec3(0.9);r=0.42+(b.a-0.5)*0.25+(a.r-0.5)*0.35;}`,1.1);
 for(const k of ['normalMap','roughnessMap'])T.grain[k].repeat.set(6,6);
 flushBakes();
-canvas.addEventListener('webglcontextrestored',()=>{for(const f of bakes)f();renderer.setRenderTarget(null);applyEnv(MAP.env);});
+canvas.addEventListener('webglcontextlost',()=>pauseGame()); // the picture is gone for a moment: better the pause menu than a black screen
+canvas.addEventListener('webglcontextrestored',()=>{for(const f of bakes)f();renderer.setRenderTarget(null);envPhoto();sunFarN=0;});
 function radialTex(stops,srgb=true){const c=cnv(128),x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);
   stops.forEach(([p,col])=>g.addColorStop(p,col));x.fillStyle=g;x.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t;}
 T.flash=radialTex([[0,'rgba(255,255,255,1)'],[.22,'rgba(255,225,150,.85)'],[.55,'rgba(255,140,40,.28)'],[1,'rgba(255,100,0,0)']]);
