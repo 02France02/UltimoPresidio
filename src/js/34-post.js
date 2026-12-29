@@ -101,7 +101,8 @@ let autoT=0,autoUp=0,autoF=0;
 function autoRes(dt){
   if(VR.on||document.hidden||game.state!=='playing'||!$('autores').checked){if(resK!==1&&!VR.on&&!$('autores').checked){resK=1;resize();}autoT=0;return;}
   autoF=autoF?lerp(autoF,dt,.05):dt;const lo=TOUCH?1/38:1/48,hi=TOUCH?1/52:1/57; // seconds per frame
-  if(autoF>lo&&resK>.56){autoT+=dt;if(autoT>2){autoT=0;autoUp=0;resK=Math.max(.55,resK-.12);autoF=0;resize();}}
+  const mn=TOUCH?Math.min(1,Math.max(.55,1/curPR)):.55; // on phones never less than one dot per CSS pixel: below that the picture is visibly coarse
+  if(autoF>lo&&resK>mn+.01){autoT+=dt;if(autoT>2){autoT=0;autoUp=0;resK=Math.max(mn,resK-.12);autoF=0;resize();}}
   else{autoT=0;if(autoF<hi&&resK<1){autoUp+=dt;if(autoUp>12){autoUp=0;resK=Math.min(1,resK+.06);autoF=0;resize();}}else autoUp=0;}
 }
 /* First start: draw the menu view a few times and choose the level from the time it takes. */

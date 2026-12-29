@@ -76,6 +76,6 @@ if(TOUCH){
   {const l=$('adssens').closest('label');l.insertAdjacentHTML('afterend','<label class="'+l.className+'">Aiuto alla mira<input id="aassist" type="range" min="0" max="1" step="0.05" value="0.6"></label><label class="'+l.className+'">Fuoco automatico<input id="autofire" type="checkbox"></label>');}
   for(const id of ['aassist','autofire']){SET_IDS.push(id);$(id).addEventListener('input',()=>$('sens').dispatchEvent(new Event('input')));} // saved together with the other settings
   addEventListener('resize',()=>{if(innerHeight>innerWidth)pauseGame();});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame();if(AC&&!VR.on){if(document.hidden)AC.suspend();else AC.resume();}}); // no rain and wind from a game that is no longer on the screen
 }
 

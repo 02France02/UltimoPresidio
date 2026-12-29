@@ -45,13 +45,16 @@ const _sr=new V3(),_su=new V3(),_sc=new V3();let sunFarN=0;
 const farOff=[],shM=sun.shadow.updateMatrices;
 [[sun,TOUCH?22:32],[sunFar,0]].forEach(([s,r])=>{s.shadow.updateMatrices=function(l){for(const k of [npcs,drones])for(const u of k)if(u.obj.visible&&u.obj.position.distanceToSquared(eyeW)>=r*r){u.obj.visible=false;farOff.push(u.obj);}if(!r)for(const p of pickups)if(p.g.visible){p.g.visible=false;farOff.push(p.g);}for(const m of shadowOnly){m.visible=true;if(m.userData.sync)m.userData.sync();}shM.call(this,l);};});
 scene.onAfterRender=()=>{for(const o of farOff)o.visible=true;farOff.length=0;for(const m of shadowOnly)m.visible=false;};
-function sunFollow(){ // the near map moves in whole texels, so the edges of the shadows do not crawl
+let shF=false;
+function sunFollow(){
+  const S=sun.shadow,lite=TOUCH||VR.on,near=!lite||!S.map||(shF=!shF);S.autoUpdate=!lite; // phones and headset: the near map every other frame, the far one in the frames between
+  if(--sunFarN<=0&&(!lite||!near||!sunFar.shadow.map)){sunFarN=90;sunFar.shadow.needsUpdate=true;}
+  if(!near)return;S.needsUpdate=true; // the near map moves in whole texels, so the edges of the shadows do not crawl
   camera.getWorldPosition(_sc);camera.getWorldDirection(_sr);_sc.addScaledVector(_sr,SUN_R*.6);_sc.y=Math.max(0,_sc.y*.5);
   _sr.set(sunDir.z,0,-sunDir.x).normalize();_su.crossVectors(sunDir,_sr);
   const t=2*SUN_R/sun.shadow.mapSize.x,a=_sc.dot(_sr),b=_sc.dot(_su);
   _sc.addScaledVector(_sr,Math.round(a/t)*t-a).addScaledVector(_su,Math.round(b/t)*t-b);
   sun.target.position.copy(_sc);sun.position.copy(_sc).addScaledVector(sunDir,160);
-  if(--sunFarN<=0){sunFarN=90;sunFar.shadow.needsUpdate=true;}
 }
 const hemi=new THREE.HemisphereLight(0x8fa6d0,0x5a4a3a,.45);scene.add(hemi);
 // clouds
