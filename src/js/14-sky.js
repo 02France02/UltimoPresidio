@@ -76,6 +76,7 @@ function setGrade(E){ // fills GR (see 12-renderer); the fog colour is refreshed
   GR.set([G[0]*(1+t)-1,G[1]-1,G[2]*(1-t)-1,g.sat-1, L[0],L[1],L[2],g.con-1, 1/Y[0]-1,1/Y[1]-1,1/Y[2]-1,0, ...E.fog,E.fogH, sunDir.x,sunDir.y,sunDir.z,E.fogSunK, F[0],F[1],F[2],E.envI-1, ...(E.cover?[...E.cover.c,E.cover.k]:[0,0,0,0])]);
 }
 const pmrem=new THREE.PMREMGenerator(renderer);let envRT=null;
+const vmFill={value:new THREE.Color()}; // least light on the weapon in hand (39-weapon-kit.js): colour of the sky and of the haze of the map
 function applyEnv(e){ // sky, reflections, sun, fog and weather of a map
   ENV={...ENV0,...e};const E=ENV,rad=THREE.MathUtils.degToRad;
   sunDir.setFromSphericalCoords(1,rad(90-E.el),rad(E.az));
@@ -90,6 +91,7 @@ function applyEnv(e){ // sky, reflections, sun, fog and weather of a map
   const es=new THREE.Scene(),dome=E.night?nightDome:sky; // reflections: photograph the sky
   es.add(dome);const gd=new THREE.Mesh(new THREE.CircleGeometry(4000,32),new THREE.MeshBasicMaterial({color:new THREE.Color(...E.gnd)}));gd.rotation.x=-Math.PI/2;gd.position.y=-4;es.add(gd);
   if(envRT)envRT.dispose();envRT=pmrem.fromScene(es,0,.1,30000);scene.environment=envRT.texture;scene.add(dome);gd.geometry.dispose();gd.material.dispose();
+  {const c=vmFill.value.copy(hemi.color).lerp(FOG,.4),m=Math.max(c.r,c.g,c.b,.001);c.multiplyScalar(1/m).lerp(new THREE.Color(1,1,1),.55).multiplyScalar(1.5/E.exp);}
   groundWet.value=E.wet;clearFires();
   setWeather(E.weather);setAmbience(E.amb);
 }

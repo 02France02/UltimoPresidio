@@ -42,7 +42,9 @@
   #tl{position:absolute;left:calc(20px + var(--sl));top:calc(16px + var(--st));width:236px}
   #mapbox{position:relative;width:164px;height:164px}#radar{width:100%;height:100%;display:block}
   #objp{margin-top:9px;padding:7px 11px 8px;background:linear-gradient(90deg,rgba(7,11,15,.72),rgba(7,11,15,.42) 75%,rgba(7,11,15,.12));border-left:3px solid var(--hacc)}
-  #obt{font-size:15px;font-weight:700;color:var(--hacc);line-height:1.15}#obs{font-size:13px;line-height:1.25;margin-top:2px;letter-spacing:.02em;text-transform:none}#obs:empty{display:none}#obbar{margin-top:7px;height:6px}
+  #obt{font-size:15px;font-weight:700;color:var(--hacc);line-height:1.15}#obs{font-size:13px;line-height:1.25;margin-top:2px;letter-spacing:.02em;text-transform:none}#obs:empty{display:none}
+  #obd{font-size:12px;line-height:1.25;margin-top:5px;text-transform:none;opacity:.85;padding-left:13px;position:relative}#obd::before{content:"";position:absolute;left:0;top:4px;width:7px;height:7px;box-sizing:border-box;border:1.5px solid currentColor}#obd.s1{color:#7aff9a}#obd.s1::before{background:currentColor}#obd.s2{color:#ff8a7a;text-decoration:line-through;opacity:.7}
+  #obbar{margin-top:7px;height:6px}
   #objp.new{animation:onew .9s}@keyframes onew{0%{transform:translateX(-30px);opacity:0}25%{transform:none;opacity:1}45%{background-color:rgba(255,184,102,.75)}}
   /* top centre: compass, scores, boss */
   #tc{position:absolute;left:50%;top:calc(10px + var(--st));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px}
@@ -79,9 +81,10 @@
   #banner p{margin:5px auto 0;width:fit-content;font-size:15px;letter-spacing:.06em;padding:1px 26px 2px;background:linear-gradient(90deg,transparent,rgba(7,11,15,.6) 18%,rgba(7,11,15,.6) 82%,transparent)}#banner p:empty{display:none}
   #xp{position:absolute;left:calc(50% + 46px);top:calc(50% - 40px);display:flex;flex-direction:column;opacity:0;transition:opacity .25s}#xpn{font-size:24px;line-height:1;color:var(--hacc)}#xpl{font-size:13px;font-weight:600}
   #xp.on{opacity:1}#xp.bump #xpn{animation:bump .22s}@keyframes bump{0%{transform:scale(1.5)}100%{transform:none}}
-  #medal{position:absolute;left:0;right:0;top:64%;display:flex;flex-direction:column;align-items:center;opacity:0;font-weight:700}#medal.on{animation:med 1.9s forwards}
-  @keyframes med{0%{opacity:0;transform:scale(1.7)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
-  #medi svg{width:50px;height:50px;filter:drop-shadow(0 2px 5px rgba(0,0,0,.7))}#medn{font-size:16px;letter-spacing:.12em;margin-top:2px}#medx{font-size:13px;color:var(--hacc)}
+  #medal{position:absolute;left:0;right:0;top:35.5%;display:flex;align-items:center;justify-content:center;gap:8px;opacity:0;font-weight:700;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.6)} /* one thin line between the banner and the crosshair */
+  #medal.on{animation:med 1.9s forwards}
+  @keyframes med{0%{opacity:0;transform:scale(1.35)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+  #medi svg{width:28px;height:28px;display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,.7))}#medn{font-size:14px;letter-spacing:.1em}#medx{font-size:13px;color:var(--hacc)}
   #hint{position:absolute;left:0;right:0;top:57%;text-align:center;font-size:15px;font-weight:700;color:#ffd0b8}
   #hint:not(:empty)::before{content:"";display:none}
   /* bottom left: health */

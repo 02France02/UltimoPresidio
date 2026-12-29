@@ -9,10 +9,14 @@ const ET={
   fante:{label:'Fante',score:120,hp:100,speed:3.4,range:[11,24],dmg:6,bspd:BSPD,burst:[3,5],burstDt:.1,cd:[1.1,2.3],acc:1,sight:62,mag:24,rl:2.3,cov:true,nade:true,build:team=>mkSoldier('fante',team),anim:infAnim,hit:SOLD_HIT,r:.42,h:1.8},
 };
 const CODEN=['Lupo','Grifone','Corsaro','Vento','Falena','Nebbia','Ariete','Volpe','Tuono','Cobra','Airone','Selce']; // code names of the allied bots
+// name over a head: the same size on the screen at any distance, gone when it is on top of you or far away
+function tagSprite(cv){const t=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false,transparent:true,sizeAttenuation:false,opacity:0}));t.center.set(.5,0);t.renderOrder=5;
+  t.onBeforeRender=()=>{const e=t.matrixWorld.elements,d=Math.hypot(e[12]-eyeW.x,e[13]-eyeW.y,e[14]-eyeW.z),k=VR.on?.05:.075*Math.tan(camera.fov*Math.PI/360);t.material.opacity=smooth(1.6,3.4,d)*(1-smooth(32,42,d));t.scale.set(k*4,k,1);};
+  t.scale.set(.2,.05,1);return t;}
 function nameTag(n,name){ // floating name over an ally
   if(n.tag){n.obj.remove(n.tag);n.tag.material.map.dispose();n.tag.material.dispose();}n.name=name;
   const cv=document.createElement('canvas');cv.width=256;cv.height=64;const c=cv.getContext('2d');c.font='bold 34px sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#000';c.fillStyle='#ffc98a';c.strokeText(name,128,44);c.fillText(name,128,44);
-  const t=n.tag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false,transparent:true}));t.scale.set(1.5,.375,1);t.position.y=(n.K.h||1.8)+.32;t.renderOrder=5;n.obj.add(t);
+  const t=n.tag=tagSprite(cv);t.position.y=(n.K.h||1.8)+.12;n.obj.add(t);
 }
 const mkUnit=(kind,team)=>{const K=ET[kind]||ET.fante,s=K.build(team);s.g.rotation.order='YXZ';scene.add(s.g);return {K,kind:ET[kind]?kind:'fante',team,s,obj:s.g,alive:true,dying:0,vel:new V3(),yaw:0,walk:0,fl:0};};
 function spawnSoldier(kind='fante',o={}){ // o: {team:'e'|'a', x, z, y (standing on something), hpK, hold (does not move from there), name, goal:[x,z], owner (player id that gets the kills)}
@@ -36,7 +40,7 @@ function damageSoldier(n,dmg,dir,head,by=0){
   n.alive=false;n.dying=.001;n.fy=n.hdir?Math.atan2(n.hdir.x,n.hdir.z)+Math.PI:undefined;n.blast=!dir&&dmg>50;const p=n.obj.position;if(n.cov){n.cov.u=null;n.cov=null;}
   if(n.blast)n.bd=[-Math.sin(n.yaw),-Math.cos(n.yaw)];
   if(!n.K.metal&&!(p.y>.3))bloodSplat(p);creditKill(by,n,n.kind,head);if(n.team==='a'||n.K.noDrop)return;
-  const r=Math.random();if(r<.2)spawnPickup('med',p.x,p.z);else if(r<.32)spawnPickup('shield',p.x,p.z);else if(r<.38)spawnPickup('adren',p.x,p.z);else if(r<.72)spawnPickup('ammo',p.x,p.z);
+  const r=Math.random();if(r<.2)spawnPickup('med',p.x,p.z);else if(r<.32)spawnPickup('shield',p.x,p.z);else if(r<.38)spawnPickup('adren',p.x,p.z);else if(r<(ammoLow()?.95:.72))spawnPickup('ammo',p.x,p.z);
   if(Math.random()<.08)spawnPickup(DROPW[(Math.random()*DROPW.length)|0],p.x,p.z,true);
 }
 // ---------------------------------------------------------------- targets

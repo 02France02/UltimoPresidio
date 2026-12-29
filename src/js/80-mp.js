@@ -19,7 +19,7 @@ function mpRemote(id){
   const pl=(MP.room&&MP.room.players.find(p=>p.id===id))||{name:'Giocatore'},s=buildSoldier(!duel());
   if(duel())s.g.traverse(o=>{if(o.isMesh&&o.material&&o.material.color){o.material=o.material.clone();o.material.color.lerp(new THREE.Color(0xc03020),.6);}}); // the opponent is tinted red
   const cv=document.createElement('canvas');cv.width=256;cv.height=64;const c=cv.getContext('2d');c.font='bold 34px sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#000';c.fillStyle='#fff';c.strokeText(pl.name,128,44);c.fillText(pl.name,128,44);
-  const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false,transparent:true}));tag.scale.set(1.6,.4,1);tag.position.y=2.15;tag.renderOrder=5;if(!duel())s.g.add(tag); // no name above the opponent in a duel
+  const tag=tagSprite(cv);tag.position.y=1.95;if(!duel())s.g.add(tag); // no name above the opponent in a duel
   const plate=new THREE.Mesh(bx(.5,.8,.05),M.frame);plate.position.set(0,1.25,-.2);plate.castShadow=true;s.g.add(plate);
   s.g.rotation.order='YXZ';scene.add(s.g);
   r={id,name:pl.name,s,obj:s.g,plate,pos:new V3(MAP.spawn[0][0],0,MAP.spawn[0][1]),tpos:new V3(),vel:new V3(),chest:new V3(),yaw:0,tyaw:0,pitch:0,crouch:0,shieldUp:false,rsBroken:false,hasShield:false,alive:true,walk:0,wi:0,hp:100,init:false};
@@ -195,6 +195,7 @@ function reviveAll(){
   for(const r of MP.remotes.values())if(!r.alive){r.alive=true;mpDirect(r.id,['rv']);}
 }
 function revivePlayer(){
+  for(const w of ownedW())if(!w.grenade&&isFinite(w.mag)){w.reloading=false;w.ammo=w.mag;w.reserve=Math.max(w.reserve,Math.ceil(w.res0*.6));} // back with a full magazine and something in the pockets
   player.alive=true;player.hp=player.maxHp;player.cloak=0;player.shield=0;player.adrenT=0;player.rsHp=RS_MAX;player.rsBroken=false;player.lastHurt=9;player.invT=2;player.respawnT=0;
   {const sp=spawnAt(false);player.pos.set(sp[0],0,sp[1]);}player.vel.set(0,0,0);player.slideT=0;
   if(game.state==='down')game.state='playing';else if(game.state==='paused'&&game.prev==='down')game.prev='playing';

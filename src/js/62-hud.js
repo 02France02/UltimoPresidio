@@ -206,6 +206,7 @@ function updateHud(dt){
   // objective
   const ot=O.t||'';if(hudCache.obt!==ot&&ot){const e=$('objp');e.classList.remove('new');void e.offsetWidth;e.classList.add('new');}
   hudOn('objp',!!(ot||O.s));setTxt('obt',ot);setTxt('obs',O.s||'');hudOn('obbar',O.p>=0);if(O.p>=0)setBar('obf',O.p);
+  hudOn('obd',!!O.sd);if(O.sd){setTxt('obd',O.sd[0]);setCls('obd','s1',O.sd[1]===1);setCls('obd','s2',O.sd[1]===2);}
   // scores and counters
   const T=teamScore(),coop=game.mode==='coop';hudOn('sbar',!!T);
   if(T){setTxt('san',T[0]);setTxt('sa',T[1]);setTxt('sbn',T[2]);setTxt('sb',T[3]);const g=T[4]||Math.max(T[1],T[3],1);setBar('saf',T[1]/g);setBar('sbf',T[3]/g);setTxt('sgoal',T[4]?'a '+T[4]:'');setTxt('stime',game.duration?fmtT(game.timeLeft):'∞');}

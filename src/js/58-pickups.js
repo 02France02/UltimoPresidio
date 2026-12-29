@@ -41,6 +41,7 @@ function spawnPickup(kind,x,z,keep,exact){
   g.position.set(x,exact?0:floorAt(x,z),z);g.rotation.y=Math.random()*3;scene.add(g);
   const rec={id:++pkId,kind,g,fl,fh,t:0,keep:!!keep,life:keep?(kind==='armor'?1e9:75):45};pickups.push(rec);return rec;
 }
+const ammoLow=()=>{const w=W[inv[0]];return !!w&&isFinite(w.reserve)&&w.ammo+w.reserve<w.mag*1.5;}; // the main weapon is running dry: the next enemies are more likely to leave ammunition
 function pickupCan(k){return k[0]==='w'?(inv.includes(WK[k])?W[WK[k]].reserve<W[WK[k]].resMax:freeSlot()>=0):k==='med'?player.hp<player.maxHp:k==='shield'?player.shield<shieldMax():k==='adren'?true:k==='armor'?player.armor<3:ownedW().some(w=>w.reserve<w.resMax);}
 function pickupApply(k,wst){
   if(k==='med'){player.hp=Math.min(player.maxHp,player.hp+50);feed('+50 Medikit');}

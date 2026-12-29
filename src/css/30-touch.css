@@ -34,7 +34,7 @@
   body.touch #feed{right:calc(12px + var(--sr));top:calc(80px + var(--st));font-size:12px}
   body.touch #radio{position:static;zoom:1;width:330px;margin:2px 0 0;padding:4px 10px 4px 4px;gap:8px}body.touch #radpic{width:40px;height:40px}body.touch #radwho{font-size:12px}body.touch #radtxt{font-size:13px;margin:0}
   body.touch #banner{top:28%}body.touch #banner h2{font-size:25px;padding:0 40px}body.touch #banner p{font-size:12px;margin-top:3px}
-  body.touch #hint{top:58%;font-size:13px}body.touch #medal{top:63%;flex-direction:row;justify-content:center;gap:7px}body.touch #medi svg{width:32px;height:32px}body.touch #medn{font-size:13px;margin:0}body.touch #medx{font-size:12px}
+  body.touch #hint{top:58%;font-size:13px}body.touch #medal{top:41%;gap:6px}body.touch #medi svg{width:24px;height:24px}body.touch #medn{font-size:13px;margin:0}body.touch #medx{font-size:12px}
   body.touch #xp{left:calc(50% + 34px)}body.touch #xpn{font-size:20px}body.touch #xpl{font-size:12px}
   body.touch #bl{left:calc(50% - 103px);bottom:calc(53px + var(--sb));width:134px}
   body.touch #hbox{box-sizing:border-box;height:32px;padding:3px 7px;gap:5px;background:rgba(7,11,15,.55)}body.touch #hpic{display:none}body.touch #hpnum{font-size:22px;min-width:33px}body.touch #hbox .hbars{gap:3px;flex:1}body.touch #hbox .ibar{width:100%;transform:none}body.touch #hbox .hp{height:8px}body.touch #hbox .sh{height:4px}body.touch #hbox .rs{height:4px}body.touch .sbar2{gap:5px}body.touch #shnum{font-size:12px;min-width:16px}

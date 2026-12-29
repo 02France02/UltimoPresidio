@@ -17,8 +17,13 @@ T.gun=buildTex(256,(u,v,o,x,y)=>{
 // every vertex carries colour + (roughness, metalness, grain): a whole weapon is a single draw call
 const WMAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:1,map:T.gun.map,normalMap:T.gun.normalMap,roughnessMap:T.gun.roughnessMap,normalScale:new THREE.Vector2(.42,.42)});
 WMAT.onBeforeCompile=sh=>{
+  sh.uniforms.uVF=vmFill;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 fin;varying vec3 vFin;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFin=fin;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFin;')
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFin;uniform vec3 uVF;')
+    // in the dark the shape stays readable: a weak soft light from above left, only where the real lights do not reach
+    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+    {vec3 q=(diffuseColor.rgb*0.8+0.006)*uVF*(0.22+0.78*pow(max(dot(normal,vec3(-0.41,0.80,0.44)),0.0),1.5)),w=vec3(0.2126,0.7152,0.0722);
+     float a=dot(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse+reflectedLight.directSpecular+reflectedLight.indirectSpecular,w);reflectedLight.indirectDiffuse+=q*(1.0-smoothstep(0.0,2.5,a/dot(q,w)));}`)
     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor*vFin.x*1.35,0.06,1.0);')
     .replace('#include <metalnessmap_fragment>','float metalnessFactor=vFin.y;')
     .replace('#include <normal_fragment_maps>',THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;','mapN.xy *= normalScale*vFin.z;'));
