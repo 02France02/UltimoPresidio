@@ -3,6 +3,7 @@
 ## v1.4 — 2026-12-30
 - Account con nome utente e password, senza email. Se il nome esiste già il gioco chiede di cambiarlo.
 - Livello, crediti, armi, missioni, statistiche e record si salvano nell'account e si ritrovano su PC, telefono e visore. Creando l'account passano i progressi del dispositivo; accedendo si può scegliere di unirli.
+- Il database può stare su Neon o su Supabase.
 - Senza rete i progressi restano nel dispositivo e partono appena possibile. Senza account si gioca come prima.
 
 ## v1.3.1 — 2026-12-30

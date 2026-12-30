@@ -1,6 +1,8 @@
 'use strict';
 // Account: nome utente e password, senza email. I progressi sono un JSON che il server conserva senza interpretarlo.
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const { promisify } = require('util');
 const scrypt = promisify(crypto.scrypt);
 
@@ -14,15 +16,21 @@ async function hashPass(p) { const s = crypto.randomBytes(16); return s.toString
 async function checkPass(p, h) { const [s, k] = h.split(':').map(x => Buffer.from(x, 'hex')); return crypto.timingSafeEqual(k, await scrypt(p, s, 32)); }
 
 // Archivio su Postgres. Nei test lo sostituisce un oggetto in memoria con gli stessi metodi.
-function pgStore(connectionString) {
+function pgStore(url) {
   const { Pool } = require('pg');
-  const pool = new Pool({ connectionString, max: 5, connectionTimeoutMillis: 15000 });
+  let connectionString = url.trim(), ssl;
+  if (/\.supabase\.com?[:/]/.test(connectionString)) {            // Supabase firma i certificati da sé: senza questo la connessione sarebbe in chiaro
+    connectionString = connectionString.replace(/\?[^@]*$/, '');  // un sslmode nella stringa avrebbe la precedenza su ssl
+    ssl = { ca: fs.readFileSync(path.join(__dirname, 'supabase-ca.crt'), 'utf8') };
+  }
+  const pool = new Pool({ connectionString, ssl, max: 5, connectionTimeoutMillis: 15000 });
   pool.on('error', e => console.error('database:', e.message));   // senza ascoltatore una connessione caduta fermerebbe il server
   let ready = null;
   const q = async (sql, v) => {
     await (ready = ready || pool.query(`
       create table if not exists accounts (key text primary key, name text not null, pass text not null, data text not null, rev integer not null default 1, created timestamptz not null default now());
-      create table if not exists sessions (id text primary key, key text not null references accounts(key) on delete cascade, seen timestamptz not null default now());`)
+      create table if not exists sessions (id text primary key, key text not null references accounts(key) on delete cascade, seen timestamptz not null default now());
+      alter table accounts enable row level security; alter table sessions enable row level security;`)   // Supabase espone le tabelle via API: così le legge solo il server
       .catch(e => { ready = null; throw e; }));
     return pool.query(sql, v);
   };

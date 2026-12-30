@@ -25,6 +25,7 @@ Giro di costruzione:
 | `build.js` | Unisce `src/` dentro `src/page.html` |
 | `server/server.js` | Serve `index.html` e gestisce le stanze (WebSocket `/ws`) |
 | `server/accounts.js` | Account e progressi (`/api/*`), archivio Postgres |
+| `server/supabase-ca.crt` | Certificato radice pubblico di Supabase, per verificare la connessione al database |
 | `server/test.js` | Test automatici del server |
 | `package.json`, `package-lock.json` | Script `start`, `build`, `test`; dipendenze `ws` e `pg` |
 | `render.yaml` | Deploy su Render |
@@ -465,7 +466,7 @@ Con la scheda nascosta il browser non dà fotogrammi: usare `step`. `__hud` espo
 2. Su Render: *New → Blueprint* sul repository (usa `render.yaml`), oppure *New → Web Service* con build `npm install` e start `node server/server.js`.
 3. Indirizzo: https://ultimo-presidio.onrender.com (regione Francoforte; il WebSocket usa `wss://` sullo stesso indirizzo). Ogni push su `main` rifà il deploy.
 4. Render non costruisce `index.html`: va committato già aggiornato.
-5. Account: creare un database Postgres (Neon, piano gratuito, regione Francoforte) e mettere la stringa di connessione in *Environment* → `DATABASE_URL`. È un segreto: mai nel repository. Il Postgres gratuito di Render scade dopo 30 giorni, quindi non va bene.
+5. Account: creare un database Postgres (Neon o Supabase, piano gratuito, regione Francoforte) e mettere la stringa di connessione in *Environment* → `DATABASE_URL`. È un segreto: mai nel repository. Con Supabase serve la stringa **Session pooler** (quella diretta è solo IPv6); il piano gratuito va in pausa dopo 7 giorni senza traffico e si riattiva a mano. Il Postgres gratuito di Render scade dopo 30 giorni, quindi non va bene.
 6. Piano gratuito: il servizio si addormenta quando non c'è traffico e il primo accesso è lento.
 
 ## 13. Limiti noti e cose non verificate
