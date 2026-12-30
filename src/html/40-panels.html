@@ -38,6 +38,8 @@
       <label class="fld">Risoluzione automatica<input id="autores" type="checkbox" checked></label>
       <label class="fld">Mostra FPS<input id="showfps" type="checkbox"></label></div>
     <div class="pn"><h4>Mira e audio</h4>
+      <label class="fld">Mancino<input id="lefty" type="checkbox"></label>
+      <label class="fld donly">Spara con il tasto destro<input id="mswap" type="checkbox"></label>
       <label class="fld">Sensibilità<input id="sens" type="range" min="0.4" max="2.5" step="0.05" value="1"></label>
       <label class="fld">Sensibilità in mira<input id="adssens" type="range" min="0.3" max="1" step="0.05" value="0.55"></label>
       <label class="fld">Inverti asse verticale<input id="invy" type="checkbox"></label>
@@ -53,8 +55,8 @@
 <div id="keysm" class="ov sheet hidden">
   <div class="shead"><button class="bk" id="kclose"><i></i>Indietro</button><h2>Comandi</h2></div>
   <div class="sbody">
-    <p class="donly">Clic su un tasto, poi premi quello nuovo. Canc lo svuota, Esc annulla. Mouse: sinistro spara, destro mira o alza lo scudo.</p>
+    <p class="donly">Clic su un tasto, poi premi quello nuovo. Canc lo svuota, Esc annulla. <span id="kmouse"></span></p>
     <div id="kbody"></div><button class="btn sec donly" id="kreset">Ripristina predefiniti</button>
-    <div class="tonly pn"><h4>Pulsanti a schermo</h4><p>Trascinali dove ti stanno comodi e scegli la grandezza.</p><p id="thint" class="hidden">A sinistra il joystick (in fondo si corre), a destra trascini per guardare.</p><button class="btn" id="tlbtn">Layout pulsanti</button></div>
+    <div class="tonly pn"><h4>Pulsanti a schermo</h4><p>Trascinali dove ti stanno comodi e scegli la grandezza.</p><p id="thint" class="hidden"><span id="tside"></span></p><button class="btn" id="tlbtn">Layout pulsanti</button></div>
   </div></div>
 <div id="loading"><div id="loadt">Caricamento</div><i></i></div>

@@ -73,10 +73,10 @@ const TIPS={fante:'Fuciliere: cerca la distanza media',assalto:'Pompa in mano, t
   corazzato:'Minigun e piastre: mira alla testa quando ricarica',segugio:'Robot veloce, attacca da vicino',torretta:'Fissa: colpiscila di lato o con esplosivi',titano:'Boss a terra: colpisci i punti che brillano',
   scout:'Leggero e veloce',heavy:'Cannoniera corazzata, raffiche lunghe',seeker:'Si lancia su di te ed esplode: abbattilo prima',bomber:'Sgancia bombe dall’alto: esci dalla sua rotta',falcone:'Boss in volo: usa i ripari e colpiscilo quando vira'};
 function renderHelp(){
-  const n=a=>KB[a].filter(Boolean).map(keyName).join(' / ')||'—',box=$('keyhelp');let h='';
+  const n=a=>KB[a].filter(Boolean).map(keyName).join(' / ')||'—',box=$('keyhelp'),[jd,ld]=SET.lefty?['destra','sinistra']:['sinistra','destra'];let h='';$('tside').textContent='A '+jd+' il joystick (in avanti fino in fondo si corre), a '+ld+' trascini per guardare.';
   const sec=(t,rows)=>{h+='<section><h4>'+t+'</h4><dl>'+rows.map(([a,b])=>'<div><dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd></div>').join('')+'</dl></section>';};
-  sec('Comandi',TOUCH?[['Muoviti','Trascina a sinistra; più spingi, più vai veloce. In avanti fino in fondo corri'],['Guarda','Trascina a destra, anche mentre tieni premuto Fuoco o Mira'],['Pulsanti','Fuoco, Mira o scudo, Salto, Giù, Ricarica, Abilità, Granata, Prendi, armi 1-4'],['Scivolata','Tocca Giù mentre corri'],['Scavalca','Tocca Salto andando contro un ostacolo basso'],['Posizione dei tasti','Comandi, poi Layout pulsanti']]
-   :[['Movimento',['forward','left','back','right'].map(n).join(' ')],['Corsa','Automatica quando vai avanti'],['Mirino del cecchino',n('sprint')+' trattiene il respiro'],['Salto e scavalcamento',n('jump')+' (contro un ostacolo basso lo scavalchi)'],['Accovacciati e scivolata',n('crouch')+' (scivoli se stai correndo)'],['Fuoco e mira','Clic sinistro e clic destro (con lo scudo: lo alzi)'],['Ricarica',n('reload')],['Abilità della classe',n('skill')],['Granata rapida',n('gren')],['Armi',['w1','w2','w3','w4'].map(n).join(' ')+' o rotellina'],['Prendi o scambia arma',n('take')],['Pausa','Esc']]);
+  sec('Comandi',TOUCH?[['Muoviti','Trascina a '+jd+'; più spingi, più vai veloce. In avanti fino in fondo corri'],['Guarda','Trascina a '+ld+', anche mentre tieni premuto Fuoco o Mira'],['Pulsanti','Fuoco, Mira o scudo, Salto, Giù, Ricarica, Abilità, Granata, Prendi, armi 1-4'],['Scivolata','Tocca Giù mentre corri'],['Scavalca','Tocca Salto andando contro un ostacolo basso'],['Posizione dei tasti','Comandi, poi Layout pulsanti']]
+   :[['Movimento',['forward','left','back','right'].map(n).join(' ')],['Corsa','Automatica quando vai avanti'],['Mirino del cecchino',n('sprint')+' trattiene il respiro'],['Salto e scavalcamento',n('jump')+' (contro un ostacolo basso lo scavalchi)'],['Accovacciati e scivolata',n('crouch')+' (scivoli se stai correndo)'],['Fuoco e mira',(SET.mswap?'Clic destro e clic sinistro':'Clic sinistro e clic destro')+' (con lo scudo: lo alzi)'],['Ricarica',n('reload')],['Abilità della classe',n('skill')],['Granata rapida',n('gren')],['Armi',['w1','w2','w3','w4'].map(n).join(' ')+' o rotellina'],['Prendi o scambia arma',n('take')],['Pausa','Esc']]);
   sec('Modalità',Object.values(MODES).map(m=>[m.name,m.desc]));
   sec('Classi',Object.values(CLASSES).map(c=>[c.name+(c.lv>1?' (liv. '+c.lv+')':''),SKILLS[c.skill].name+': '+SKILLS[c.skill].desc]));
   sec('Nemici',[...Object.entries(ET),...Object.entries(DT)].map(([k,K])=>[K.label,K.desc||TIPS[k]||'']));
@@ -91,18 +91,27 @@ $('legbtn').onclick=$('legbtn2').onclick=()=>{show('keysm',false);show('legm',tr
 const SET={ads:.55,fov:75,vol:.85,invy:false,xhair:true,fps:false,snap:30,vig:true,hapt:true,turn:false,tspd:90,lefty:false,seat:false,vrH:0};
 function vrSave(){try{localStorage.setItem('up_vr',JSON.stringify({snap:SET.snap,vig:SET.vig,hapt:SET.hapt,turn:SET.turn,tspd:SET.tspd,lefty:SET.lefty,seat:SET.seat,vrH:SET.vrH}));}catch(_){}}
 try{Object.assign(SET,JSON.parse(localStorage.getItem('up_vr')||'{}'));}catch(_){} // VR: snap-turn angle, comfort vignette, vibration // in-game settings, live and remembered
-const SET_IDS=['sens','adssens','fovs','vol','invy','xhair','showfps','autores'];
+// Left-handed: weapon, HUD and touch buttons on the other side (one switch, also in the headset). On the PC the untouched default keys move under the right hand and the mouse buttons swap
+const leftyLook=()=>{$('lefty').checked=SET.lefty;document.body.classList.toggle('lefty',SET.lefty);};
+function setLefty(v){SET.lefty=v;vrSave();leftyLook();
+  if(!TOUCH&&!VR.on){const [a,b]=v?[KB_DEF,KB_LEFT]:[KB_LEFT,KB_DEF];if(Object.keys(KB_DEF).every(k=>KB[k].join()===a[k].join())){for(const k in b)KB[k]=b[k].slice();saveKeys();}
+    $('mswap').checked=v;$('mswap').dispatchEvent(new Event('input'));}
+  renderHelp();}
+leftyLook();$('lefty').addEventListener('input',()=>setLefty($('lefty').checked));
+const SET_IDS=['mswap','sens','adssens','fovs','vol','invy','xhair','showfps','autores'];
 function applySettings(){
-  sens=+$('sens').value;SET.ads=+$('adssens').value;SET.fov=+$('fovs').value;SET.vol=+$('vol').value;SET.invy=$('invy').checked;SET.xhair=$('xhair').checked;SET.fps=$('showfps').checked;
+  sens=+$('sens').value;SET.ads=+$('adssens').value;SET.fov=+$('fovs').value;SET.vol=+$('vol').value;SET.invy=$('invy').checked;SET.xhair=$('xhair').checked;SET.fps=$('showfps').checked;SET.mswap=!TOUCH&&$('mswap').checked;
+  $('kmouse').textContent=SET.mswap?'Mouse: destro spara, sinistro mira o alza lo scudo.':'Mouse: sinistro spara, destro mira o alza lo scudo.';
   if(masterG)masterG.gain.value=SET.vol;$('cross').style.display=SET.xhair?'':'none';$('fpsb').classList.toggle('hidden',!SET.fps);
 }
 for(const id of SET_IDS)$(id).addEventListener('input',()=>{applySettings();try{const o={};for(const k of SET_IDS)o[k]=$(k).type==='checkbox'?$(k).checked:$(k).value;localStorage.setItem('up_set',JSON.stringify(o));}catch(_){}});
+$('mswap').addEventListener('input',renderHelp);
 $('setbtn').onclick=$('setbtn2').onclick=()=>{show('setmatch',game.state==='menu');show('setm',true);}; // from the pause menu only the in-game settings show
 $('setclose').onclick=()=>{show('setm',false);$('mpdur').value=$('dur').value;$('mpfoes').value=$('foes').value;$('mpdiff').value=$('diff').value;};
 $('quality').onchange=()=>applyQuality($('quality').value);
 for(const id of ['foes','diff','dur','quality'])$(id).addEventListener('change',()=>{try{localStorage.setItem('up_'+id,$(id).value);}catch(_){}}); // settings are remembered as soon as they change
 $('kclose').onclick=()=>{capture=null;show('keysm',false);};
-$('kreset').onclick=()=>{for(const a in KB_DEF)KB[a]=KB_DEF[a].slice();capture=null;saveKeys();renderKeys();renderHelp();};
+$('kreset').onclick=()=>{for(const a in KB_DEF)KB[a]=(SET.lefty?KB_LEFT:KB_DEF)[a].slice();capture=null;saveKeys();renderKeys();renderHelp();};
 addEventListener('keydown',e=>{
   if(capture){e.preventDefault();if(e.repeat)return;const {a,i}=capture;capture=null;
     if(e.code==='Backspace'||e.code==='Delete')KB[a][i]='';
@@ -116,8 +125,8 @@ addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='ShiftRight')keys.Sh
 addEventListener('mousemove',e=>{if(game.state!=='playing')return;if(!NOLOCK&&document.pointerLockElement!==canvas)return;
   const k=.0022*sens*(1-adsT*(1-SET.ads))*zoomK();player.yaw-=e.movementX*k;player.pitch=clamp(player.pitch-e.movementY*k*(SET.invy?-1:1),-1.5,1.5);mouse.dx+=e.movementX;mouse.dy+=e.movementY;});
 canvas.addEventListener('mousedown',e=>{if(game.state!=='playing')return;if(!NOLOCK&&document.pointerLockElement!==canvas){lock();return;}
-  if(e.button===0){mouse.l=true;mouse.buf=.18;}if(e.button===2)mouse.r=true;});
-addEventListener('mouseup',e=>{if(e.button===0)mouse.l=false;if(e.button===2)mouse.r=false;});
+  if(e.button===(SET.mswap?2:0)){mouse.l=true;mouse.buf=.18;}if(e.button===(SET.mswap?0:2))mouse.r=true;});
+addEventListener('mouseup',e=>{if(e.button===(SET.mswap?2:0))mouse.l=false;if(e.button===(SET.mswap?0:2))mouse.r=false;});
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{if(game.state==='playing'){const cs=inv.indexOf(curW),d=e.deltaY>0?1:3;for(let k=1;k<=4;k++){const s=(cs+d*k)%4;if(inv[s]>=0){switchWeapon(s);break;}}}},{passive:true});
 

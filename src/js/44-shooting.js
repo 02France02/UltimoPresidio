@@ -69,9 +69,9 @@ function hitscan(w,o,dir,k=1,pen=w.pen||0,gone=0){ // k: damage left, pen: what 
 }
 function ejectShell(w,n=0){
   const s=shells[shellI++%shells.length],big=w.key==='shotgun',sc=w.sc||1;s.m.geometry=big?s.g2:s.g1;s.m.material=big?M.shellRed:M.brass;s.m.scale.set(big?1:Math.sqrt(sc),big?1:Math.sqrt(sc),big?1:sc);
-  camera.getWorldDirection(_t1);_t2.crossVectors(_t1,camera.up).normalize();
+  camera.getWorldDirection(_t1);_t2.crossVectors(_t1,camera.up).normalize();if(SET.lefty)_t2.negate();
   s.m.position.copy(camera.position).addScaledVector(_t1,.40+n*.01).addScaledVector(_t2,n?.03:lerp(.17,.05,adsT)).y-=lerp(.13,.06,adsT);
-  if(VR.on&&VR.ctl){aimRay(s.m.position,_t1);_t2.crossVectors(_t1,camera.up).normalize();s.m.scale.multiplyScalar(w.vrs||.8);s.m.position.addScaledVector(_t1,.02+n*.01).addScaledVector(_t2,.03);} // out of the weapon in the hand
+  if(VR.on&&VR.ctl){aimRay(s.m.position,_t1);_t2.crossVectors(_t1,camera.up).normalize();if(SET.lefty)_t2.negate();s.m.scale.multiplyScalar(w.vrs||.8);s.m.position.addScaledVector(_t1,.02+n*.01).addScaledVector(_t2,.03);} // out of the weapon in the hand
   s.v.copy(_t2).multiplyScalar(n?rand(-.6,.2):rand(1.8,3)).addScaledVector(_t1,rand(-.6,.4)).add(player.vel);s.v.y+=n?rand(-.6,.2):rand(1.6,2.6);
   s.w.set(rand(-20,20),rand(-20,20),rand(-20,20));s.t=0;s.b=0;s.m.visible=true;
 }
@@ -166,6 +166,7 @@ function updateWeapon(dt){
   g.rotation.set(kickR*(small?.9:.55)*rk-sw*.9-run*(small?-.55:.20)+rl*(w.rl==='shell'?.10:.20)+bumpK*.05+swayY*.6+up*.55-hold*.05,
     w.hipRot*k+run*(small?.25:.72)+swayX*.8+rl*.16+kickY*.8*rk, -rl*(w.rl==='shell'?.62:w.rl==='box'?.10:w.rl==='rkt'?.12:.40)-swayX*.6+run*(small?.05:.16)+kickY*1.6*rk+hold*.10*k+Math.sin(P.bobT)*.006*bob);
   for(const x of W)if(x.lh)x.lh.visible=!VR.on; // in VR the weapon is held with one hand: no second arm under it
+  if(!VR.on)vm.scale.x=SET.lefty?-VM_S:VM_S; // left-handed: the whole weapon is mirrored
   if(VR.on){vm.scale.setScalar(w.vrs||.8);g.position.set(0,-.03,.05+kickZ*.5);g.rotation.set(kickR*.6+rlT*.3,0,0);}
   if(w.melee){w.slashT=damp(w.slashT||0,0,8,dt);const s=w.slashT,q=Math.sin(Math.min(1,(1-s)*1.6)*Math.PI),D=w.slashD||1;g.position.x-=q*.10*D*(VR.on?0:1)+s*.03;g.position.z-=q*.16;g.position.y+=q*.05;g.rotation.x-=q*.35;g.rotation.y+=q*.75*D+s*.2;g.rotation.z+=q*1.1*D;}
   if(w.grenade){w.throwT=damp(w.throwT||0,0,7,dt);const s=w.throwT,q=Math.sin(Math.min(1,(1-s)*1.5)*Math.PI);if(s>.02){g.position.z-=q*.22;g.position.y+=q*.16-s*.05;g.rotation.x-=q*.9;}w.body.visible=w.ammo>0;if(w.reloading)g.position.y-=Math.sin(Math.PI*w.rt)*.2;}

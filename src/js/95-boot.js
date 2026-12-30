@@ -8,9 +8,8 @@ loadMap('deposito');
 await bootStep('Preparo luci ed effetti');
 if(savedQ===null){applyQuality(TOUCH?'media':'alta');await warmWait();$('quality').value=autoLevel();} // no choice saved: measured (see 34-post)
 applyQuality($('quality').value);await warmWait();
-renderHelp();
 try{const s=JSON.parse(localStorage.getItem('up_set')||'null');if(s)for(const id in s){const el=$(id);if(el){if(el.type==='checkbox')el.checked=!!s[id];else el.value=s[id];}}}catch(_){}
-applySettings();
+applySettings();renderHelp();
 $('mpdur').value=$('dur').value;$('mpfoes').value=$('foes').value;$('mpdiff').value=$('diff').value;
 $('best').textContent=game.best?'Record: '+game.best:'';
 {const q=(new URLSearchParams(location.search).get('room')||'').trim().toUpperCase();if(/^[A-Z]{4}$/.test(q)){$('mpbtn').onclick();$('mpcode').value=q;}} // invite link

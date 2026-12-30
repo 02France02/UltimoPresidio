@@ -404,6 +404,12 @@
   #rot{display:none;position:fixed;inset:0;z-index:50;background:#000;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:18px;letter-spacing:.1em;text-transform:uppercase}
   @media (orientation:portrait){body.touch #rot{display:flex}}
   @media (max-height:560px){.ov h1{font-size:40px}.ov h3{display:none}.ov p{font-size:12px;margin:6px 0}.opts{margin-top:10px}.btn{margin-top:10px}}
+  /* left-handed: everything on the other side */
+  body.lefty #tl{left:auto;right:calc(20px + var(--sr))}body.lefty #mapbox{margin-left:auto}body.lefty #bl{left:auto;right:calc(20px + var(--sr))}body.lefty #br{right:auto;left:calc(20px + var(--sl));flex-direction:row-reverse}
+  body.lefty #kf,body.lefty #feed{right:auto;left:calc(20px + var(--sl));align-items:flex-start}body.lefty #fpsb{left:auto;right:calc(6px + var(--sr))}
+  body.touch.lefty #tl{left:auto;right:calc(10px + var(--sr))}body.touch.lefty #kf{left:calc(58px + var(--sl))}body.touch.lefty #feed{left:calc(12px + var(--sl))}body.touch.lefty #bl{left:calc(50% - 103px);right:auto}body.touch.lefty #br{left:calc(50% + 34px)}
+  @media (max-width:760px){body.touch.lefty #kf{left:calc(8px + var(--sl))}}
+  body.lefty #tb_fire{right:auto;left:calc(44px + var(--sl))}body.lefty #tb_aim{right:auto;left:calc(80px + var(--sl))}body.lefty #tb_jump{right:auto;left:calc(12px + var(--sl))}body.lefty #tb_crouch{right:auto;left:calc(8px + var(--sl))}body.lefty #tb_reload{right:auto;left:calc(144px + var(--sl))}body.lefty #tb_gren{right:auto;left:calc(154px + var(--sl))}body.lefty #tb_skill{right:auto;left:calc(152px + var(--sl))}body.lefty #tb_take{right:auto;left:calc(222px + var(--sl))}body.lefty #tb_pause{right:auto;left:calc(10px + var(--sl))}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -480,7 +486,7 @@
     <footer>
       <button id="setbtn">Impostazioni</button><button id="openkeys">Comandi</button><button id="legbtn">Guida</button>
       <button class="tonly" id="fsbtn">Schermo intero</button><button class="hidden" id="vrbtn">Entra in VR</button>
-      <span id="best"></span><span class="ver">v1.2</span>
+      <span id="best"></span><span class="ver">v1.3</span>
     </footer>
   </section>
   <section id="s_gen" class="hidden"></section>
@@ -561,6 +567,8 @@
       <label class="fld">Risoluzione automatica<input id="autores" type="checkbox" checked></label>
       <label class="fld">Mostra FPS<input id="showfps" type="checkbox"></label></div>
     <div class="pn"><h4>Mira e audio</h4>
+      <label class="fld">Mancino<input id="lefty" type="checkbox"></label>
+      <label class="fld donly">Spara con il tasto destro<input id="mswap" type="checkbox"></label>
       <label class="fld">Sensibilità<input id="sens" type="range" min="0.4" max="2.5" step="0.05" value="1"></label>
       <label class="fld">Sensibilità in mira<input id="adssens" type="range" min="0.3" max="1" step="0.05" value="0.55"></label>
       <label class="fld">Inverti asse verticale<input id="invy" type="checkbox"></label>
@@ -576,9 +584,9 @@
 <div id="keysm" class="ov sheet hidden">
   <div class="shead"><button class="bk" id="kclose"><i></i>Indietro</button><h2>Comandi</h2></div>
   <div class="sbody">
-    <p class="donly">Clic su un tasto, poi premi quello nuovo. Canc lo svuota, Esc annulla. Mouse: sinistro spara, destro mira o alza lo scudo.</p>
+    <p class="donly">Clic su un tasto, poi premi quello nuovo. Canc lo svuota, Esc annulla. <span id="kmouse"></span></p>
     <div id="kbody"></div><button class="btn sec donly" id="kreset">Ripristina predefiniti</button>
-    <div class="tonly pn"><h4>Pulsanti a schermo</h4><p>Trascinali dove ti stanno comodi e scegli la grandezza.</p><p id="thint" class="hidden">A sinistra il joystick (in fondo si corre), a destra trascini per guardare.</p><button class="btn" id="tlbtn">Layout pulsanti</button></div>
+    <div class="tonly pn"><h4>Pulsanti a schermo</h4><p>Trascinali dove ti stanno comodi e scegli la grandezza.</p><p id="thint" class="hidden"><span id="tside"></span></p><button class="btn" id="tlbtn">Layout pulsanti</button></div>
   </div></div>
 <div id="loading"><div id="loadt">Caricamento</div><i></i></div>
 <script>
@@ -4067,6 +4075,7 @@ const chest=new V3();
 // configurable keys: two slots per action
 const ACTIONS=[['forward','Avanti'],['back','Indietro'],['left','Sinistra'],['right','Destra'],['sprint','Trattieni il respiro (mirino)'],['crouch','Accovacciati'],['jump','Salto'],['reload','Ricarica'],['w1','Slot 1'],['w2','Slot 2'],['w3','Slot 3'],['w4','Slot 4'],['take','Prendi / scambia arma'],['skill','Abilità'],['gren','Granata rapida']];
 const KB_DEF={forward:['KeyW',''],back:['KeyS',''],left:['KeyA',''],right:['KeyD',''],sprint:['KeyQ',''],crouch:['ShiftLeft','KeyC'],jump:['Space',''],reload:['KeyR',''],w1:['Digit1',''],w2:['Digit2',''],w3:['Digit3',''],w4:['Digit4',''],take:['KeyT',''],skill:['KeyF',''],gren:['KeyG','']};
+const KB_LEFT={forward:['KeyI',''],back:['KeyK',''],left:['KeyJ',''],right:['KeyL',''],sprint:['KeyO',''],crouch:['ShiftLeft','KeyN'],jump:['Space',''],reload:['KeyU',''],w1:['Digit7',''],w2:['Digit8',''],w3:['Digit9',''],w4:['Digit0',''],take:['KeyY',''],skill:['KeyH',''],gren:['KeyP','']}; // mouse in the left hand: the right one stays on I J K L
 const KB=JSON.parse(JSON.stringify(KB_DEF));
 try{const s=JSON.parse(localStorage.getItem('up_keys')||'null');if(s)for(const a in KB_DEF)if(Array.isArray(s[a])&&s[a].length===2&&s[a].every(c=>typeof c==='string'))KB[a]=s[a];
   if(s)for(const a in KB_DEF)if(!s[a])KB[a]=KB[a].map(c=>Object.values(s).flat().includes(c)?'':c);}catch(e){} // actions added after the keys were saved: the player's own keys win
@@ -4270,9 +4279,9 @@ function hitscan(w,o,dir,k=1,pen=w.pen||0,gone=0){ // k: damage left, pen: what 
 }
 function ejectShell(w,n=0){
   const s=shells[shellI++%shells.length],big=w.key==='shotgun',sc=w.sc||1;s.m.geometry=big?s.g2:s.g1;s.m.material=big?M.shellRed:M.brass;s.m.scale.set(big?1:Math.sqrt(sc),big?1:Math.sqrt(sc),big?1:sc);
-  camera.getWorldDirection(_t1);_t2.crossVectors(_t1,camera.up).normalize();
+  camera.getWorldDirection(_t1);_t2.crossVectors(_t1,camera.up).normalize();if(SET.lefty)_t2.negate();
   s.m.position.copy(camera.position).addScaledVector(_t1,.40+n*.01).addScaledVector(_t2,n?.03:lerp(.17,.05,adsT)).y-=lerp(.13,.06,adsT);
-  if(VR.on&&VR.ctl){aimRay(s.m.position,_t1);_t2.crossVectors(_t1,camera.up).normalize();s.m.scale.multiplyScalar(w.vrs||.8);s.m.position.addScaledVector(_t1,.02+n*.01).addScaledVector(_t2,.03);} // out of the weapon in the hand
+  if(VR.on&&VR.ctl){aimRay(s.m.position,_t1);_t2.crossVectors(_t1,camera.up).normalize();if(SET.lefty)_t2.negate();s.m.scale.multiplyScalar(w.vrs||.8);s.m.position.addScaledVector(_t1,.02+n*.01).addScaledVector(_t2,.03);} // out of the weapon in the hand
   s.v.copy(_t2).multiplyScalar(n?rand(-.6,.2):rand(1.8,3)).addScaledVector(_t1,rand(-.6,.4)).add(player.vel);s.v.y+=n?rand(-.6,.2):rand(1.6,2.6);
   s.w.set(rand(-20,20),rand(-20,20),rand(-20,20));s.t=0;s.b=0;s.m.visible=true;
 }
@@ -4367,6 +4376,7 @@ function updateWeapon(dt){
   g.rotation.set(kickR*(small?.9:.55)*rk-sw*.9-run*(small?-.55:.20)+rl*(w.rl==='shell'?.10:.20)+bumpK*.05+swayY*.6+up*.55-hold*.05,
     w.hipRot*k+run*(small?.25:.72)+swayX*.8+rl*.16+kickY*.8*rk, -rl*(w.rl==='shell'?.62:w.rl==='box'?.10:w.rl==='rkt'?.12:.40)-swayX*.6+run*(small?.05:.16)+kickY*1.6*rk+hold*.10*k+Math.sin(P.bobT)*.006*bob);
   for(const x of W)if(x.lh)x.lh.visible=!VR.on; // in VR the weapon is held with one hand: no second arm under it
+  if(!VR.on)vm.scale.x=SET.lefty?-VM_S:VM_S; // left-handed: the whole weapon is mirrored
   if(VR.on){vm.scale.setScalar(w.vrs||.8);g.position.set(0,-.03,.05+kickZ*.5);g.rotation.set(kickR*.6+rlT*.3,0,0);}
   if(w.melee){w.slashT=damp(w.slashT||0,0,8,dt);const s=w.slashT,q=Math.sin(Math.min(1,(1-s)*1.6)*Math.PI),D=w.slashD||1;g.position.x-=q*.10*D*(VR.on?0:1)+s*.03;g.position.z-=q*.16;g.position.y+=q*.05;g.rotation.x-=q*.35;g.rotation.y+=q*.75*D+s*.2;g.rotation.z+=q*1.1*D;}
   if(w.grenade){w.throwT=damp(w.throwT||0,0,7,dt);const s=w.throwT,q=Math.sin(Math.min(1,(1-s)*1.5)*Math.PI);if(s>.02){g.position.z-=q*.22;g.position.y+=q*.16-s*.05;g.rotation.x-=q*.9;}w.body.visible=w.ammo>0;if(w.reloading)g.position.y-=Math.sin(Math.PI*w.rt)*.2;}
@@ -6820,10 +6830,10 @@ const TIPS={fante:'Fuciliere: cerca la distanza media',assalto:'Pompa in mano, t
   corazzato:'Minigun e piastre: mira alla testa quando ricarica',segugio:'Robot veloce, attacca da vicino',torretta:'Fissa: colpiscila di lato o con esplosivi',titano:'Boss a terra: colpisci i punti che brillano',
   scout:'Leggero e veloce',heavy:'Cannoniera corazzata, raffiche lunghe',seeker:'Si lancia su di te ed esplode: abbattilo prima',bomber:'Sgancia bombe dall’alto: esci dalla sua rotta',falcone:'Boss in volo: usa i ripari e colpiscilo quando vira'};
 function renderHelp(){
-  const n=a=>KB[a].filter(Boolean).map(keyName).join(' / ')||'—',box=$('keyhelp');let h='';
+  const n=a=>KB[a].filter(Boolean).map(keyName).join(' / ')||'—',box=$('keyhelp'),[jd,ld]=SET.lefty?['destra','sinistra']:['sinistra','destra'];let h='';$('tside').textContent='A '+jd+' il joystick (in avanti fino in fondo si corre), a '+ld+' trascini per guardare.';
   const sec=(t,rows)=>{h+='<section><h4>'+t+'</h4><dl>'+rows.map(([a,b])=>'<div><dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd></div>').join('')+'</dl></section>';};
-  sec('Comandi',TOUCH?[['Muoviti','Trascina a sinistra; più spingi, più vai veloce. In avanti fino in fondo corri'],['Guarda','Trascina a destra, anche mentre tieni premuto Fuoco o Mira'],['Pulsanti','Fuoco, Mira o scudo, Salto, Giù, Ricarica, Abilità, Granata, Prendi, armi 1-4'],['Scivolata','Tocca Giù mentre corri'],['Scavalca','Tocca Salto andando contro un ostacolo basso'],['Posizione dei tasti','Comandi, poi Layout pulsanti']]
-   :[['Movimento',['forward','left','back','right'].map(n).join(' ')],['Corsa','Automatica quando vai avanti'],['Mirino del cecchino',n('sprint')+' trattiene il respiro'],['Salto e scavalcamento',n('jump')+' (contro un ostacolo basso lo scavalchi)'],['Accovacciati e scivolata',n('crouch')+' (scivoli se stai correndo)'],['Fuoco e mira','Clic sinistro e clic destro (con lo scudo: lo alzi)'],['Ricarica',n('reload')],['Abilità della classe',n('skill')],['Granata rapida',n('gren')],['Armi',['w1','w2','w3','w4'].map(n).join(' ')+' o rotellina'],['Prendi o scambia arma',n('take')],['Pausa','Esc']]);
+  sec('Comandi',TOUCH?[['Muoviti','Trascina a '+jd+'; più spingi, più vai veloce. In avanti fino in fondo corri'],['Guarda','Trascina a '+ld+', anche mentre tieni premuto Fuoco o Mira'],['Pulsanti','Fuoco, Mira o scudo, Salto, Giù, Ricarica, Abilità, Granata, Prendi, armi 1-4'],['Scivolata','Tocca Giù mentre corri'],['Scavalca','Tocca Salto andando contro un ostacolo basso'],['Posizione dei tasti','Comandi, poi Layout pulsanti']]
+   :[['Movimento',['forward','left','back','right'].map(n).join(' ')],['Corsa','Automatica quando vai avanti'],['Mirino del cecchino',n('sprint')+' trattiene il respiro'],['Salto e scavalcamento',n('jump')+' (contro un ostacolo basso lo scavalchi)'],['Accovacciati e scivolata',n('crouch')+' (scivoli se stai correndo)'],['Fuoco e mira',(SET.mswap?'Clic destro e clic sinistro':'Clic sinistro e clic destro')+' (con lo scudo: lo alzi)'],['Ricarica',n('reload')],['Abilità della classe',n('skill')],['Granata rapida',n('gren')],['Armi',['w1','w2','w3','w4'].map(n).join(' ')+' o rotellina'],['Prendi o scambia arma',n('take')],['Pausa','Esc']]);
   sec('Modalità',Object.values(MODES).map(m=>[m.name,m.desc]));
   sec('Classi',Object.values(CLASSES).map(c=>[c.name+(c.lv>1?' (liv. '+c.lv+')':''),SKILLS[c.skill].name+': '+SKILLS[c.skill].desc]));
   sec('Nemici',[...Object.entries(ET),...Object.entries(DT)].map(([k,K])=>[K.label,K.desc||TIPS[k]||'']));
@@ -6838,18 +6848,27 @@ $('legbtn').onclick=$('legbtn2').onclick=()=>{show('keysm',false);show('legm',tr
 const SET={ads:.55,fov:75,vol:.85,invy:false,xhair:true,fps:false,snap:30,vig:true,hapt:true,turn:false,tspd:90,lefty:false,seat:false,vrH:0};
 function vrSave(){try{localStorage.setItem('up_vr',JSON.stringify({snap:SET.snap,vig:SET.vig,hapt:SET.hapt,turn:SET.turn,tspd:SET.tspd,lefty:SET.lefty,seat:SET.seat,vrH:SET.vrH}));}catch(_){}}
 try{Object.assign(SET,JSON.parse(localStorage.getItem('up_vr')||'{}'));}catch(_){} // VR: snap-turn angle, comfort vignette, vibration // in-game settings, live and remembered
-const SET_IDS=['sens','adssens','fovs','vol','invy','xhair','showfps','autores'];
+// Left-handed: weapon, HUD and touch buttons on the other side (one switch, also in the headset). On the PC the untouched default keys move under the right hand and the mouse buttons swap
+const leftyLook=()=>{$('lefty').checked=SET.lefty;document.body.classList.toggle('lefty',SET.lefty);};
+function setLefty(v){SET.lefty=v;vrSave();leftyLook();
+  if(!TOUCH&&!VR.on){const [a,b]=v?[KB_DEF,KB_LEFT]:[KB_LEFT,KB_DEF];if(Object.keys(KB_DEF).every(k=>KB[k].join()===a[k].join())){for(const k in b)KB[k]=b[k].slice();saveKeys();}
+    $('mswap').checked=v;$('mswap').dispatchEvent(new Event('input'));}
+  renderHelp();}
+leftyLook();$('lefty').addEventListener('input',()=>setLefty($('lefty').checked));
+const SET_IDS=['mswap','sens','adssens','fovs','vol','invy','xhair','showfps','autores'];
 function applySettings(){
-  sens=+$('sens').value;SET.ads=+$('adssens').value;SET.fov=+$('fovs').value;SET.vol=+$('vol').value;SET.invy=$('invy').checked;SET.xhair=$('xhair').checked;SET.fps=$('showfps').checked;
+  sens=+$('sens').value;SET.ads=+$('adssens').value;SET.fov=+$('fovs').value;SET.vol=+$('vol').value;SET.invy=$('invy').checked;SET.xhair=$('xhair').checked;SET.fps=$('showfps').checked;SET.mswap=!TOUCH&&$('mswap').checked;
+  $('kmouse').textContent=SET.mswap?'Mouse: destro spara, sinistro mira o alza lo scudo.':'Mouse: sinistro spara, destro mira o alza lo scudo.';
   if(masterG)masterG.gain.value=SET.vol;$('cross').style.display=SET.xhair?'':'none';$('fpsb').classList.toggle('hidden',!SET.fps);
 }
 for(const id of SET_IDS)$(id).addEventListener('input',()=>{applySettings();try{const o={};for(const k of SET_IDS)o[k]=$(k).type==='checkbox'?$(k).checked:$(k).value;localStorage.setItem('up_set',JSON.stringify(o));}catch(_){}});
+$('mswap').addEventListener('input',renderHelp);
 $('setbtn').onclick=$('setbtn2').onclick=()=>{show('setmatch',game.state==='menu');show('setm',true);}; // from the pause menu only the in-game settings show
 $('setclose').onclick=()=>{show('setm',false);$('mpdur').value=$('dur').value;$('mpfoes').value=$('foes').value;$('mpdiff').value=$('diff').value;};
 $('quality').onchange=()=>applyQuality($('quality').value);
 for(const id of ['foes','diff','dur','quality'])$(id).addEventListener('change',()=>{try{localStorage.setItem('up_'+id,$(id).value);}catch(_){}}); // settings are remembered as soon as they change
 $('kclose').onclick=()=>{capture=null;show('keysm',false);};
-$('kreset').onclick=()=>{for(const a in KB_DEF)KB[a]=KB_DEF[a].slice();capture=null;saveKeys();renderKeys();renderHelp();};
+$('kreset').onclick=()=>{for(const a in KB_DEF)KB[a]=(SET.lefty?KB_LEFT:KB_DEF)[a].slice();capture=null;saveKeys();renderKeys();renderHelp();};
 addEventListener('keydown',e=>{
   if(capture){e.preventDefault();if(e.repeat)return;const {a,i}=capture;capture=null;
     if(e.code==='Backspace'||e.code==='Delete')KB[a][i]='';
@@ -6863,8 +6882,8 @@ addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='ShiftRight')keys.Sh
 addEventListener('mousemove',e=>{if(game.state!=='playing')return;if(!NOLOCK&&document.pointerLockElement!==canvas)return;
   const k=.0022*sens*(1-adsT*(1-SET.ads))*zoomK();player.yaw-=e.movementX*k;player.pitch=clamp(player.pitch-e.movementY*k*(SET.invy?-1:1),-1.5,1.5);mouse.dx+=e.movementX;mouse.dy+=e.movementY;});
 canvas.addEventListener('mousedown',e=>{if(game.state!=='playing')return;if(!NOLOCK&&document.pointerLockElement!==canvas){lock();return;}
-  if(e.button===0){mouse.l=true;mouse.buf=.18;}if(e.button===2)mouse.r=true;});
-addEventListener('mouseup',e=>{if(e.button===0)mouse.l=false;if(e.button===2)mouse.r=false;});
+  if(e.button===(SET.mswap?2:0)){mouse.l=true;mouse.buf=.18;}if(e.button===(SET.mswap?0:2))mouse.r=true;});
+addEventListener('mouseup',e=>{if(e.button===(SET.mswap?2:0))mouse.l=false;if(e.button===(SET.mswap?0:2))mouse.r=false;});
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{if(game.state==='playing'){const cs=inv.indexOf(curW),d=e.deltaY>0?1:3;for(let k=1;k<=4;k++){const s=(cs+d*k)%4;if(inv[s]>=0){switchWeapon(s);break;}}}},{passive:true});
 
@@ -7245,7 +7264,7 @@ function updateMarkers(){
       _mv.set(x,y,z).applyMatrix4(camera.matrixWorldInverse);const back=_mv.z>-.1;let vx=_mv.x,vy=_mv.y;
       if(!back){_mv.applyMatrix4(camera.projectionMatrix);vx=_mv.x*Wd/2;vy=-_mv.y*Hd/2;}else{const l=Math.hypot(vx,vy)||1;vx=vx/l*Wd*2;vy=Math.max(.15,-vy/l)*Hd*2;} // behind you: at the bottom edge, on the shorter side
       const ax=Wd/2-(TOUCH?70:64),ay=Hd/2-(vy<0?(TOUCH?100:150):TOUCH?110:150)*MKS.k,m=Math.max(Math.abs(vx)/ax,Math.abs(vy)/ay),off=m>1;if(off){vx/=m;vy/=m;if(vx<-Wd/2+290*MKS.k)vy=Math.max(vy,-Hd/2+(TOUCH?232:300)*MKS.k);} // clear of the objective panel
-      if(TOUCH&&vx>Wd/2-250)vy=Math.min(vy,-60); // and of the buttons
+      if(TOUCH&&(SET.lefty?-vx:vx)>Wd/2-250)vy=Math.min(vy,-60); // and of the buttons
       for(let i=0;i<3&&mkPos.some(q=>Math.abs(q[0]-vx)<56&&Math.abs(q[1]-vy)<58);i++)vy-=60;mkPos.push([vx,vy]);
       k.el.style.transform='translate('+(Wd/2+vx).toFixed(1)+'px,'+(Hd/2+vy).toFixed(1)+'px)';
       const near=!off&&Math.hypot(vx,vy)<Hd*.09,op=near?(adsT>.4?.15:.6):off?.92:1;if(k.op!==op){k.op=op;k.el.style.opacity=op;}
@@ -7541,7 +7560,7 @@ if(TOUCH){
     const was=tj.sprint;stickMove(dx/JR,-dy/JR,.12);if(tj.sprint&&!was)standUp();};
   z.addEventListener('pointerdown',e=>{if(TEDIT)return;e.preventDefault();cap(z,e);
     if(e.isPrimary)jid=lid=null; // first finger on the screen: if the phone lost the release of an earlier one, stick and view would stay blocked
-    if(e.clientX<innerWidth*.45&&jid===null){jid=e.pointerId;jx=e.clientX;jy=e.clientY;jb.style.left=jx+'px';jb.style.top=jy+'px';jb.style.display='block';stick(e);}
+    if((SET.lefty?innerWidth-e.clientX:e.clientX)<innerWidth*.45&&jid===null){jid=e.pointerId;jx=e.clientX;jy=e.clientY;jb.style.left=jx+'px';jb.style.top=jy+'px';jb.style.display='block';stick(e);}
     else if(lid===null){lid=e.pointerId;lx=e.clientX;ly=e.clientY;}});
   z.addEventListener('pointermove',e=>{
     if(e.pointerId===jid)stick(e);
@@ -7566,15 +7585,16 @@ if(TOUCH){
   document.querySelectorAll('.wb').forEach(b=>bind(b,()=>switchWeapon(+b.dataset.w)));
   // layout editor: drag every button where you like, pick a size, it is saved on the phone
   const TL_IDS=['tb_fire','tb_aim','tb_jump','tb_crouch','tb_reload','tb_gren','tb_skill','tb_take','tb_pause','wbs'];
+  const sideX=x=>SET.lefty?1-x:x; // the layout is saved as a right-handed one
   function tlApply(){const s=TL.s||1;
     for(const id of TL_IDS){const el=$(id),p=TL.p&&TL.p[id];
-      if(p){el.style.left=p[0]*100+'%';el.style.top=p[1]*100+'%';el.style.right=el.style.bottom='auto';el.style.transform='translate(-50%,-50%) scale('+s+')';}
+      if(p){el.style.left=sideX(p[0])*100+'%';el.style.top=p[1]*100+'%';el.style.right=el.style.bottom='auto';el.style.transform='translate(-50%,-50%) scale('+s+')';}
       else{el.style.left=el.style.top=el.style.right=el.style.bottom='';el.style.transform=s!==1?'scale('+s+')':'';}}}
   const tlSave=()=>{try{localStorage.setItem('up_tl',JSON.stringify(TL));}catch(_){}};
   let drag=null;
   for(const id of TL_IDS){const el=$(id);
     el.addEventListener('pointerdown',e=>{if(!TEDIT)return;e.preventDefault();cap(el,e);drag={id,pid:e.pointerId};});
-    el.addEventListener('pointermove',e=>{if(!TEDIT||!drag||drag.id!==id||e.pointerId!==drag.pid)return;(TL.p=TL.p||{})[id]=[clamp(e.clientX/innerWidth,.04,.96),clamp(e.clientY/innerHeight,.2,.94)];tlApply();});
+    el.addEventListener('pointermove',e=>{if(!TEDIT||!drag||drag.id!==id||e.pointerId!==drag.pid)return;(TL.p=TL.p||{})[id]=[sideX(clamp(e.clientX/innerWidth,.04,.96)),clamp(e.clientY/innerHeight,.2,.94)];tlApply();});
     const up=()=>{if(drag&&drag.id===id){drag=null;tlSave();}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);}
   const edOpen=()=>{TEDIT=true;TEDIT_FROM=game.state;show('menu',false);show('pause',false);show('keysm',false);for(const i of ['tb_take','tb_skill'])setCls(i,'hidden',false);const t=$('touch');t.classList.remove('hidden');t.classList.add('edit');show('tedit',true);$('tsz').value=TL.s||1;tchOn=true;hudWeapon();touchHud(W[curW],game.skill||{id:''},throwSlot(),grenLeft());};
   const edClose=()=>{TEDIT=false;$('touch').classList.remove('edit');show('tedit',false);tlSave();show(TEDIT_FROM==='paused'?'pause':'menu',true);show('keysm',true);for(const i of ['tb_take','tb_skill'])setCls(i,'hidden',true);};
@@ -7582,7 +7602,7 @@ if(TOUCH){
   $('tlreset').onclick=()=>{TL.p={};TL.s=1;$('tsz').value=1;tlApply();tlSave();};
   $('tsz').oninput=()=>{TL.s=+$('tsz').value;tlApply();};
   if(!TL.v){TL.v=1;TL.p={};} // the old layout was made for other buttons
-  tlApply();
+  tlApply();$('lefty').addEventListener('input',tlApply);
   {const l=$('adssens').closest('label');l.insertAdjacentHTML('afterend','<label class="'+l.className+'">Aiuto alla mira<input id="aassist" type="range" min="0" max="1" step="0.05" value="0.6"></label><label class="'+l.className+'">Fuoco automatico<input id="autofire" type="checkbox"></label>');}
   for(const id of ['aassist','autofire']){SET_IDS.push(id);$(id).addEventListener('input',()=>$('sens').dispatchEvent(new Event('input')));} // saved together with the other settings
   addEventListener('resize',()=>{if(innerHeight>innerWidth)pauseGame();});
@@ -8079,7 +8099,7 @@ function vrEnd(){
   applyQuality($('quality').value);
   // back on the flat page: the eyes return to their place and the page shows the screen that fits
   const P=player,st=game.state;camera.position.set(P.pos.x,P.pos.y+1.66,P.pos.z);camera.rotation.set(clamp(P.pitch,-1.5,1.5),P.yaw,0);camera.scale.set(1,1,1);camera.fov=SET.fov;camera.updateProjectionMatrix();
-  if(st==='menu')show(MP.room?'mpm':'menu',true);else if(st==='paused'){pauseInfo();show('pause',true);show('addplayer',MP.on);}else pauseGame();
+  leftyLook();if(st==='menu')show(MP.room?'mpm':'menu',true);else if(st==='paused'){pauseInfo();show('pause',true);show('addplayer',MP.on);}else pauseGame();
   if(game.state==='paused')updateWeapon(0); // the weapon goes back in front of the camera
 }
 const _vz=new V3(0,0,-1);
@@ -8167,7 +8187,7 @@ function uiDrawMp(){
   }
   uiText($('mpmsg').textContent,60,750,26,'#ff9a8a','left',true,1160);
 }
-function uiToggle(x,y,w,label,k,on){uiText(label,x,y+34,29,'#eef3f6','left',false,w-190);uiBtn(x+w-170,y,170,64,SET[k]?(on&&on[1]||'Sì'):(on&&on[0]||'No'),()=>{SET[k]=!SET[k];vrSave();if(k==='lefty')vrAttach();if(k==='seat')SET.vrH=SET.seat?clamp(Math.round((1.65-camera.position.y)*20)/20,0,.8):0;vrSave();uiDraw();},{fs:28,sel:SET[k]});}
+function uiToggle(x,y,w,label,k,on){uiText(label,x,y+34,29,'#eef3f6','left',false,w-190);uiBtn(x+w-170,y,170,64,SET[k]?(on&&on[1]||'Sì'):(on&&on[0]||'No'),()=>{SET[k]=!SET[k];if(k==='lefty'){setLefty(SET.lefty);vrAttach();}if(k==='seat')SET.vrH=SET.seat?clamp(Math.round((1.65-camera.position.y)*20)/20,0,.8):0;vrSave();uiDraw();},{fs:28,sel:SET[k]});}
 function uiStep(x,y,w,label,txt,f){uiText(label,x,y+34,29,'#eef3f6','left',false,w-320);uiBtn(x+w-300,y,66,64,'‹',()=>{f(-1);uiDraw();},{fs:42});uiText(txt,x+w-150,y+34,30,UL,'center',true,160);uiBtn(x+w-66,y,66,64,'›',()=>{f(1);uiDraw();},{fs:42});}
 const vrQuit=()=>{quitToMenu();uiOpen('main');},vrLeave=()=>{if(VR.session)VR.session.end();};
 const vrPlay=sel=>{game.sel=Object.assign({mission:null},sel);uiClose();startGame();};
@@ -8353,9 +8373,8 @@ loadMap('deposito');
 await bootStep('Preparo luci ed effetti');
 if(savedQ===null){applyQuality(TOUCH?'media':'alta');await warmWait();$('quality').value=autoLevel();} // no choice saved: measured (see 34-post)
 applyQuality($('quality').value);await warmWait();
-renderHelp();
 try{const s=JSON.parse(localStorage.getItem('up_set')||'null');if(s)for(const id in s){const el=$(id);if(el){if(el.type==='checkbox')el.checked=!!s[id];else el.value=s[id];}}}catch(_){}
-applySettings();
+applySettings();renderHelp();
 $('mpdur').value=$('dur').value;$('mpfoes').value=$('foes').value;$('mpdiff').value=$('diff').value;
 $('best').textContent=game.best?'Record: '+game.best:'';
 {const q=(new URLSearchParams(location.search).get('room')||'').trim().toUpperCase();if(/^[A-Z]{4}$/.test(q)){$('mpbtn').onclick();$('mpcode').value=q;}} // invite link

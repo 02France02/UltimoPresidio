@@ -1,5 +1,8 @@
 # Changelog — Ultimo Presidio
 
+## v1.3 — 2026-12-30
+- Modalità mancino nelle Impostazioni: arma, HUD, pulsanti e joystick passano dall'altro lato. Su PC i tasti si spostano sotto la mano destra e il mouse spara con il destro.
+
 ## v1.2 — 2026-12-29
 - Colpo alla testa letale su bot e avversari del duello, anche con scudo e armatura. Oltre la distanza utile dell'arma servono due colpi. Al Corazzato salta prima il casco.
 - Danno per zona: massimo sul busto, ridotto del 20% su braccia e gambe.

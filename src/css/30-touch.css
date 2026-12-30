@@ -49,3 +49,9 @@
   #rot{display:none;position:fixed;inset:0;z-index:50;background:#000;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:18px;letter-spacing:.1em;text-transform:uppercase}
   @media (orientation:portrait){body.touch #rot{display:flex}}
   @media (max-height:560px){.ov h1{font-size:40px}.ov h3{display:none}.ov p{font-size:12px;margin:6px 0}.opts{margin-top:10px}.btn{margin-top:10px}}
+  /* left-handed: everything on the other side */
+  body.lefty #tl{left:auto;right:calc(20px + var(--sr))}body.lefty #mapbox{margin-left:auto}body.lefty #bl{left:auto;right:calc(20px + var(--sr))}body.lefty #br{right:auto;left:calc(20px + var(--sl));flex-direction:row-reverse}
+  body.lefty #kf,body.lefty #feed{right:auto;left:calc(20px + var(--sl));align-items:flex-start}body.lefty #fpsb{left:auto;right:calc(6px + var(--sr))}
+  body.touch.lefty #tl{left:auto;right:calc(10px + var(--sr))}body.touch.lefty #kf{left:calc(58px + var(--sl))}body.touch.lefty #feed{left:calc(12px + var(--sl))}body.touch.lefty #bl{left:calc(50% - 103px);right:auto}body.touch.lefty #br{left:calc(50% + 34px)}
+  @media (max-width:760px){body.touch.lefty #kf{left:calc(8px + var(--sl))}}
+  body.lefty #tb_fire{right:auto;left:calc(44px + var(--sl))}body.lefty #tb_aim{right:auto;left:calc(80px + var(--sl))}body.lefty #tb_jump{right:auto;left:calc(12px + var(--sl))}body.lefty #tb_crouch{right:auto;left:calc(8px + var(--sl))}body.lefty #tb_reload{right:auto;left:calc(144px + var(--sl))}body.lefty #tb_gren{right:auto;left:calc(154px + var(--sl))}body.lefty #tb_skill{right:auto;left:calc(152px + var(--sl))}body.lefty #tb_take{right:auto;left:calc(222px + var(--sl))}body.lefty #tb_pause{right:auto;left:calc(10px + var(--sl))}

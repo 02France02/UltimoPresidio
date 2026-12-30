@@ -21,6 +21,10 @@ PRIMI PASSI
   Sul computer, clicca nella finestra per catturare il mouse.
 
 
+MANCINI
+  Impostazioni > Mancino: arma, pulsanti e joystick passano dall'altro lato.
+  Su computer: I J K L per muoverti, clic destro spara, clic sinistro mira.
+
 COMPUTER
   W A S D .............. movimento
   Mouse ................ mira

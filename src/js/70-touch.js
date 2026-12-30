@@ -32,7 +32,7 @@ if(TOUCH){
     const was=tj.sprint;stickMove(dx/JR,-dy/JR,.12);if(tj.sprint&&!was)standUp();};
   z.addEventListener('pointerdown',e=>{if(TEDIT)return;e.preventDefault();cap(z,e);
     if(e.isPrimary)jid=lid=null; // first finger on the screen: if the phone lost the release of an earlier one, stick and view would stay blocked
-    if(e.clientX<innerWidth*.45&&jid===null){jid=e.pointerId;jx=e.clientX;jy=e.clientY;jb.style.left=jx+'px';jb.style.top=jy+'px';jb.style.display='block';stick(e);}
+    if((SET.lefty?innerWidth-e.clientX:e.clientX)<innerWidth*.45&&jid===null){jid=e.pointerId;jx=e.clientX;jy=e.clientY;jb.style.left=jx+'px';jb.style.top=jy+'px';jb.style.display='block';stick(e);}
     else if(lid===null){lid=e.pointerId;lx=e.clientX;ly=e.clientY;}});
   z.addEventListener('pointermove',e=>{
     if(e.pointerId===jid)stick(e);
@@ -57,15 +57,16 @@ if(TOUCH){
   document.querySelectorAll('.wb').forEach(b=>bind(b,()=>switchWeapon(+b.dataset.w)));
   // layout editor: drag every button where you like, pick a size, it is saved on the phone
   const TL_IDS=['tb_fire','tb_aim','tb_jump','tb_crouch','tb_reload','tb_gren','tb_skill','tb_take','tb_pause','wbs'];
+  const sideX=x=>SET.lefty?1-x:x; // the layout is saved as a right-handed one
   function tlApply(){const s=TL.s||1;
     for(const id of TL_IDS){const el=$(id),p=TL.p&&TL.p[id];
-      if(p){el.style.left=p[0]*100+'%';el.style.top=p[1]*100+'%';el.style.right=el.style.bottom='auto';el.style.transform='translate(-50%,-50%) scale('+s+')';}
+      if(p){el.style.left=sideX(p[0])*100+'%';el.style.top=p[1]*100+'%';el.style.right=el.style.bottom='auto';el.style.transform='translate(-50%,-50%) scale('+s+')';}
       else{el.style.left=el.style.top=el.style.right=el.style.bottom='';el.style.transform=s!==1?'scale('+s+')':'';}}}
   const tlSave=()=>{try{localStorage.setItem('up_tl',JSON.stringify(TL));}catch(_){}};
   let drag=null;
   for(const id of TL_IDS){const el=$(id);
     el.addEventListener('pointerdown',e=>{if(!TEDIT)return;e.preventDefault();cap(el,e);drag={id,pid:e.pointerId};});
-    el.addEventListener('pointermove',e=>{if(!TEDIT||!drag||drag.id!==id||e.pointerId!==drag.pid)return;(TL.p=TL.p||{})[id]=[clamp(e.clientX/innerWidth,.04,.96),clamp(e.clientY/innerHeight,.2,.94)];tlApply();});
+    el.addEventListener('pointermove',e=>{if(!TEDIT||!drag||drag.id!==id||e.pointerId!==drag.pid)return;(TL.p=TL.p||{})[id]=[sideX(clamp(e.clientX/innerWidth,.04,.96)),clamp(e.clientY/innerHeight,.2,.94)];tlApply();});
     const up=()=>{if(drag&&drag.id===id){drag=null;tlSave();}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);}
   const edOpen=()=>{TEDIT=true;TEDIT_FROM=game.state;show('menu',false);show('pause',false);show('keysm',false);for(const i of ['tb_take','tb_skill'])setCls(i,'hidden',false);const t=$('touch');t.classList.remove('hidden');t.classList.add('edit');show('tedit',true);$('tsz').value=TL.s||1;tchOn=true;hudWeapon();touchHud(W[curW],game.skill||{id:''},throwSlot(),grenLeft());};
   const edClose=()=>{TEDIT=false;$('touch').classList.remove('edit');show('tedit',false);tlSave();show(TEDIT_FROM==='paused'?'pause':'menu',true);show('keysm',true);for(const i of ['tb_take','tb_skill'])setCls(i,'hidden',true);};
@@ -73,7 +74,7 @@ if(TOUCH){
   $('tlreset').onclick=()=>{TL.p={};TL.s=1;$('tsz').value=1;tlApply();tlSave();};
   $('tsz').oninput=()=>{TL.s=+$('tsz').value;tlApply();};
   if(!TL.v){TL.v=1;TL.p={};} // the old layout was made for other buttons
-  tlApply();
+  tlApply();$('lefty').addEventListener('input',tlApply);
   {const l=$('adssens').closest('label');l.insertAdjacentHTML('afterend','<label class="'+l.className+'">Aiuto alla mira<input id="aassist" type="range" min="0" max="1" step="0.05" value="0.6"></label><label class="'+l.className+'">Fuoco automatico<input id="autofire" type="checkbox"></label>');}
   for(const id of ['aassist','autofire']){SET_IDS.push(id);$(id).addEventListener('input',()=>$('sens').dispatchEvent(new Event('input')));} // saved together with the other settings
   addEventListener('resize',()=>{if(innerHeight>innerWidth)pauseGame();});

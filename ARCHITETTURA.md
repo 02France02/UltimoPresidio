@@ -1,6 +1,6 @@
 # Architettura — Ultimo Presidio
 
-> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v1.2**.
+> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v1.3**.
 > Se questo testo e il codice non dicono la stessa cosa, ha ragione il codice.
 
 ## 1. Panoramica e costruzione
@@ -276,6 +276,8 @@ Ogni pezzo ha punti vita e tre stadi: crepato, molto rovinato, distrutto (resta 
 - **Limiti**: i proiettili attraversano le reti; i lampioni delle due città non si rompono; i crateri sugli edifici grandi non arrivano a chi entra dopo.
 
 ## 7. Input
+
+**Mancino** (Impostazioni, `setLefty` in 64-flow, `SET.lefty` in `up_vr`): una sola voce per tutti i dispositivi, la stessa della mano dell'arma nel visore. Specchia l'arma (`vm.scale.x` negativo), l'HUD e i pulsanti touch (`body.lefty` in 30-touch.css) e sposta il joystick a destra. La disposizione personalizzata dei pulsanti è salvata come per un destro e specchiata da `sideX`. Su PC, se i tasti sono quelli predefiniti passano a `KB_LEFT` (I J K L), e si scambiano i pulsanti del mouse (`mswap`, voce separata).
 
 ### 7.1 PC
 

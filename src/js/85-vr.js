@@ -174,7 +174,7 @@ function vrEnd(){
   applyQuality($('quality').value);
   // back on the flat page: the eyes return to their place and the page shows the screen that fits
   const P=player,st=game.state;camera.position.set(P.pos.x,P.pos.y+1.66,P.pos.z);camera.rotation.set(clamp(P.pitch,-1.5,1.5),P.yaw,0);camera.scale.set(1,1,1);camera.fov=SET.fov;camera.updateProjectionMatrix();
-  if(st==='menu')show(MP.room?'mpm':'menu',true);else if(st==='paused'){pauseInfo();show('pause',true);show('addplayer',MP.on);}else pauseGame();
+  leftyLook();if(st==='menu')show(MP.room?'mpm':'menu',true);else if(st==='paused'){pauseInfo();show('pause',true);show('addplayer',MP.on);}else pauseGame();
   if(game.state==='paused')updateWeapon(0); // the weapon goes back in front of the camera
 }
 const _vz=new V3(0,0,-1);
@@ -262,7 +262,7 @@ function uiDrawMp(){
   }
   uiText($('mpmsg').textContent,60,750,26,'#ff9a8a','left',true,1160);
 }
-function uiToggle(x,y,w,label,k,on){uiText(label,x,y+34,29,'#eef3f6','left',false,w-190);uiBtn(x+w-170,y,170,64,SET[k]?(on&&on[1]||'Sì'):(on&&on[0]||'No'),()=>{SET[k]=!SET[k];vrSave();if(k==='lefty')vrAttach();if(k==='seat')SET.vrH=SET.seat?clamp(Math.round((1.65-camera.position.y)*20)/20,0,.8):0;vrSave();uiDraw();},{fs:28,sel:SET[k]});}
+function uiToggle(x,y,w,label,k,on){uiText(label,x,y+34,29,'#eef3f6','left',false,w-190);uiBtn(x+w-170,y,170,64,SET[k]?(on&&on[1]||'Sì'):(on&&on[0]||'No'),()=>{SET[k]=!SET[k];if(k==='lefty'){setLefty(SET.lefty);vrAttach();}if(k==='seat')SET.vrH=SET.seat?clamp(Math.round((1.65-camera.position.y)*20)/20,0,.8):0;vrSave();uiDraw();},{fs:28,sel:SET[k]});}
 function uiStep(x,y,w,label,txt,f){uiText(label,x,y+34,29,'#eef3f6','left',false,w-320);uiBtn(x+w-300,y,66,64,'‹',()=>{f(-1);uiDraw();},{fs:42});uiText(txt,x+w-150,y+34,30,UL,'center',true,160);uiBtn(x+w-66,y,66,64,'›',()=>{f(1);uiDraw();},{fs:42});}
 const vrQuit=()=>{quitToMenu();uiOpen('main');},vrLeave=()=>{if(VR.session)VR.session.end();};
 const vrPlay=sel=>{game.sel=Object.assign({mission:null},sel);uiClose();startGame();};
