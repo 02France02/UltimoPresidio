@@ -118,7 +118,7 @@ const MISSIONS=[
   objs:['Sfonda la linea nemica','Apri una breccia','Blocca i due terminali','Elimina il Titano di guardia','Carica il codice di spegnimento','Fuga'],
   bonus:{k:'nodeath',t:'Completa la missione senza usare riserve'},
   steps:[
-    {k:'kill',n:14,allies:3,t:'Sfonda la linea nemica',foes:[['fante',3,'B',10],['assalto',2,'A',9]],flow:{k:['fante','assalto','fante','scudato','granatiere'],max:8,every:1.6,tot:99},say:[[1,'Vega','Tutto quello che resta del Presidio è qui. Avanti!']],end:['Vega','Linea spezzata. Fai saltare quel portone.']},
+    {k:'kill',n:8,allies:3,t:'Sfonda la linea nemica',foes:[['fante',3,'B',10],['assalto',2,'A',9]],flow:{k:['fante','assalto','fante','scudato','granatiere'],max:8,every:1.6,tot:99},say:[[1,'Vega','Tutto quello che resta del Presidio è qui. Avanti!']],end:['Vega','Linea spezzata. Fai saltare quel portone.']},
     {k:'plant',at:['bomb1'],sec:5,fuse:9,allies:3,t:'Apri una breccia',foes:[['corazzato',1,'bomb1',6],['fante',2,'bomb1',8]],flow:{k:['segugio','fante'],max:6,every:5,tot:8},end:['Sarti','I due terminali si controllano a vicenda: fermateli uno dopo l’altro, in fretta.']},
     {k:'hack',at:['hack1','hack2'],sec:14,lim:170,allies:3,t:'Blocca i due terminali',flow:{k:['fante','segugio','assalto','torretta'],max:7,every:4,tot:14},say:[[3,'ORACOLO','FALCO. CONOSCO IL TUO BATTITO. STA ACCELERANDO.']],end:['Bit','Bloccati! Il nucleo è nudo. Resta solo il cane da guardia.']},
     {k:'boss',who:'titano',name:'Titano alfa',at:'boss',hpK:1.05,allies:3,t:'Elimina il Titano alfa',flow:{k:['fante','segugio'],max:5,every:7,tot:12},end:['Sarti','Adesso il codice. Tenete il punto centrale: ORACOLO userà tutto ciò che ha.']},
@@ -193,7 +193,7 @@ const MISSIONS=[
   objs:['Apri la strada sul corso','Riprendi le tre piazze','Libera Nina e Ferranti','Abbatti il Demolitore','Disinnesca le cariche di Rovere','Ferma il capitano Rovere'],
   bonus:{k:'vip',v:.5,t:'Nina e Ferranti non scendono sotto metà salute'},
   steps:[
-    {k:'kill',n:12,allies:3,t:'Apri la strada sul corso',foes:[['fante',3,'B',9],['assalto',1,[0,18],7]],flow:{k:['fante','assalto','fante','scudato'],max:7,every:1.8,tot:99},say:[[1,'Vega','Avanti, Presidio! Casa per casa.']],end:['Vega','Il corso è nostro. Ora le piazze: pozzo, edicola, cortile.']},
+    {k:'kill',n:8,allies:3,t:'Apri la strada sul corso',foes:[['fante',3,'B',9],['assalto',1,[0,18],7]],flow:{k:['fante','assalto','fante','scudato'],max:7,every:1.8,tot:99},say:[[1,'Vega','Avanti, Presidio! Casa per casa.']],end:['Vega','Il corso è nostro. Ora le piazze: pozzo, edicola, cortile.']},
     {k:'hold',at:['A','B','C'],r:5.5,sec:15,allies:3,t:'Riprendi le tre piazze',foes:[['fante',2,'A',6],['assalto',1,'B',6],['scudato',1,'C',6]],flow:{k:['fante','assalto','granatiere','fante'],max:7,every:3.4,tot:99},end:['Bit','Rovere tiene Nina nell’androne e Ferranti in fondo al cortile.']},
     {k:'rescue',at:[[-12,-12],'bomb2'],to:'vip',nm:['Nina','Ferranti'],allies:2,t:'Libera Nina e Ferranti e portali alla bottega',foes:[['corazzato',1,[-10,-6],5],['fante',2,[-12,-12],7],['assalto',2,'bomb2',7]],flow:{k:['fante','segugio'],max:5,every:6,tot:12},
       say:[[2,'Nina','Se mi sentite: sono viva, e molto arrabbiata!']],end:['Ferranti','Sentite tremare i vetri? Quello non è un tram.']},

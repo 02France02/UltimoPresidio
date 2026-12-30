@@ -1,5 +1,10 @@
 # Changelog — Ultimo Presidio
 
+## v1.5.1 — 2026-12-30
+- Corretto: nelle missioni silenziose l'allarme scattava appena entrati. Le sentinelle nascono più lontane e girate di spalle, vedono fino a 19 m (la metà se sei abbassato) e ti danno da 0,6 a 3 secondi per uscire dalla vista.
+- Meno nemici nelle missioni: circa la metà dei rinforzi, sempre più radi col passare del tempo; cani e droni sono l'eccezione.
+- Duello: ascia (70) e balestra (75) non eliminano più con un colpo solo al corpo.
+
 ## v1.5 — 2026-12-30
 - Corazze in armeria: cinque modelli, dal giubbotto leggero alla corazza pesante, con tre rinforzi ciascuno. Riducono i danni e danno scudo a ogni rientro. Si vedono addosso all'operatore e ai compagni. Nel duello non valgono.
 - L'armatura che si trova a terra ora si chiama "Piastre" e si somma alla corazza.

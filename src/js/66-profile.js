@@ -74,7 +74,7 @@ function loadout(){return kitOf(PROF.cls);}
 const W0=W.map(w=>({dmg:w.dmg,kick:w.kick,spread:w.spread,adsSpread:w.adsSpread,bloom:w.bloom,reload:w.reload,mag:w.mag,res0:w.res0,resMax:w.resMax}));
 function tuneWeapon(i,plain){
   const w=W[i],u=plain?{}:PROF.upg[w.id]||{},q=upgFor(w);Object.assign(w,W0[i]);
-  applyAtt(w,plain?{}:PROF.att[w.id]||{});
+  applyAtt(w,plain?{}:PROF.att[w.id]||{});if(plain&&w.dmgD)w.dmg=w.dmgD; // dmgD: damage in a duel, where nothing but a head shot or the sniper rifle may kill at once
   if(q[0]==='mag'){w.res0+=u.mag||0;w.resMax+=u.mag||0;return;} // thrown things: one more in the pocket per level
   const c=1-.08*(u.ctl||0);w.dmg*=1+.04*(u.dmg||0);w.kick*=c;w.spread*=c;w.bloom*=c;w.reload/=1+.07*(u.rel||0);if(u.mag&&isFinite(w.mag))w.mag=Math.ceil(w.mag*(1+.1*u.mag));
 }

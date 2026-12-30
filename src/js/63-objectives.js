@@ -37,14 +37,17 @@ const nearAny=(x,z)=>{let d=player.alive?Math.hypot(player.pos.x-x,player.pos.z-
 const nPl=()=>(player.alive?1:0)+[...MP.remotes.values()].filter(r=>r.alive).length;
 
 function groupSpawn(S,g){const [k,c,at,rad,o={}]=g,p=place(at||'B'),mk=S.s.mark,marked=mk&&(mk===k||mk.includes&&mk.includes(k)),n=marked?c:scl(c);
-  for(let i=0;i<n;i++){if(!marked&&foesAlive()>15)break;const s=mnSpot(p[0],p[1],marked?0:1.5,rad||8,clearOf(S.i?15:20)),u=foe(k,Object.assign({x:s[0],z:s[1]},o));
+  for(let i=0;i<n;i++){if(!marked&&foesAlive()>9)break;const s=mnSpot(p[0],p[1],marked?0:1.5,rad||8,clearOf(S.s.quiet?SEE+3:S.i?15:20));if(S.s.quiet&&!marked&&nearAny(s[0],s[1]).d<SEE)continue; // no room far enough from the players: better one sentry less
+    const u=foe(k,Object.assign({x:s[0],z:s[1]},o));
     u.goal=p;u.gr=rad||8;if(marked||S.s.k==='clear'){u.mk=1;S.u.push(u);}
-    if(S.s.quiet&&u.K){u.sl=1;u.h0=u.hp;u.hp=u.maxHp=Math.min(u.hp,32);u.p0=s;u.p1=mnSpot(s[0],s[1],3,8);u.sy=Math.random()*6.283;u.wt=rand(0,4);}}}
+    if(S.s.quiet&&u.K){u.sl=1;u.h0=u.hp;u.hp=u.maxHp=Math.min(u.hp,32);u.p0=s;u.p1=mnSpot(s[0],s[1],3,8);{const q=nearAny(s[0],s[1]).p;u.sy=Math.atan2(s[0]-q.x,s[1]-q.z)+rand(-.8,.8);}u.wt=rand(3,6);}}}
 function flowSpot(){const l=MAP.spawn.slice(1).map(s=>({s,d:nearAny(s[0],s[1]).d+Math.random()*25})).filter(o=>o.d>24).sort((a,b)=>a.d-b.d),s=(l[(Math.random()*Math.min(3,l.length))|0]||{s:MAP.spawn[1]}).s;return mnSpot(s[0],s[1],0,5,clearOf(18));}
 function flowTick(S,dt){const f=S.s.flow;if(!f||S.fl<=0||(S.s.quiet&&CP.quiet))return;
-  S.fc-=dt;if(S.fc>0)return;const mx=Math.min(14,f.max*Math.min(1.25,dm().n)*(1+.25*(players()-1)));if(foesAlive()-S.u.filter(u=>u.alive&&u.mk).length>=mx)return;
-  S.fc=f.every*rand(.7,1.3)/dm().n;S.fl--;const s=flowSpot(),u=foe(f.k[(Math.random()*f.k.length)|0],{x:s[0],z:s[1]});
+  S.fc-=dt;if(S.fc>0)return;const mx=Math.min(10,Math.max(2,f.max*.6)*Math.min(1.25,dm().n)*(1+.25*(players()-1)));if(foesAlive()-S.u.filter(u=>u.alive&&u.mk).length>=mx)return;
+  S.fc=f.every*rand(.9,1.4)*(1+(S.fn=(S.fn||0)+1)*.25)/dm().n;S.fl--;const s=flowSpot(),any=()=>f.k[(Math.random()*f.k.length)|0];let k=any();if(LIGHT.test(k))k=any(); // they thin out, and drones and dogs are the exception
+  const u=foe(k,{x:s[0],z:s[1]});
   const go=S.s.k==='protect'||S.s.k==='hold'||S.s.k==='survive'?S.g:null;if(go&&u.K&&Math.random()<.6){u.goal=mnSpot(go[0],go[1],0,6);u.gr=6;}}
+const SEE=19,LIGHT=/^(scout|seeker|bomber|segugio)$/; // SEE: metres at which a sentry notices somebody standing
 // sentries: they walk their round and only look ahead; seeing you (or a companion being hit nearby) raises the alarm
 const wake=n=>{n.sl=0;n.hold=false;const lost=n.maxHp-n.hp;n.maxHp=n.h0;n.hp=n.h0-lost;}; // off guard one shot to the head is enough; awake it has its full health
 function sleepTick(dt){let up=null;
@@ -52,10 +55,10 @@ function sleepTick(dt){let up=null;
     const g=n.wt>0?null:n.p1;let v=0;n.wt-=dt;
     if(g){const d=Math.hypot(g[0]-p.x,g[1]-p.z);if(d<1||n.wt<-12){n.wt=rand(2,5);[n.p0,n.p1]=[n.p1,n.p0];}else if(mnDir(p.x,p.z,g[0],g[1],_mn)){v=1.5;n.sy+=angDiff(Math.atan2(_mn.x,_mn.z),n.sy)*Math.min(1,dt*4);}}
     n.vel.x=v?Math.sin(n.sy)*v:0;n.vel.z=v?Math.cos(n.sy)*v:0;n.yaw=n.sy;n.obj.rotation.y=n.sy;
-    let s=n.hp<n.maxHp?9:0;const see=(q,c,cr)=>{const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz),k=cr>.5?.55:1;if(d>24*k)return;
-      const f=(dx*Math.sin(n.sy)+dz*Math.cos(n.sy))/(d||1);if(d<3.2||(f>.35&&!segBlocked(n.eye.set(p.x,p.y+1.6,p.z),c)))s+=d<7?3:1;};
+    let s=n.hp<n.maxHp?9:0;const see=(q,c,cr)=>{const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d>SEE*(cr>.5?.5:1))return;
+      const f=(dx*Math.sin(n.sy)+dz*Math.cos(n.sy))/(d||1);if(d<2||(f>.5&&!segBlocked(n.eye.set(p.x,p.y+1.6,p.z),c)))s=Math.max(s,(d<5?1.6:d<11?.65:.33)*(cr>.5?.6:1));};
     if(player.alive)see(player.pos,chest,player.crouchT);for(const r of MP.remotes.values())if(r.alive)see(r.pos,r.chest,r.crouch);
-    n.al=clamp((n.al||0)+(s?s*dt*1.6:-dt*.5),0,1);if(n.al>=1)up=n;}
+    n.al=clamp((n.al||0)+(s?s*dt:-dt*.3),0,1);if(n.al>=1)up=n;}
   if(!up)return;const q=up.obj.position; // the ones around him wake up too
   for(const n of npcs)if(n.sl&&(n===up||Math.hypot(n.obj.position.x-q.x,n.obj.position.z-q.z)<26)){wake(n);n.goal=null;n.fireT=rand(.4,1.4);}
   if(CP.quiet){CP.quiet=false;banner('ALLARME','Ti hanno scoperto',2.4);radio('Vega','Ti hanno visto! Addio sorpresa: spara e muoviti.');SND.beep(4);}
@@ -157,7 +160,7 @@ function squadBack(){const [x,z]=CP.cp;toCheck(x,z);mpEv(['tc',r2(x),r2(z)]);} /
 function toCheck(x,z){if(!player.alive)return;const s=mnSpot(x,z,0,3);player.pos.set(s[0],0,s[1]);player.vel.set(0,0,0);player.vault=null;}
 NETA.tc=(x,z)=>{if(Number.isFinite(x)&&Number.isFinite(z))toCheck(x,z);};
 function stepStart(i,again){
-  const q0=CP.S,s=CP.m.steps[i],q=nearAny(...MAP.spawn[0]).p,S=CP.S={s,i,t:0,u:[],pts:[],fl:s.flow?Math.round(s.flow.tot*(1+.3*(players()-1))):0,fc:2.5,say:again?[]:(s.say||[]).map(x=>x.slice()),g:null,shT:4,blT:2};CP.i=i;
+  const q0=CP.S,s=CP.m.steps[i],q=nearAny(...MAP.spawn[0]).p,S=CP.S={s,i,t:0,u:[],pts:[],fl:s.flow?s.k==='kill'?99:Math.ceil(Math.min(12,s.flow.tot)*.55*(1+.3*(players()-1))):0,fc:2.5,say:again?[]:(s.say||[]).map(x=>x.slice()),g:null,shT:4,blT:2};CP.i=i;
   if(!again){CP.cp=i?mnNear(q.x,q.z):MAP.spawn[0].slice();const v=CP.vip&&CP.vip.obj.position;CP.vp=v?[v.x,v.z]:null;}
   else{CP.old=q0; // checkpoint: the field is cleared and the step begins again
     for(const n of npcs.slice())if(!n.alive||n.team!=='a'||n.K.still)removeSoldier(n);drones.slice().forEach(removeDrone);for(const b of bolts){b.on=false;b.m.visible=false;}

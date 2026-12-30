@@ -511,7 +511,7 @@
     <footer>
       <button id="setbtn">Impostazioni</button><button id="openkeys">Comandi</button><button id="legbtn">Guida</button>
       <button class="tonly" id="fsbtn">Schermo intero</button><button class="hidden" id="vrbtn">Entra in VR</button>
-      <span id="best"></span><span class="ver">v1.5</span>
+      <span id="best"></span><span class="ver">v1.5.1</span>
     </footer>
   </section>
   <section id="s_gen" class="hidden"></section>
@@ -4011,10 +4011,10 @@ const W=[
   {...buildPdw(),id:'pdw',short:'PDW',desc:'Cinquanta colpi in tre secondi: inonda una stanza, graffia da lontano.',name:'Arma compatta PX-5 Calabrone',cls:'smg',cost:3600,key:'smg',auto:true,rpm:1000,dmg:16,mag:50,res0:200,resMax:350,reload:2.5,spread:.0095,adsSpread:.0036,bloom:.0010,kick:.0068,rec:[.3,-.4,.2,.5,-.6,.3,-.3],pellets:1,adsFov:56,range:180,hs:20,fall:[14,38,.5],rl:'mag',fl:.65,sc:.75,adsK:1.3,spd:1.05,vrs:.9},
   {...buildAuto12(),id:'auto12',short:'Automatico',desc:'Tieni premuto e avanza: meno forte del pompa, ma non smette mai.',name:'Fucile automatico AS-12 Maglio',cls:'pesante',cost:6500,key:'shotgun',auto:true,rpm:200,dmg:8.5,mag:12,res0:36,resMax:60,reload:3.3,spread:.050,adsSpread:.038,bloom:.002,kick:.042,rec:[.4,-.5,.6,-.3],pellets:8,adsFov:60,range:70,hs:7,fall:[8,26,.3],rl:'mag',fl:1.4,sc:1.6,adsK:.85,spd:.9,vrs:.7},
   {...buildMinig(),id:'minig',short:'Rotante',desc:'Le canne girano prima di sparare; poi nessuno resta in piedi. Mira per tenerle pronte.',name:'Mitragliatrice rotante M6 Vulcano',cls:'pesante',cost:12000,key:'lmg',auto:true,rpm:1150,dmg:19,mag:150,res0:150,resMax:300,pack:60,reload:6,spread:.022,adsSpread:.010,bloom:.0004,kick:.0078,rec:[.5,-.6,.3,.7,-.5,-.4,.6],pellets:1,adsFov:58,range:300,hs:25,fall:[35,90,.65],pen:1,rl:'box',fl:1.2,sc:1,adsK:.5,spd:.72,vrs:.62},
-  {...buildXbow(),id:'xbow',short:'Balestra',desc:'Muta e micidiale: nessuna vampata, nessun rumore. Un dardo alla volta.',name:'Balestra BL-3 Silenzio',cls:'precisione',cost:5200,key:'xbow',mute:true,auto:false,rpm:60,dmg:125,mag:1,res0:14,resMax:24,pack:4,reload:1.9,spread:.012,adsSpread:.0006,bloom:0,kick:.022,rec:[.1],pellets:1,adsFov:36,range:160,hs:60,fall:[35,80,.6],pen:1,rl:'xb',fl:0,adsK:.95,spd:1.02,vrs:.72},
+  {...buildXbow(),id:'xbow',short:'Balestra',desc:'Muta e micidiale: nessuna vampata, nessun rumore. Un dardo alla volta.',name:'Balestra BL-3 Silenzio',cls:'precisione',cost:5200,key:'xbow',mute:true,auto:false,rpm:60,dmg:125,dmgD:75,mag:1,res0:14,resMax:24,pack:4,reload:1.9,spread:.012,adsSpread:.0006,bloom:0,kick:.022,rec:[.1],pellets:1,adsFov:36,range:160,hs:60,fall:[35,80,.6],pen:1,rl:'xb',fl:0,adsK:.95,spd:1.02,vrs:.72},
   {...buildMpist(),id:'mpist',short:'Raffica',desc:'Una mitraglietta da fondina: venti colpi in un secondo e mezzo.',name:'Pistola automatica MP-9 Sciame',cls:'pistola',cost:1300,key:'pistol',auto:true,rpm:880,dmg:16,mag:20,res0:100,resMax:180,reload:1.6,spread:.013,adsSpread:.005,bloom:.0022,kick:.0125,rec:[.4,-.3,.6,-.7,.5,-.4],pellets:1,adsFov:60,range:130,hs:14,fall:[10,30,.45],rl:'mag',fl:.65,sc:.75,adsK:1.25,spd:1.05,vrs:1.1},
   {...buildSawed(),id:'sawed',short:'Lupara',desc:'Due colpi devastanti a contatto. Oltre dieci metri fa solo rumore.',name:'Lupara LU-2 Vendetta',cls:'pistola',cost:2600,key:'shotgun',auto:false,rpm:210,dmg:14,mag:2,res0:16,resMax:30,reload:2.1,spread:.078,adsSpread:.066,bloom:0,kick:.085,rec:[.5,-.5],pellets:12,adsFov:64,range:45,hs:6,fall:[5,16,.2],rl:'brk',fl:1.7,sc:1.6,adsK:1.15,spd:1.03,vrs:1},
-  {...buildAxe(),id:'axe',short:'Ascia',desc:'Lenta, ma un colpo basta per un soldato. Arriva più lontano del coltello.',name:'Ascia tattica Mannaia',cls:'corpo',cost:1500,key:'knife',melee:true,auto:false,rpm:68,dmg:118,mag:Infinity,res0:Infinity,resMax:Infinity,reload:1,spread:0,adsSpread:0,bloom:0,kick:0,pellets:1,adsFov:75,range:2.9,adsK:1,spd:1.02,vrs:.85},
+  {...buildAxe(),id:'axe',short:'Ascia',desc:'Lenta, ma un colpo basta per un soldato. Arriva più lontano del coltello.',name:'Ascia tattica Mannaia',cls:'corpo',cost:1500,key:'knife',melee:true,auto:false,rpm:68,dmg:118,dmgD:70,mag:Infinity,res0:Infinity,resMax:Infinity,reload:1,spread:0,adsSpread:0,bloom:0,kick:0,pellets:1,adsFov:75,range:2.9,adsK:1,spd:1.02,vrs:.85},
   {...buildGlaunch(),id:'glaunch',short:'Lanciagranate',desc:'Sei granate ad arco che esplodono all’impatto: ripulisce dietro i ripari.',name:'Lanciagranate LG-6 Grandine',cls:'pesante',cost:9000,key:'launcher',auto:false,rpm:85,dmg:40,mag:6,res0:3,resMax:6,pack:2,reload:.85,spread:.02,adsSpread:.002,bloom:0,kick:.045,rec:[.2,-.2],pellets:1,adsFov:58,range:120,rl:'shell',fl:.8,adsK:.75,spd:.86,vrs:.68},
   {...buildThrown('molo'),id:'molo',short:'Incendiarie',desc:'Si rompe a terra e brucia per sei secondi: chiude un passaggio. Anche a te.',name:'Bottiglie incendiarie',cls:'lancio',cost:1600,key:'grenade',grenade:true,gk:6,auto:false,rpm:60,dmg:0,mag:1,res0:1,resMax:4,reload:.9,spread:0,adsSpread:0,bloom:0,kick:0,pellets:1,adsFov:75,range:1,adsK:1,spd:1.03,vrs:1.2},
 ];
@@ -4494,7 +4494,7 @@ function hitscan(w,o,dir,k=1,pen=w.pen||0,gone=0){ // k: damage left, pen: what 
   if(duel())for(const r of MP.remotes.values())if(r.alive&&r.s&&bodyHit(r.obj,r.s.b,o,dir,dist)){dist=BH.t;z=BH.z;dr=so=null;pr=r;}
   const end=_e.copy(o).addScaledVector(dir,dist),dmg=wDmg(w,dist+gone)*k;
   const through=(skip,left)=>hitscan(w,end.clone().addScaledVector(dir,skip),dir.clone(),k*left,pen-1,gone+dist+skip);
-  if(pr||so){const u=pr||so,D=dmg*(z<0?sm:w.melee&&z?1:ZK[z]);if(pr)bloodSpray(end,dir,9);else hitFx(so,end,dir);markHit(z===0);
+  if(pr||so){const u=pr||so,D=dmg*(z<0?sm:w.melee&&(z||duel())?1:ZK[z]);if(pr)bloodSpray(end,dir,9);else hitFx(so,end,dir);markHit(z===0);
     if(z===0&&w.pellets>1){let q=pelH.find(q=>q.u===u);if(!q)pelH.push(q={u,n:0,dmg:0,d:dist+gone,dir:dir.clone(),end:end.clone()});q.n++;q.dmg+=D;}
     else dealBody(u,D,dir,z?0:w.melee?1:dist+gone<=w.hs?2:3,end);
     if(so&&pen>1&&!so.K.metal)return through(.8,.7);}
@@ -6607,7 +6607,7 @@ const MISSIONS=[
   objs:['Sfonda la linea nemica','Apri una breccia','Blocca i due terminali','Elimina il Titano di guardia','Carica il codice di spegnimento','Fuga'],
   bonus:{k:'nodeath',t:'Completa la missione senza usare riserve'},
   steps:[
-    {k:'kill',n:14,allies:3,t:'Sfonda la linea nemica',foes:[['fante',3,'B',10],['assalto',2,'A',9]],flow:{k:['fante','assalto','fante','scudato','granatiere'],max:8,every:1.6,tot:99},say:[[1,'Vega','Tutto quello che resta del Presidio è qui. Avanti!']],end:['Vega','Linea spezzata. Fai saltare quel portone.']},
+    {k:'kill',n:8,allies:3,t:'Sfonda la linea nemica',foes:[['fante',3,'B',10],['assalto',2,'A',9]],flow:{k:['fante','assalto','fante','scudato','granatiere'],max:8,every:1.6,tot:99},say:[[1,'Vega','Tutto quello che resta del Presidio è qui. Avanti!']],end:['Vega','Linea spezzata. Fai saltare quel portone.']},
     {k:'plant',at:['bomb1'],sec:5,fuse:9,allies:3,t:'Apri una breccia',foes:[['corazzato',1,'bomb1',6],['fante',2,'bomb1',8]],flow:{k:['segugio','fante'],max:6,every:5,tot:8},end:['Sarti','I due terminali si controllano a vicenda: fermateli uno dopo l’altro, in fretta.']},
     {k:'hack',at:['hack1','hack2'],sec:14,lim:170,allies:3,t:'Blocca i due terminali',flow:{k:['fante','segugio','assalto','torretta'],max:7,every:4,tot:14},say:[[3,'ORACOLO','FALCO. CONOSCO IL TUO BATTITO. STA ACCELERANDO.']],end:['Bit','Bloccati! Il nucleo è nudo. Resta solo il cane da guardia.']},
     {k:'boss',who:'titano',name:'Titano alfa',at:'boss',hpK:1.05,allies:3,t:'Elimina il Titano alfa',flow:{k:['fante','segugio'],max:5,every:7,tot:12},end:['Sarti','Adesso il codice. Tenete il punto centrale: ORACOLO userà tutto ciò che ha.']},
@@ -6682,7 +6682,7 @@ const MISSIONS=[
   objs:['Apri la strada sul corso','Riprendi le tre piazze','Libera Nina e Ferranti','Abbatti il Demolitore','Disinnesca le cariche di Rovere','Ferma il capitano Rovere'],
   bonus:{k:'vip',v:.5,t:'Nina e Ferranti non scendono sotto metà salute'},
   steps:[
-    {k:'kill',n:12,allies:3,t:'Apri la strada sul corso',foes:[['fante',3,'B',9],['assalto',1,[0,18],7]],flow:{k:['fante','assalto','fante','scudato'],max:7,every:1.8,tot:99},say:[[1,'Vega','Avanti, Presidio! Casa per casa.']],end:['Vega','Il corso è nostro. Ora le piazze: pozzo, edicola, cortile.']},
+    {k:'kill',n:8,allies:3,t:'Apri la strada sul corso',foes:[['fante',3,'B',9],['assalto',1,[0,18],7]],flow:{k:['fante','assalto','fante','scudato'],max:7,every:1.8,tot:99},say:[[1,'Vega','Avanti, Presidio! Casa per casa.']],end:['Vega','Il corso è nostro. Ora le piazze: pozzo, edicola, cortile.']},
     {k:'hold',at:['A','B','C'],r:5.5,sec:15,allies:3,t:'Riprendi le tre piazze',foes:[['fante',2,'A',6],['assalto',1,'B',6],['scudato',1,'C',6]],flow:{k:['fante','assalto','granatiere','fante'],max:7,every:3.4,tot:99},end:['Bit','Rovere tiene Nina nell’androne e Ferranti in fondo al cortile.']},
     {k:'rescue',at:[[-12,-12],'bomb2'],to:'vip',nm:['Nina','Ferranti'],allies:2,t:'Libera Nina e Ferranti e portali alla bottega',foes:[['corazzato',1,[-10,-6],5],['fante',2,[-12,-12],7],['assalto',2,'bomb2',7]],flow:{k:['fante','segugio'],max:5,every:6,tot:12},
       say:[[2,'Nina','Se mi sentite: sono viva, e molto arrabbiata!']],end:['Ferranti','Sentite tremare i vetri? Quello non è un tram.']},
@@ -7052,14 +7052,17 @@ const nearAny=(x,z)=>{let d=player.alive?Math.hypot(player.pos.x-x,player.pos.z-
 const nPl=()=>(player.alive?1:0)+[...MP.remotes.values()].filter(r=>r.alive).length;
 
 function groupSpawn(S,g){const [k,c,at,rad,o={}]=g,p=place(at||'B'),mk=S.s.mark,marked=mk&&(mk===k||mk.includes&&mk.includes(k)),n=marked?c:scl(c);
-  for(let i=0;i<n;i++){if(!marked&&foesAlive()>15)break;const s=mnSpot(p[0],p[1],marked?0:1.5,rad||8,clearOf(S.i?15:20)),u=foe(k,Object.assign({x:s[0],z:s[1]},o));
+  for(let i=0;i<n;i++){if(!marked&&foesAlive()>9)break;const s=mnSpot(p[0],p[1],marked?0:1.5,rad||8,clearOf(S.s.quiet?SEE+3:S.i?15:20));if(S.s.quiet&&!marked&&nearAny(s[0],s[1]).d<SEE)continue; // no room far enough from the players: better one sentry less
+    const u=foe(k,Object.assign({x:s[0],z:s[1]},o));
     u.goal=p;u.gr=rad||8;if(marked||S.s.k==='clear'){u.mk=1;S.u.push(u);}
-    if(S.s.quiet&&u.K){u.sl=1;u.h0=u.hp;u.hp=u.maxHp=Math.min(u.hp,32);u.p0=s;u.p1=mnSpot(s[0],s[1],3,8);u.sy=Math.random()*6.283;u.wt=rand(0,4);}}}
+    if(S.s.quiet&&u.K){u.sl=1;u.h0=u.hp;u.hp=u.maxHp=Math.min(u.hp,32);u.p0=s;u.p1=mnSpot(s[0],s[1],3,8);{const q=nearAny(s[0],s[1]).p;u.sy=Math.atan2(s[0]-q.x,s[1]-q.z)+rand(-.8,.8);}u.wt=rand(3,6);}}}
 function flowSpot(){const l=MAP.spawn.slice(1).map(s=>({s,d:nearAny(s[0],s[1]).d+Math.random()*25})).filter(o=>o.d>24).sort((a,b)=>a.d-b.d),s=(l[(Math.random()*Math.min(3,l.length))|0]||{s:MAP.spawn[1]}).s;return mnSpot(s[0],s[1],0,5,clearOf(18));}
 function flowTick(S,dt){const f=S.s.flow;if(!f||S.fl<=0||(S.s.quiet&&CP.quiet))return;
-  S.fc-=dt;if(S.fc>0)return;const mx=Math.min(14,f.max*Math.min(1.25,dm().n)*(1+.25*(players()-1)));if(foesAlive()-S.u.filter(u=>u.alive&&u.mk).length>=mx)return;
-  S.fc=f.every*rand(.7,1.3)/dm().n;S.fl--;const s=flowSpot(),u=foe(f.k[(Math.random()*f.k.length)|0],{x:s[0],z:s[1]});
+  S.fc-=dt;if(S.fc>0)return;const mx=Math.min(10,Math.max(2,f.max*.6)*Math.min(1.25,dm().n)*(1+.25*(players()-1)));if(foesAlive()-S.u.filter(u=>u.alive&&u.mk).length>=mx)return;
+  S.fc=f.every*rand(.9,1.4)*(1+(S.fn=(S.fn||0)+1)*.25)/dm().n;S.fl--;const s=flowSpot(),any=()=>f.k[(Math.random()*f.k.length)|0];let k=any();if(LIGHT.test(k))k=any(); // they thin out, and drones and dogs are the exception
+  const u=foe(k,{x:s[0],z:s[1]});
   const go=S.s.k==='protect'||S.s.k==='hold'||S.s.k==='survive'?S.g:null;if(go&&u.K&&Math.random()<.6){u.goal=mnSpot(go[0],go[1],0,6);u.gr=6;}}
+const SEE=19,LIGHT=/^(scout|seeker|bomber|segugio)$/; // SEE: metres at which a sentry notices somebody standing
 // sentries: they walk their round and only look ahead; seeing you (or a companion being hit nearby) raises the alarm
 const wake=n=>{n.sl=0;n.hold=false;const lost=n.maxHp-n.hp;n.maxHp=n.h0;n.hp=n.h0-lost;}; // off guard one shot to the head is enough; awake it has its full health
 function sleepTick(dt){let up=null;
@@ -7067,10 +7070,10 @@ function sleepTick(dt){let up=null;
     const g=n.wt>0?null:n.p1;let v=0;n.wt-=dt;
     if(g){const d=Math.hypot(g[0]-p.x,g[1]-p.z);if(d<1||n.wt<-12){n.wt=rand(2,5);[n.p0,n.p1]=[n.p1,n.p0];}else if(mnDir(p.x,p.z,g[0],g[1],_mn)){v=1.5;n.sy+=angDiff(Math.atan2(_mn.x,_mn.z),n.sy)*Math.min(1,dt*4);}}
     n.vel.x=v?Math.sin(n.sy)*v:0;n.vel.z=v?Math.cos(n.sy)*v:0;n.yaw=n.sy;n.obj.rotation.y=n.sy;
-    let s=n.hp<n.maxHp?9:0;const see=(q,c,cr)=>{const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz),k=cr>.5?.55:1;if(d>24*k)return;
-      const f=(dx*Math.sin(n.sy)+dz*Math.cos(n.sy))/(d||1);if(d<3.2||(f>.35&&!segBlocked(n.eye.set(p.x,p.y+1.6,p.z),c)))s+=d<7?3:1;};
+    let s=n.hp<n.maxHp?9:0;const see=(q,c,cr)=>{const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d>SEE*(cr>.5?.5:1))return;
+      const f=(dx*Math.sin(n.sy)+dz*Math.cos(n.sy))/(d||1);if(d<2||(f>.5&&!segBlocked(n.eye.set(p.x,p.y+1.6,p.z),c)))s=Math.max(s,(d<5?1.6:d<11?.65:.33)*(cr>.5?.6:1));};
     if(player.alive)see(player.pos,chest,player.crouchT);for(const r of MP.remotes.values())if(r.alive)see(r.pos,r.chest,r.crouch);
-    n.al=clamp((n.al||0)+(s?s*dt*1.6:-dt*.5),0,1);if(n.al>=1)up=n;}
+    n.al=clamp((n.al||0)+(s?s*dt:-dt*.3),0,1);if(n.al>=1)up=n;}
   if(!up)return;const q=up.obj.position; // the ones around him wake up too
   for(const n of npcs)if(n.sl&&(n===up||Math.hypot(n.obj.position.x-q.x,n.obj.position.z-q.z)<26)){wake(n);n.goal=null;n.fireT=rand(.4,1.4);}
   if(CP.quiet){CP.quiet=false;banner('ALLARME','Ti hanno scoperto',2.4);radio('Vega','Ti hanno visto! Addio sorpresa: spara e muoviti.');SND.beep(4);}
@@ -7172,7 +7175,7 @@ function squadBack(){const [x,z]=CP.cp;toCheck(x,z);mpEv(['tc',r2(x),r2(z)]);} /
 function toCheck(x,z){if(!player.alive)return;const s=mnSpot(x,z,0,3);player.pos.set(s[0],0,s[1]);player.vel.set(0,0,0);player.vault=null;}
 NETA.tc=(x,z)=>{if(Number.isFinite(x)&&Number.isFinite(z))toCheck(x,z);};
 function stepStart(i,again){
-  const q0=CP.S,s=CP.m.steps[i],q=nearAny(...MAP.spawn[0]).p,S=CP.S={s,i,t:0,u:[],pts:[],fl:s.flow?Math.round(s.flow.tot*(1+.3*(players()-1))):0,fc:2.5,say:again?[]:(s.say||[]).map(x=>x.slice()),g:null,shT:4,blT:2};CP.i=i;
+  const q0=CP.S,s=CP.m.steps[i],q=nearAny(...MAP.spawn[0]).p,S=CP.S={s,i,t:0,u:[],pts:[],fl:s.flow?s.k==='kill'?99:Math.ceil(Math.min(12,s.flow.tot)*.55*(1+.3*(players()-1))):0,fc:2.5,say:again?[]:(s.say||[]).map(x=>x.slice()),g:null,shT:4,blT:2};CP.i=i;
   if(!again){CP.cp=i?mnNear(q.x,q.z):MAP.spawn[0].slice();const v=CP.vip&&CP.vip.obj.position;CP.vp=v?[v.x,v.z]:null;}
   else{CP.old=q0; // checkpoint: the field is cleared and the step begins again
     for(const n of npcs.slice())if(!n.alive||n.team!=='a'||n.K.still)removeSoldier(n);drones.slice().forEach(removeDrone);for(const b of bolts){b.on=false;b.m.visible=false;}
@@ -7649,7 +7652,7 @@ function loadout(){return kitOf(PROF.cls);}
 const W0=W.map(w=>({dmg:w.dmg,kick:w.kick,spread:w.spread,adsSpread:w.adsSpread,bloom:w.bloom,reload:w.reload,mag:w.mag,res0:w.res0,resMax:w.resMax}));
 function tuneWeapon(i,plain){
   const w=W[i],u=plain?{}:PROF.upg[w.id]||{},q=upgFor(w);Object.assign(w,W0[i]);
-  applyAtt(w,plain?{}:PROF.att[w.id]||{});
+  applyAtt(w,plain?{}:PROF.att[w.id]||{});if(plain&&w.dmgD)w.dmg=w.dmgD; // dmgD: damage in a duel, where nothing but a head shot or the sniper rifle may kill at once
   if(q[0]==='mag'){w.res0+=u.mag||0;w.resMax+=u.mag||0;return;} // thrown things: one more in the pocket per level
   const c=1-.08*(u.ctl||0);w.dmg*=1+.04*(u.dmg||0);w.kick*=c;w.spread*=c;w.bloom*=c;w.reload/=1+.07*(u.rel||0);if(u.mag&&isFinite(w.mag))w.mag=Math.ceil(w.mag*(1+.1*u.mag));
 }

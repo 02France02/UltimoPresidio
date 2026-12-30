@@ -1,6 +1,6 @@
 # Architettura — Ultimo Presidio
 
-> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v1.5**.
+> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v1.5.1**.
 > Se questo testo e il codice non dicono la stessa cosa, ha ragione il codice.
 
 ## 1. Panoramica e costruzione
@@ -306,7 +306,7 @@ Passi introdotti nella v1.5 (tutti di vicinanza o di fuoco):
 - XP per il livello `l`: giocatore 2500 + 900 × (l−1), classe 2500 + 1500 × (l−1).
 - Si parte con 300 crediti. Potenziamenti (Danno, Controllo, Ricarica, Capienza) fino a 3 livelli.
 - Accessori: mirino, volata, caricatore, impugnatura.
-- Nel duello corazze, potenziamenti e accessori non valgono. I tratti di classe restano attivi.
+- Nel duello corazze, potenziamenti e accessori non valgono; `dmgD` è il danno di un'arma nel duello, se diverso (ascia 70, balestra 75). I tratti di classe restano attivi.
 - Non ci sono soldi veri. I progressi restano nel browser.
 
 ### 6.9 Distruzione (`31-wreck.js`)

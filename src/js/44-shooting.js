@@ -52,7 +52,7 @@ function hitscan(w,o,dir,k=1,pen=w.pen||0,gone=0){ // k: damage left, pen: what 
   if(duel())for(const r of MP.remotes.values())if(r.alive&&r.s&&bodyHit(r.obj,r.s.b,o,dir,dist)){dist=BH.t;z=BH.z;dr=so=null;pr=r;}
   const end=_e.copy(o).addScaledVector(dir,dist),dmg=wDmg(w,dist+gone)*k;
   const through=(skip,left)=>hitscan(w,end.clone().addScaledVector(dir,skip),dir.clone(),k*left,pen-1,gone+dist+skip);
-  if(pr||so){const u=pr||so,D=dmg*(z<0?sm:w.melee&&z?1:ZK[z]);if(pr)bloodSpray(end,dir,9);else hitFx(so,end,dir);markHit(z===0);
+  if(pr||so){const u=pr||so,D=dmg*(z<0?sm:w.melee&&(z||duel())?1:ZK[z]);if(pr)bloodSpray(end,dir,9);else hitFx(so,end,dir);markHit(z===0);
     if(z===0&&w.pellets>1){let q=pelH.find(q=>q.u===u);if(!q)pelH.push(q={u,n:0,dmg:0,d:dist+gone,dir:dir.clone(),end:end.clone()});q.n++;q.dmg+=D;}
     else dealBody(u,D,dir,z?0:w.melee?1:dist+gone<=w.hs?2:3,end);
     if(so&&pen>1&&!so.K.metal)return through(.8,.7);}
