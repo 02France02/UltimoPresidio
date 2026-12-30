@@ -41,7 +41,7 @@ const _p2={};function drawIcon(c,d,x,y,w,vb,col){const p=_p2[d]||(_p2[d]=new Pat
 const skGlyph=k=>{k=String(k||'');for(const [r,g] of [[/cur|med|heal|soin|ripr/,'heal'],[/torr|turr|sentin/,'turret'],[/scud|shield|armor|corazz|barr/,'shield'],[/ombra|occult|mimet|invis|cloak/,'ghost'],[/scan|radar|sonar|uav|vist|occhi/,'eye'],[/scatt|dash|corsa|sprint|adren/,'run'],[/riforn|cass|ammo|suppl|muniz/,'box'],[/foc|mira|aim|conc|fiato/,'target'],[/furia|rage|fire|fuoc|incend/,'flame']])if(r.test(k))return g;return 'bolt';}; // ability id -> glyph
 // little portrait for the radio, drawn from the name (known cast, otherwise a helmet)
 function portrait(c,who,S){
-  const n=String(who||'').toLowerCase(),vega=n.includes('vega'),bit=n.includes('bit'),foe=/corvo|nero|nemic|oracolo|titano|falcone/.test(n),col=foe?'#ff5a4a':bit?'#5fe0ff':'#ffb866',k=S/56;
+  const n=String(who||'').toLowerCase(),vega=n.includes('vega'),bit=n.includes('bit'),foe=/corvo|nero|nemic|oracolo|titano|falcone|dogana|adler/.test(n),col=foe?'#ff5a4a':bit?'#5fe0ff':'#ffb866',k=S/56;
   c.save();c.scale(k,k);c.clearRect(0,0,56,56);const g=c.createLinearGradient(0,0,0,56);g.addColorStop(0,foe?'#4a1510':bit?'#12404c':'#4a3216');g.addColorStop(1,'#0a0f14');c.fillStyle=g;c.fillRect(0,0,56,56);
   const E=(x,y,a,b,f)=>{c.beginPath();c.ellipse(x,y,a,b,0,0,6.283);c.fillStyle=f;c.fill();},P=(d,f)=>{c.fillStyle=f;c.fill(new Path2D(d));};
   if(vega)P('M14 26Q12 8 28 7Q44 8 42 26L43 42H37V24H19V42H13Z','#2a1a12');

@@ -44,7 +44,7 @@ function mnDir(x,z,gx,gz,out){ // direction to walk from (x,z) to reach the goal
 // ---- orders: n.goal=[x,z], n.gr = how close is enough. The unit's own AI follows them; this steps in when it is not getting nearer.
 const _mn={x:0,z:0};
 function goalAssist(dt){
-  for(const n of npcs){if(!n.alive||!n.goal||n.sl)continue;
+  for(const n of npcs){if(!n.alive||!n.goal||n.sl||n.K.still)continue; // still: it moves by its own rules (civilians, the van) and must be able to wait
     const p=n.obj.position,g=n.goal;
     if(Math.hypot(p.x-g[0],p.z-g[1])<(n.gr||3)){n.gt=0;n.gd=1e9;if(n.gh>0){n.gh=0;n.hold=false;}continue;}
     if(n.gx!==g[0]||n.gz!==g[1]){n.gx=g[0];n.gz=g[1];n.gd=1e9;n.gt=0;}

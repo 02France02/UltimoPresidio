@@ -97,6 +97,7 @@
   .brf{display:flex;gap:22px;align-items:flex-start;margin:6px 0 4px}.brf>:first-child{flex:1;margin-top:0}.brf h4{margin-top:0}
   .plan{width:170px;height:170px;flex:none;background:rgba(0,0,0,.35)}
   .det ol{margin:0;padding-left:20px}.det li{margin-bottom:5px}.det ol li::marker{color:var(--acc);font-weight:700}
+  .cps{margin:0 0 8px}.ov .cps>div>button{line-height:1.15}.ov .cps>div>button:not([aria-pressed=true]){background:rgba(10,13,16,.72)}.ov .cps small{display:block;font-size:12px;color:inherit;opacity:.8}.ov .cpd{margin:0 0 8px;font-size:14px;color:var(--mut)}
   .bon{margin-top:10px!important;font-size:14px;color:var(--mut)!important}
   .seg{margin-top:12px}.seg>span,.att>span{display:block;font-size:14px;color:var(--mut);margin-bottom:5px}
   .seg>div{display:flex;gap:2px}
@@ -228,6 +229,7 @@
     #accf .fld{gap:10px}.ov #accf .inp{width:62%;height:40px}#accf p{font-size:13px;margin:0}#accf .btn{min-height:44px;font-size:17px;padding:8px 16px}
   }
   @media (max-height:340px){
+    .cpd{display:none}.ov .cps>div>button{font-size:13px;padding:3px 4px}.ov .cps small{font-size:11px}
     #mtop,.shead,.ov #mprof{height:44px}body .ov .logo{font-size:36px}
     #s_home{grid-template-columns:minmax(0,56%) minmax(0,1fr);gap:0 18px}.hl{align-self:start}.ov .hn button{min-height:44px;padding:3px 4px}.hn b{font-size:18px}
     #h_card{display:none}.ov #start{position:absolute;right:var(--px);bottom:54px;width:calc(44% - var(--px) - 18px);min-height:58px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}

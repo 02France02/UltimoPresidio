@@ -172,8 +172,9 @@ const STORF=surf(BODY.torsoF),SHEADF=surf(HEAD.map(k=>{const w=k[0]>.03&&k[0]<.1
   SCOAT=surf([[.60,0,.60,-.004,.196,.150,.168,2.3],[.75,0,.75,-.004,.190,.138,.162,2.3],[.92,0,.92,0,.184,.120,.144,2.3],[1.0,0,1.0,0,.162,.113,.120,2.3],[1.07,0,1.07,0,.142,.108,.103,2.3],[1.14,0,1.14,0,.140,.110,.101,2.3],[1.22,0,1.22,.004,.154,.130,.105,2.3],[1.275,0,1.275,.006,.164,.141,.108,2.3],[1.34,0,1.34,0,.172,.120,.109,2.3],[1.39,0,1.39,-.009,.162,.090,.099,2.2],[1.43,0,1.43,-.014,.108,.070,.080,2.1],[1.452,0,1.452,-.013,.082,.062,.068,2]]),
   coatA=y=>.14+.42*smooth(1.16,1.42,y)+.16*smooth(.95,.6,y); // half opening at the front
 const wrCoat=(x,y)=>y>.99?wrTorso(x,y):['hip',x>0?'thL':'thR',.9*smooth(.95,.70,y)*smooth(.0,.05,Math.abs(x))];
-const fillCivil=function*(a){
-  const top=!LD,W=0xb9bcb8,SH=0x7f97ac,TR=0x2b3038,SKN=0xd2a184,HR=0x2c1a10;
+const TOWN=[[0x6b4a30,0xa89a82,0x2e3a4c,0xc08e6c,0x3a2a1e],[0x3f5244,0xb9a98c,0x3b3129,0xd2a184,0x6a4a2c]]; // people of the old town: coat, shirt, trousers, skin, hair
+const fillCivil=function*(a,[W,SH,TR,SKN,HR]=[0xb9bcb8,0x7f97ac,0x2b3038,0xd2a184,0x2c1a10]){
+  const top=!LD;
   a(wrTorso,tube(STORF,{ss:lq([.90,.94,.99,1.06,1.14,1.22,1.275,1.33,1.38,1.42,1.45],[.90,1.0,1.1,1.22,1.32,1.42,1.45],[.9,1.2,1.44]),n:lq(18,11,8),f:fTor}),SH,SF.cloth);a('chest',band(STORF,1.435,1.475,.010,{n:lq(16,10,6),a0:.3,a1:5.98}),SH,SF.cloth);
   a('hip',tube(STORF,{ss:lq([.825,.85,.89,.945],[.83,.88,.945],[.84,.94]),n:lq(18,11,8),c0:.02,f:()=>-.004}),TR,SF.cloth);
   yield;
@@ -206,7 +207,7 @@ let shapeMap='';
 const kindBones=k=>k==='corazzato'?JBON:SBON;
 function* shapeMake(kind,team,v,l){ // builds (or finds) one weight of one shape, a slice at a time
   if(shapeMap!==MAP.id){shapeMap=MAP.id;for(const k in RIGS)if(/^(sold|hound|turret|titan)/.test(k)&&!k.includes(MAP.id)){RIGS[k].geo.dispose();delete RIGS[k];}} // the uniforms of the old map
-  const g=rigMake('sold:'+kind+team+MAP.id+v+'|'+l,kindBones(kind),kind==='civile'?fillCivil:fillSoldier(kind,palOf(team),v,team==='a'),1.7,.95);
+  const g=rigMake('sold:'+kind+team+MAP.id+v+'|'+l,kindBones(kind),kind==='civile'?fillCivil:kind==='paesano'?a=>fillCivil(a,TOWN[v-1]):kind==='fuggitivo'?fillSoldier('fante',{...palOf(team),uni:0xd8620f,vest:0x35200f,pack:0x5a3a1c},v):fillSoldier(kind,palOf(team),v,team==='a'),1.7,.95);
   for(;;){let r;LD=l;try{r=g.next();}finally{LD=1;}if(r.done)return r.value;yield;}
 }
 function shapeOf(...a){const g=shapeMake(...a);for(;;){const r=g.next();if(r.done)return r.value;}}

@@ -226,6 +226,7 @@
   .brf{display:flex;gap:22px;align-items:flex-start;margin:6px 0 4px}.brf>:first-child{flex:1;margin-top:0}.brf h4{margin-top:0}
   .plan{width:170px;height:170px;flex:none;background:rgba(0,0,0,.35)}
   .det ol{margin:0;padding-left:20px}.det li{margin-bottom:5px}.det ol li::marker{color:var(--acc);font-weight:700}
+  .cps{margin:0 0 8px}.ov .cps>div>button{line-height:1.15}.ov .cps>div>button:not([aria-pressed=true]){background:rgba(10,13,16,.72)}.ov .cps small{display:block;font-size:12px;color:inherit;opacity:.8}.ov .cpd{margin:0 0 8px;font-size:14px;color:var(--mut)}
   .bon{margin-top:10px!important;font-size:14px;color:var(--mut)!important}
   .seg{margin-top:12px}.seg>span,.att>span{display:block;font-size:14px;color:var(--mut);margin-bottom:5px}
   .seg>div{display:flex;gap:2px}
@@ -357,6 +358,7 @@
     #accf .fld{gap:10px}.ov #accf .inp{width:62%;height:40px}#accf p{font-size:13px;margin:0}#accf .btn{min-height:44px;font-size:17px;padding:8px 16px}
   }
   @media (max-height:340px){
+    .cpd{display:none}.ov .cps>div>button{font-size:13px;padding:3px 4px}.ov .cps small{font-size:11px}
     #mtop,.shead,.ov #mprof{height:44px}body .ov .logo{font-size:36px}
     #s_home{grid-template-columns:minmax(0,56%) minmax(0,1fr);gap:0 18px}.hl{align-self:start}.ov .hn button{min-height:44px;padding:3px 4px}.hn b{font-size:18px}
     #h_card{display:none}.ov #start{position:absolute;right:var(--px);bottom:54px;width:calc(44% - var(--px) - 18px);min-height:58px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}
@@ -5271,8 +5273,9 @@ const STORF=surf(BODY.torsoF),SHEADF=surf(HEAD.map(k=>{const w=k[0]>.03&&k[0]<.1
   SCOAT=surf([[.60,0,.60,-.004,.196,.150,.168,2.3],[.75,0,.75,-.004,.190,.138,.162,2.3],[.92,0,.92,0,.184,.120,.144,2.3],[1.0,0,1.0,0,.162,.113,.120,2.3],[1.07,0,1.07,0,.142,.108,.103,2.3],[1.14,0,1.14,0,.140,.110,.101,2.3],[1.22,0,1.22,.004,.154,.130,.105,2.3],[1.275,0,1.275,.006,.164,.141,.108,2.3],[1.34,0,1.34,0,.172,.120,.109,2.3],[1.39,0,1.39,-.009,.162,.090,.099,2.2],[1.43,0,1.43,-.014,.108,.070,.080,2.1],[1.452,0,1.452,-.013,.082,.062,.068,2]]),
   coatA=y=>.14+.42*smooth(1.16,1.42,y)+.16*smooth(.95,.6,y); // half opening at the front
 const wrCoat=(x,y)=>y>.99?wrTorso(x,y):['hip',x>0?'thL':'thR',.9*smooth(.95,.70,y)*smooth(.0,.05,Math.abs(x))];
-const fillCivil=function*(a){
-  const top=!LD,W=0xb9bcb8,SH=0x7f97ac,TR=0x2b3038,SKN=0xd2a184,HR=0x2c1a10;
+const TOWN=[[0x6b4a30,0xa89a82,0x2e3a4c,0xc08e6c,0x3a2a1e],[0x3f5244,0xb9a98c,0x3b3129,0xd2a184,0x6a4a2c]]; // people of the old town: coat, shirt, trousers, skin, hair
+const fillCivil=function*(a,[W,SH,TR,SKN,HR]=[0xb9bcb8,0x7f97ac,0x2b3038,0xd2a184,0x2c1a10]){
+  const top=!LD;
   a(wrTorso,tube(STORF,{ss:lq([.90,.94,.99,1.06,1.14,1.22,1.275,1.33,1.38,1.42,1.45],[.90,1.0,1.1,1.22,1.32,1.42,1.45],[.9,1.2,1.44]),n:lq(18,11,8),f:fTor}),SH,SF.cloth);a('chest',band(STORF,1.435,1.475,.010,{n:lq(16,10,6),a0:.3,a1:5.98}),SH,SF.cloth);
   a('hip',tube(STORF,{ss:lq([.825,.85,.89,.945],[.83,.88,.945],[.84,.94]),n:lq(18,11,8),c0:.02,f:()=>-.004}),TR,SF.cloth);
   yield;
@@ -5305,7 +5308,7 @@ let shapeMap='';
 const kindBones=k=>k==='corazzato'?JBON:SBON;
 function* shapeMake(kind,team,v,l){ // builds (or finds) one weight of one shape, a slice at a time
   if(shapeMap!==MAP.id){shapeMap=MAP.id;for(const k in RIGS)if(/^(sold|hound|turret|titan)/.test(k)&&!k.includes(MAP.id)){RIGS[k].geo.dispose();delete RIGS[k];}} // the uniforms of the old map
-  const g=rigMake('sold:'+kind+team+MAP.id+v+'|'+l,kindBones(kind),kind==='civile'?fillCivil:fillSoldier(kind,palOf(team),v,team==='a'),1.7,.95);
+  const g=rigMake('sold:'+kind+team+MAP.id+v+'|'+l,kindBones(kind),kind==='civile'?fillCivil:kind==='paesano'?a=>fillCivil(a,TOWN[v-1]):kind==='fuggitivo'?fillSoldier('fante',{...palOf(team),uni:0xd8620f,vest:0x35200f,pack:0x5a3a1c},v):fillSoldier(kind,palOf(team),v,team==='a'),1.7,.95);
   for(;;){let r;LD=l;try{r=g.next();}finally{LD=1;}if(r.done)return r.value;yield;}
 }
 function shapeOf(...a){const g=shapeMake(...a);for(;;){const r=g.next();if(r.done)return r.value;}}
@@ -6322,7 +6325,7 @@ function mnDir(x,z,gx,gz,out){ // direction to walk from (x,z) to reach the goal
 // ---- orders: n.goal=[x,z], n.gr = how close is enough. The unit's own AI follows them; this steps in when it is not getting nearer.
 const _mn={x:0,z:0};
 function goalAssist(dt){
-  for(const n of npcs){if(!n.alive||!n.goal||n.sl)continue;
+  for(const n of npcs){if(!n.alive||!n.goal||n.sl||n.K.still)continue; // still: it moves by its own rules (civilians, the van) and must be able to wait
     const p=n.obj.position,g=n.goal;
     if(Math.hypot(p.x-g[0],p.z-g[1])<(n.gr||3)){n.gt=0;n.gd=1e9;if(n.gh>0){n.gh=0;n.hold=false;}continue;}
     if(n.gx!==g[0]||n.gz!==g[1]){n.gx=g[0];n.gz=g[1];n.gd=1e9;n.gt=0;}
@@ -6484,13 +6487,20 @@ function domOrders(){ // attack what is not ours, leave one behind on what is
 }
 // ---------------------------------------------------------------- 1v1 duel (online only)
 MODES.duel={name:'Duello 1v1',desc:'Uno contro uno: niente nemici, vince chi fa più eliminazioni.',noFoes:true,start(){banner('1V1','Vince chi fa più eliminazioni allo scadere del tempo',3);},tick(dt){duelTick(dt);}};
-/* ================================================================== CAMPAIGN: the eight missions (data only; the engine is 63-objectives.js) */
+/* ================================================================== CAMPAIGNS AND THEIR MISSIONS (data only; the engine is 63-objectives.js) */
+const CAMPAIGNS=[
+  {id:'oracolo',name:'ORACOLO',desc:'La mente che comanda i droni è stata rubata. Inseguila fino al nucleo.'},
+  {id:'assedio',name:'Quartiere Vecchio',desc:'Una colonna in fuga tiene in ostaggio il centro storico. Libera la gente e le strade.'},
+  {id:'corvo',name:'Caccia al Corvo',desc:'Il nemico è in rotta, i suoi capi no. Trovali uno per uno, fino al comandante.'},
+];
+// One flat list, campaign by campaign (c), in the order in which they open; n: number inside the campaign, d: how hard it hits when it is not n (campDiff).
 // objs: summary for the menus. bonus: the third star. steps: see OBJ in 63-objectives.js for the kinds and their fields.
 //   common fields  t title, foes [[kind, how many, place, radius, options]], flow {k:[kinds], max alive, every s, tot} reinforcements,
-//                  say [[delay, who, text]] at the start, end [who, text] when done, lim seconds (then the step restarts), quiet: sentries asleep until they notice you, allies: bots that follow you
+//                  say [[delay, who, text]] at the start, end [who, text] when done, lim seconds (then the step restarts), quiet: sentries asleep until they notice you, allies: bots that follow you,
+//                  park [x,z,yaw]: the van standing there during the step
 //   places         names in MAP.pts, 's0'...'s5' (MAP.spawn), 'k0'... (inside a bunker), or [x,z]
 const MISSIONS=[
-{id:'m1',n:1,name:'Porta di servizio',map:'deposito',xp:500,cr:400,
+{id:'m1',c:'oracolo',n:1,name:'Porta di servizio',map:'deposito',xp:500,cr:400,
   brief:'Corvo Nero ha rubato ORACOLO, la mente che comanda i droni, e lo sta spostando a pezzi. Il primo passa dal Deposito 7. Entra senza farti sentire, copia i registri di carico e scopri dove è diretto.',
   objs:['Raggiungi il terminale di carico','Copia e trasmetti i registri','Sblocca i cancelli','Elimina il Custode ed esci'],
   bonus:{k:'quiet',t:"Arriva al terminale senza far scattare l'allarme"},
@@ -6509,7 +6519,7 @@ const MISSIONS=[
       say:[[1,'Vega','Corazza pesante e mitragliatrice. Girale attorno, non restargli davanti.']],end:['Vega','Custode a terra. Vai al punto di estrazione.']},
     {k:'exit',at:'extract',t:"Raggiungi l'estrazione",flow:{k:['fante','scout'],max:4,every:5,tot:8},say:[[1,'Vega','Fumo verde a terra. Ti aspetto lì.']]}]},
 
-{id:'m2',n:2,name:'Linea spezzata',map:'deposito',xp:650,cr:500,
+{id:'m2',c:'oracolo',n:2,name:'Linea spezzata',map:'deposito',xp:650,cr:500,
   brief:'Il Deposito 7 è ancora il nodo di comunicazione dei droni nel settore. Spegni i disturbatori, riapri il nostro collegamento e fai saltare le scorte. Sanno che torni: aspettati il peggio.',
   objs:['Distruggi tre disturbatori','Difendi il ripetitore','Mina le due scorte','Abbatti il Titano di guardia','Esci prima che salti tutto'],
   bonus:{k:'time',v:480,t:'Completa la missione in meno di 8 minuti'},
@@ -6524,7 +6534,7 @@ const MISSIONS=[
       say:[[1,'Vega','Camminatore da guerra! Tieni una copertura solida fra te e lui.'],[14,'Bit','Quando si ferma a sparare è lento a girarsi. Approfittane.']],end:['Vega','Titano abbattuto! Le fiamme arrivano al carburante: via di lì!']},
     {k:'exit',at:'extract',lim:70,t:'Esci prima che salti tutto',blast:1,flow:{k:['fante'],max:3,every:6,tot:5},say:[[1,'Vega','Corri, Falco, corri!']]}]},
 
-{id:'m3',n:3,name:'Pioggia nera',map:'citta',xp:700,cr:550,
+{id:'m3',c:'oracolo',n:3,name:'Pioggia nera',map:'citta',xp:700,cr:550,
   brief:'La dottoressa Livia Sarti ha progettato ORACOLO. Corvo Nero la tiene a Porto Vecchio perché lo riaccenda. È notte, piove, e i tiratori controllano le strade. Trovala e portala fuori viva.',
   objs:['Elimina i tiratori','Affronta il Carceriere e apri la cella','Scorta la dottoressa e recupera i suoi appunti',"Portala all'estrazione"],
   bonus:{k:'vip',v:.5,t:'La dottoressa non scende sotto metà salute'},
@@ -6539,7 +6549,7 @@ const MISSIONS=[
     {k:'survive',sec:50,at:'B',vip:1,t:'Resisti al contrattacco',flow:{k:['fante','assalto','bomber','fante','scudato'],max:7,every:2.8,tot:99},say:[[1,'Vega','Il mezzo è a un minuto. Tenetela al centro.'],[25,'Vega','Trenta secondi!']],end:['Vega','Adesso! Portala fuori.']},
     {k:'escort',to:'extract',vip:1,t:"Porta la dottoressa all'estrazione",flow:{k:['fante','scout','assalto'],max:5,every:4.5,tot:14},say:[[3,'Sarti','Il nucleo è al nord, nella base artica. Ma prima dovete accecare i loro occhi in cielo.']]}]},
 
-{id:'m4',n:4,name:'Ali di ferro',map:'citta',xp:850,cr:650,
+{id:'m4',c:'oracolo',n:4,name:'Ali di ferro',map:'citta',xp:850,cr:650,
   brief:'Un elicottero d’attacco, il Falcone, tiene Porto Vecchio sotto tiro e copre la fuga di Corvo Nero. Le batterie antiaeree della vecchia dogana funzionano ancora: rimettile in moto e tiralo giù.',
   objs:['Spegni il radar nemico','Recupera le celle di energia','Riattiva le due batterie','Abbatti il Falcone'],
   bonus:{k:'intel',v:3,t:'Trova i tre dischi di intel'},
@@ -6552,7 +6562,7 @@ const MISSIONS=[
     {k:'boss',who:'falcone',name:'Falcone',at:'boss',t:'Abbatti il Falcone',flow:{k:['fante','assalto'],max:4,every:8,tot:12},say:[[1,'Vega','Le batterie lo tengono basso. Mira al muso e non stare all’aperto.']],end:['Vega','Giù! Il cielo è nostro.']},
     {k:'exit',at:'extract',t:"Raggiungi l'estrazione",flow:{k:['fante'],max:4,every:5,tot:8},say:[[1,'Bit','Nei rottami c’è una rotta: base artica, livello sotterraneo.']]}]},
 
-{id:'m5',n:5,name:'Zero assoluto',map:'artico',xp:900,cr:700,
+{id:'m5',c:'oracolo',n:5,name:'Zero assoluto',map:'artico',xp:900,cr:700,
   brief:'Il nucleo di ORACOLO si raffredda nel ghiaccio. Entra nella Base Artica con la bufera a coprirti, spegni le difese e trova chi ha la chiave del laboratorio.',
   objs:['Raggiungi la sala controllo senza farti notare','Spegni le difese','Elimina i tre ufficiali con le chiavi','Distruggi i server','Elimina il colonnello Varga','Resisti fino all’arrivo del mezzo'],
   bonus:{k:'quiet',t:"Arriva alla sala controllo senza far scattare l'allarme"},
@@ -6568,7 +6578,7 @@ const MISSIONS=[
     {k:'survive',sec:60,at:'B',t:'Resisti fino all’arrivo del mezzo',flow:{k:['segugio','fante','assalto','segugio','scout','granatiere'],max:8,every:2.5,tot:99},say:[[1,'Vega','La bufera rallenta il mezzo. Un minuto.'],[30,'Vega','Ancora trenta secondi, resisti.']],end:['Vega','Siamo sopra di te. Vai!']},
     {k:'exit',at:'extract',lim:75,t:"Raggiungi l'estrazione",flow:{k:['fante','segugio'],max:5,every:4,tot:9}}]},
 
-{id:'m6',n:6,name:'Cuore freddo',map:'artico',xp:1000,cr:800,
+{id:'m6',c:'oracolo',n:6,name:'Cuore freddo',map:'artico',xp:1000,cr:800,
   brief:'Il laboratorio è aperto, ma ORACOLO ha svegliato i Titani. Dai corrente al nostro disturbatore, porta via i moduli di memoria e ferma il camminatore che protegge il nucleo.',
   objs:['Prendi il centro della base','Difendi il generatore','Recupera i moduli di memoria','Chiudi gli accessi al laboratorio','Abbatti il Titano artico'],
   bonus:{k:'time',v:600,t:'Completa la missione in meno di 10 minuti'},
@@ -6581,18 +6591,18 @@ const MISSIONS=[
     {k:'boss',who:'titano',name:'Titano artico',at:'boss',hpK:1.1,allies:2,t:'Abbatti il Titano artico',flow:{k:['segugio','fante'],max:5,every:7,tot:12},say:[[1,'Vega','È più grosso del precedente. Dividetevi, non stategli davanti in due.']],end:['Vega','A terra. Bel lavoro a tutti.']},
     {k:'exit',at:'extract',allies:2,t:"Raggiungi l'estrazione",flow:{k:['fante','assalto','segugio'],max:5,every:4,tot:10},say:[[1,'Bit','Ho la posizione del nucleo. Preparate acqua e crema solare.']]}]},
 
-{id:'m7',n:7,name:'Sete',map:'deserto',xp:1100,cr:900,
+{id:'m7',c:'oracolo',n:7,name:'Sete',map:'deserto',xp:1100,cr:900,
   brief:'La Raffineria alimenta il nucleo di ORACOLO. Prima di colpirlo va isolato: serbatoi, presìdi, comandanti. E Corvo Nero ha un secondo Falcone a coprire il cielo.',
   objs:['Distruggi le pompe del carburante','Conquista i tre presìdi','Elimina i comandanti','Abbatti il secondo Falcone'],
   bonus:{k:'intel',v:3,t:'Trova i tre dischi di intel'},
   steps:[
-    {k:'destroy',at:['bomb1','bomb2','hack1','vip'],hp:480,nm:'Pompa',t:'Distruggi le pompe del carburante',foes:[['fante',2,'bomb1',7],['fante',2,'bomb2',7],['assalto',1,'hack1',7],['cecchino',1,'vip',8]],flow:{k:['scout','fante','seeker'],max:7,every:7,tot:10},say:[[1,'Vega','Quattro pompe. Tieniti a distanza quando saltano.']],end:['Bit','Pressione a zero. Il nucleo va a batterie.']},
+    {k:'destroy',at:['bomb1','bomb2','A','vip'],hp:480,nm:'Pompa',t:'Distruggi le pompe del carburante',foes:[['fante',2,'bomb1',7],['fante',2,'bomb2',7],['assalto',1,'A',7],['cecchino',1,'vip',8]],flow:{k:['scout','fante','seeker'],max:7,every:7,tot:10},say:[[1,'Vega','Quattro pompe. Tieniti a distanza quando saltano.']],end:['Bit','Pressione a zero. Il nucleo va a batterie.']},
     {k:'hold',at:['A','B','C'],r:5.5,sec:14,allies:2,t:'Conquista i tre presìdi',foes:[['fante',2,'A',6],['scudato',1,'B',5],['assalto',2,'C',6]],flow:{k:['fante','assalto','granatiere','fante'],max:7,every:3.2,tot:99},say:[[1,'Vega','La squadra Tasso è con te. Prendete i presìdi, nell’ordine che vuoi.']],end:['Vega','Il campo è nostro. I comandanti provano a riorganizzarsi: non glielo permettere.']},
     {k:'hunt',lim:200,allies:2,foes:[['corazzato',1,'hack2',7],['granatiere',1,'A',8],['scudato',1,'boss',8],['fante',2,'hack2',7],['fante',2,'boss',8]],mark:['corazzato','granatiere','scudato'],nm:'Comandante',t:'Elimina i comandanti',flow:{k:['fante','segugio'],max:7,every:8,tot:8},end:['Bit','Comandi in tilt. Occhio al sole: qualcosa ci sta volando dentro.']},
     {k:'boss',who:'falcone',name:'Falcone II',at:'boss',hpK:1.15,allies:2,t:'Abbatti il secondo Falcone',flow:{k:['fante','assalto'],max:5,every:7,tot:14},say:[[1,'Vega','Stavolta niente batterie. Muro alle spalle e piombo in canna.']],end:['ORACOLO','AVETE ABBATTUTO IL MIO OCCHIO. ORA VI ASCOLTO RESPIRARE.']},
     {k:'exit',at:'extract',allies:2,t:'Ripiega al punto di raccolta',flow:{k:['segugio','fante'],max:5,every:4,tot:10},say:[[1,'Vega','Riposa un’ora. Poi finiamo questa storia.']]}]},
 
-{id:'m8',n:8,name:'ORACOLO',map:'deserto',xp:1500,cr:1500,
+{id:'m8',c:'oracolo',n:8,name:'ORACOLO',map:'deserto',xp:1500,cr:1500,
   brief:'Restano poche ore prima che ORACOLO si copi su ogni drone del pianeta. Sfonda le difese della Raffineria, apri il nucleo, carica il codice della dottoressa Sarti. Poi torna a casa, Falco.',
   objs:['Sfonda la linea nemica','Apri una breccia','Blocca i due terminali','Elimina il Titano di guardia','Carica il codice di spegnimento','Fuga'],
   bonus:{k:'nodeath',t:'Completa la missione senza usare riserve'},
@@ -6605,9 +6615,154 @@ const MISSIONS=[
       say:[[10,'ORACOLO','SE MI SPEGNETE, CHI VI PROTEGGERÀ DAGLI ALTRI COME ME?'],[30,'Vega','Non rispondergli. Spara.'],[44,'ORACOLO','ASPETT—']],end:['Bit','Codice caricato! Sta morendo… e si porta dietro la raffineria.']},
     {k:'boss',who:'falcone',name:'Falcone nero',at:'boss',hpK:.8,allies:3,t:'Abbatti la scorta in fuga',flow:{k:['fante'],max:3,every:9,tot:6},say:[[1,'Vega','Il comandante di Corvo Nero prova a scappare in volo. Non farlo uscire dal settore.']],end:['Vega','È finita. FUORI DI LÌ!']},
     {k:'exit',at:'extract',lim:80,allies:3,blast:1,t:'Fuggi dalla raffineria',say:[[1,'Vega','Il nucleo esplode fra un minuto. Corri a casa, Falco!']]}]},
+
+{id:'s1',c:'assedio',n:1,name:'La bottega di Nina',map:'strade',xp:550,cr:450,
+  brief:'Dopo ORACOLO una colonna di Corvo Nero si è barricata nel Quartiere Vecchio, con la gente ancora in casa. Nina, la fruttivendola, ci ha chiamati: hanno portato via tre dei suoi. Entra senza rumore e riportali da lei.',
+  objs:['Raggiungi la bottega senza farti notare','Libera i tre prigionieri e portali da Nina','Riprendi i viveri sequestrati','Difendi la bottega','Elimina il sergente Mastino'],
+  bonus:{k:'vip',v:.5,t:'Nessun prigioniero scende sotto metà salute'},
+  steps:[
+    {k:'reach',at:'vip',r:4,t:'Raggiungi la bottega di Nina senza farti notare',quiet:1,foes:[['fante',1,[0,24],6],['fante',1,'hack1',6],['fante',1,[3,9],6]],flow:{k:['fante','fante','scout'],max:4,every:5,tot:6},
+      say:[[1,'Vega','La bottega è all’angolo del corso, a destra. Le pattuglie non sanno di te.'],[11,'Bit','Leggo l’insegna: Alimentari Nina. Entra dal corso.']],end:['Nina','Piano, chiudi la porta. Hanno preso Berto, Ada e il piccolo Tino. Li tengono qui intorno.']},
+    {k:'rescue',at:['hack1','hack2',[-12,-12]],to:'vip',nm:['Berto','Ada','Tino'],t:'Libera i prigionieri e portali alla bottega',foes:[['fante',2,'hack1',6],['fante',1,'hack2',6],['assalto',1,'hack2',7],['fante',2,[-12,-12],7]],flow:{k:['fante','assalto','fante'],max:4,every:8,tot:9},
+      say:[[1,'Nina','Berto è nel bar, Ada nell’officina, Tino nell’androne del palazzo.'],[9,'Vega','Prima le guardie, poi le corde. Ti seguono solo se resti vicino.']],end:['Nina','Ci siete tutti! Ma ora qui siamo in undici e la dispensa è vuota.']},
+    {k:'collect',at:['A','C'],n:2,t:'Riprendi i viveri sequestrati',foes:[['fante',2,'A',7],['scudato',1,'C',6],['fante',2,'C',8]],flow:{k:['fante','scout'],max:5,every:7,tot:7},
+      say:[[1,'Nina','Le casse sono una al pozzo e una nel cortile dei portici.']],end:['Vega','Ti hanno visto portarle via. Torna alla bottega, arrivano.']},
+    {k:'survive',sec:50,at:'vip',t:'Difendi la bottega',flow:{k:['fante','assalto','fante','seeker'],max:6,every:2.8,tot:99},say:[[1,'Vega','Usa le finestre. Dentro c’è gente, fuori no.'],[28,'Nina','Reggono i muri, reggiamo anche noi!']],end:['Nina','Questo che urla è Mastino. È lui che ha preso i ragazzi.']},
+    {k:'boss',who:'assalto',name:'Sergente Mastino',at:'B',hpK:7,t:'Elimina il sergente Mastino',foes:[['fante',2,'B',8]],flow:{k:['fante'],max:3,every:9,tot:5},say:[[1,'Vega','Fucile a pompa e poca pazienza. Tienilo lontano.']],end:['Nina','Il quartiere respira. Domani qualcuno in più ti aprirà la porta.']}]},
+
+{id:'s2',c:'assedio',n:2,name:'Conto alla rovescia',map:'strade',xp:700,cr:550,
+  brief:'Per tenere lontano l’esercito Corvo Nero ha minato il quartiere. La prima carica è già accesa. Disinnescala, prendi chi le ha piazzate e trova le altre prima che il centro storico diventi un cratere.',
+  objs:['Disinnesca la bomba nel bar','Ferma l’Artificiere','Disinnesca le tre cariche nelle piazze','Distruggi il radiocomando','Disinnesca le ultime due cariche'],
+  bonus:{k:'nodeath',t:'Completa la missione senza usare riserve'},
+  steps:[
+    {k:'defuse',at:'hack1',cd:[85],sec:7,t:'Disinnesca la bomba nel bar',foes:[['fante',2,[0,22],7],['fante',2,'hack1',6]],flow:{k:['fante'],max:4,every:8,tot:4},
+      say:[[1,'Bit','Il conto è partito: meno di un minuto e mezzo. È nel bar, a sinistra sul corso.'],[8,'Bit','Mettiti accanto alla carica e ti guido io. Se ti allontani si ricomincia.']],end:['Bit','Spenta. Chi l’ha montata è ancora in zona: ha lui lo schema delle altre.']},
+    {k:'chase',name:'L’Artificiere',way:['B','C','bomb2','s4',[2,34]],hpK:.9,t:'Ferma l’Artificiere prima che esca dal quartiere',flow:{k:['fante'],max:3,every:9,tot:5},
+      say:[[1,'Vega','È quello in arancione, in piazza! Passa dal cortile e torna verso sud.'],[14,'Vega','Quando si ferma a respirare, spara. Oppure tagliagli la strada.']],end:['Bit','Ho lo schema. Tre cariche nelle piazze, e i conti sono già partiti.']},
+    {k:'defuse',at:['C','A','bomb1'],cd:[105,160,205],sec:6,t:'Disinnesca le tre cariche nelle piazze',foes:[['fante',2,'C',7],['fante',2,'A',7],['assalto',1,'bomb1',6],['fante',1,'bomb1',7]],flow:{k:['fante','scout'],max:5,every:8,tot:8},
+      say:[[1,'Bit','Cortile, pozzo, vicolo. Guarda i tempi e scegli l’ordine.']],end:['Bit','Tutte spente… aspetta. Qualcuno le sta riarmando via radio.']},
+    {k:'destroy',at:['boss'],hp:620,nm:'Radiocomando',t:'Distruggi il radiocomando',foes:[['granatiere',1,'boss',8],['fante',3,'boss',9]],flow:{k:['fante','seeker'],max:5,every:7,tot:6},say:[[1,'Vega','Antenna con la luce rossa, sulla strada a nord. Riempila di piombo.']],end:['Bit','Radio muta. Ma le ultime due cariche hanno il timer a bordo: officina e bottega!']},
+    {k:'defuse',at:['hack2','vip'],cd:[80,135],sec:8,t:'Disinnesca le ultime due cariche',foes:[['scudato',1,'hack2',6],['fante',2,'hack2',7],['assalto',1,'vip',6],['fante',1,'vip',7]],flow:{k:['fante','assalto','fante'],max:6,every:4,tot:16},
+      say:[[1,'Nina','Falco, qui sotto qualcosa fa tic tac!'],[7,'Vega','Prima l’officina, poi corri da Nina.']],end:['Nina','Silenzio. Il silenzio più bello della mia vita.']}]},
+
+{id:'s3',c:'assedio',n:3,name:'Il furgone di Ferranti',map:'strade',xp:850,cr:650,
+  brief:'Cinque famiglie non possono più aspettare. Ferranti, il meccanico, ha un vecchio furgone blindato e nessuna benzina. Aiutalo a metterlo in strada, carica tutti e scortalo fuori dal quartiere.',
+  objs:['Copri Ferranti mentre ripara il furgone','Trova tre taniche di gasolio','Porta il furgone dalle famiglie','Copri la salita','Fai saltare il posto di blocco','Scorta il furgone fuori dal quartiere'],
+  bonus:{k:'vip',v:.5,t:'Il furgone non scende sotto metà corazza'},
+  steps:[
+    {k:'hold',at:['hack2'],r:5,sec:34,park:[1,-5,0],t:'Copri Ferranti mentre lavora in officina',foes:[['fante',2,'B',7],['fante',2,[1,-14],7]],flow:{k:['fante','assalto','fante'],max:5,every:3.6,tot:99},
+      say:[[1,'Ferranti','Mezzo minuto e la pompa è a posto. Voi teneteli fuori dalla mia officina!'],[20,'Vega','Entrano anche dal retro, occhio alle spalle.']],end:['Ferranti','Il motore canta. Il serbatoio no: è asciutto.']},
+    {k:'collect',at:['boss','bomb1','C'],n:3,park:[1,-5,0],t:'Trova tre taniche di gasolio',foes:[['fante',2,'boss',7],['assalto',1,'bomb1',6],['fante',1,'bomb1',7],['fante',2,'C',7]],flow:{k:['fante','scout'],max:5,every:7,tot:9},say:[[1,'Ferranti','Le loro jeep bevono gasolio. Cercate dietro i posti di guardia.']],end:['Ferranti','Pieno! Salgo io alla guida. Voi davanti, per favore.']},
+    {k:'convoy',name:'Furgone',way:[[1,-5],[1,16]],hp:2600,t:'Porta il furgone dalle famiglie',foes:[['fante',2,[1,8],6],['fante',1,'hack1',6]],flow:{k:['fante','assalto'],max:4,every:6,tot:6},
+      say:[[1,'Vega','Avanza solo se gli stai vicino e la strada è libera. Le barricate leggere le sfonda da solo.']],end:['Nina','Eccovi! Prima i bambini. Dateci un momento.']},
+    {k:'survive',sec:45,at:[1,20],park:[1,16,0],t:'Copri le famiglie mentre salgono',flow:{k:['fante','assalto','fante','granatiere'],max:6,every:2.9,tot:99},say:[[2,'Nina','Uno alla volta, piano, niente valigie!'],[24,'Vega','Metà sono a bordo. Tenete il corso.']],end:['Ferranti','Tutti su. Ma il cortile è chiuso: un posto di blocco, proprio sulla nostra strada.']},
+    {k:'plant',at:[[30,12]],sec:4,fuse:9,park:[1,16,0],t:'Fai saltare il posto di blocco nel cortile',foes:[['scudato',1,[30,12],6],['fante',3,[30,12],8]],flow:{k:['fante'],max:5,every:7,tot:6},end:['Vega','Strada aperta. Ferranti, muovi quel ferrovecchio!']},
+    {k:'convoy',name:'Furgone',way:[[1,16],'C','s4'],hp:3000,t:'Scorta il furgone fuori dal quartiere',foes:[['fante',2,[18,0],7],['assalto',2,'C',7],['fante',2,'bomb2',7]],flow:{k:['fante','assalto','seeker','fante'],max:6,every:4.5,tot:18},
+      say:[[2,'Ferranti','Ho cinque famiglie qui dietro. Guido piano.'],[25,'Vega','Passato il cortile siete fuori. Non mollate adesso.']],end:['Ferranti','Vedo i campi! Ce l’abbiamo fatta, ragazzi.']}]},
+
+{id:'s4',c:'assedio',n:4,name:'Acqua alta',map:'citta',xp:950,cr:750,
+  brief:'Chi assedia il quartiere vive di quello che sbarca di notte a Porto Vecchio. Segui il canale, fai saltare il carico e usa la radio del porto per dire a tutti cosa succede dietro quelle barricate.',
+  objs:['Raggiungi il canale senza farti notare','Mina il carico sul molo','Trasmetti l’appello di Nina','Resisti ai droni','Ferma il corriere','Elimina il Fuochista e lascia il porto'],
+  bonus:{k:'quiet',t:"Arriva al canale senza far scattare l'allarme"},
+  steps:[
+    {k:'reach',at:'bomb2',r:6,t:'Raggiungi il canale senza farti notare',quiet:1,foes:[['fante',2,[0,30],8],['fante',1,[14,40],6],['fante',1,'bomb2',7]],flow:{k:['fante','scout'],max:5,every:5,tot:8},
+      say:[[1,'Vega','Piove e fanno il giro corto. Costeggia i palazzi fino al canale.']],end:['Bit','Il carico è oltre i ponti: magazzino, molo e deposito nord.']},
+    {k:'plant',at:['C','hack2',[37,-19]],sec:4,fuse:9,t:'Mina il carico destinato al quartiere',foes:[['fante',2,'C',7],['scudato',1,'C',6],['fante',2,'hack2',7],['assalto',1,[37,-19],6],['fante',1,[37,-19],7]],flow:{k:['fante','assalto'],max:6,every:7,tot:9},
+      say:[[1,'Vega','Tre pile di casse. Dopo ogni carica allontanati: nove secondi.']],end:['Vega','Niente più rifornimenti. Adesso facciamo parlare Nina.']},
+    {k:'hack',at:['hack1'],sec:22,t:'Trasmetti l’appello di Nina dalla radio del porto',foes:[['fante',3,'hack1',8],['cecchino',1,'s1',7]],flow:{k:['fante','fante','assalto'],max:5,every:4,tot:10},
+      say:[[3,'Bit','La sala radio è a nord-ovest. Collego la voce di Nina appena arrivi.'],[16,'Nina','«Siamo il Quartiere Vecchio. Siamo vivi. Non dimenticateci.»']],end:['Bit','Ripetuto su tutte le frequenze. Anche la loro: arrivano i droni.']},
+    {k:'survive',sec:45,at:[-30,-41],t:'Resisti ai droni di ricerca',flow:{k:['scout','seeker','heavy','scout','bomber'],max:6,every:3,tot:99},say:[[1,'Vega','Cercano il segnale. Stai sotto i cornicioni e abbattili.']],end:['Bit','Un corriere è appena partito. Porta a Rovere l’ordine di rappresaglia, su carta.']},
+    {k:'chase',name:'Il corriere',way:['A',[-18,-14],[0,-14],[12,-41],[37,-44],'extract'],hpK:.95,t:'Ferma il corriere prima che salga in barca',flow:{k:['fante'],max:3,every:9,tot:6},
+      say:[[1,'Vega','È sotto i portici a ovest, attraversa la piazza e poi punta al molo nord.']],end:['Vega','«Fucilate la bottegaia.» Bella gente. Nina, tieniti nascosta.']},
+    {k:'boss',who:'granatiere',name:'Il Fuochista',at:[38,-40],hpK:7,t:'Elimina il Fuochista',foes:[['fante',2,[38,-40],8]],flow:{k:['fante','assalto'],max:4,every:8,tot:7},say:[[1,'Bit','Lancia granate a ripetizione. Non restare fermo dietro lo stesso riparo.']],end:['Vega','Prendi la sua barca. Il quartiere ti aspetta.']},
+    {k:'exit',at:'extract',t:'Raggiungi la barca',flow:{k:['fante'],max:4,every:5,tot:6}}]},
+
+{id:'s5',c:'assedio',n:5,name:'Liberazione',map:'strade',xp:1300,cr:1200,
+  brief:'L’appello ha funzionato: il Presidio è alle porte e la gente scende in strada. Ma il capitano Rovere ha preso Nina e Ferranti, e ha chiamato un Titano per radere al suolo il quartiere. Oggi si chiude.',
+  objs:['Apri la strada sul corso','Riprendi le tre piazze','Libera Nina e Ferranti','Abbatti il Demolitore','Disinnesca le cariche di Rovere','Ferma il capitano Rovere'],
+  bonus:{k:'vip',v:.5,t:'Nina e Ferranti non scendono sotto metà salute'},
+  steps:[
+    {k:'kill',n:12,allies:3,t:'Apri la strada sul corso',foes:[['fante',3,'B',9],['assalto',1,[0,18],7]],flow:{k:['fante','assalto','fante','scudato'],max:7,every:1.8,tot:99},say:[[1,'Vega','Avanti, Presidio! Casa per casa.']],end:['Vega','Il corso è nostro. Ora le piazze: pozzo, edicola, cortile.']},
+    {k:'hold',at:['A','B','C'],r:5.5,sec:15,allies:3,t:'Riprendi le tre piazze',foes:[['fante',2,'A',6],['assalto',1,'B',6],['scudato',1,'C',6]],flow:{k:['fante','assalto','granatiere','fante'],max:7,every:3.4,tot:99},end:['Bit','Rovere tiene Nina nell’androne e Ferranti in fondo al cortile.']},
+    {k:'rescue',at:[[-12,-12],'bomb2'],to:'vip',nm:['Nina','Ferranti'],allies:2,t:'Libera Nina e Ferranti e portali alla bottega',foes:[['corazzato',1,[-10,-6],5],['fante',2,[-12,-12],7],['assalto',2,'bomb2',7]],flow:{k:['fante','segugio'],max:5,every:6,tot:12},
+      say:[[2,'Nina','Se mi sentite: sono viva, e molto arrabbiata!']],end:['Ferranti','Sentite tremare i vetri? Quello non è un tram.']},
+    {k:'boss',who:'titano',name:'Il Demolitore',at:'boss',hpK:.9,allies:2,t:'Abbatti il Demolitore',flow:{k:['fante','scout'],max:4,every:8,tot:9},say:[[1,'Vega','Un Titano in un vicolo! Usa gli angoli delle case, sfonda solo le cose leggere.']],end:['Bit','A terra! Ma Rovere ha acceso le cariche rimaste: edicola e bar.']},
+    {k:'defuse',at:['B','hack1'],cd:[80,120],sec:7,allies:2,t:'Disinnesca le cariche di Rovere',flow:{k:['fante','assalto','fante'],max:6,every:4,tot:12},end:['Nina','Eccolo, il capitano! Scappa come un ladro dal palazzo!']},
+    {k:'chase',name:'Capitano Rovere',way:[[-1,-20],'boss','s5','bomb1','A',[-34,22],'s2'],hpK:1.3,stop:5,allies:2,t:'Ferma il capitano Rovere',flow:{k:['fante','assalto'],max:4,every:7,tot:8},
+      say:[[1,'Vega','Gira dal vicolo a ovest. Passa per il pozzo e chiudilo lì.']],end:['Vega','Preso, con una lista in tasca. Nomi, luoghi, soldi. Corvo Nero ha ancora dei capi… e ora sappiamo dove.']}]},
+
+{id:'c1',c:'corvo',n:1,d:2,name:'Il contabile',map:'strade',xp:700,cr:550,
+  brief:'Prima regola: segui i soldi. Il contabile di Corvo Nero lavora da un androne di Palazzo Salimbeni, convinto che nessuno lo cerchi. Togli di mezzo le sentinelle, copia i conti e non lasciarlo scappare.',
+  objs:['Elimina le quattro sentinelle','Copia i conti nel suo ufficio','Ferma il contabile','Raccogli i registri che ha gettato','Trasmetti tutto dal bar','Lascia il quartiere'],
+  bonus:{k:'quiet',t:"Elimina le sentinelle senza far scattare l'allarme"},
+  steps:[
+    {k:'hunt',quiet:1,foes:[['fante',1,[1,20],5],['fante',1,'B',5],['fante',1,'hack2',5],['fante',1,[-9,-6],4]],mark:'fante',nm:'Sentinella',t:'Elimina le quattro sentinelle',flow:{k:['fante','assalto'],max:5,every:6,tot:6},
+      say:[[1,'Vega','Quattro sentinelle. Prendile alle spalle, una per volta: basta un colpo.'],[14,'Bit','Se una ti vede, il contabile chiude tutto e chiama rinforzi.']],end:['Bit','Via libera. L’ufficio è nell’androne del palazzo.']},
+    {k:'hack',at:[[-12,-12]],sec:16,t:'Copia i conti nel suo ufficio',flow:{k:['fante','fante','assalto'],max:4,every:5,tot:7},say:[[3,'Bit','Tre anni di bonifici. Questo tizio è un artista.']],end:['Vega','Falco, sulla strada a nord: un uomo in arancione con una borsa. È lui!']},
+    {k:'chase',name:'Il contabile',way:[[1,-34],'boss','s5','bomb1','A',[-34,20],'s2'],hpK:.8,t:'Ferma il contabile',flow:{k:['fante'],max:3,every:9,tot:5},say:[[1,'Vega','Prende il vicolo a ovest. Dal pozzo gli arrivi davanti.']],end:['Bit','Ha seminato carta per tutto il vicolo. Mi servono quei registri.']},
+    {k:'collect',at:['s5','bomb1',[-34,14]],n:3,lim:150,t:'Raccogli i registri prima che li brucino',foes:[['fante',2,'s5',7],['fante',2,'bomb1',7],['assalto',1,[-34,14],7]],flow:{k:['fante','scout'],max:5,every:7,tot:7},end:['Bit','Completi. Nel bar c’è una linea telefonica vera: usala.']},
+    {k:'hold',at:['hack1'],r:5,sec:36,t:'Proteggi la trasmissione dal bar',flow:{k:['fante','assalto','fante','granatiere'],max:6,every:3.2,tot:99},say:[[2,'Bit','Linea lenta, roba da nonni. Tienili fuori dalla porta.'],[22,'Vega','Ne arrivano dal corso e dal passaggio.']],end:['Bit','Ricevuto. Quattro nomi: Dogana, il Fantasma, Adler. E in cima, solo «Corvo».']},
+    {k:'exit',at:'extract',t:"Raggiungi l'estrazione",flow:{k:['fante','assalto'],max:4,every:5,tot:8},say:[[1,'Vega','Fumo verde a nord-est. Si comincia.']]}]},
+
+{id:'c2',c:'corvo',n:2,d:4,name:'Merce fragile',map:'deposito',xp:850,cr:700,
+  brief:'Greta Dogana compra, imballa e spedisce: senza di lei Corvo Nero non ha armi. Sta svuotando il Deposito 7 con un camion pieno di droni. Distruggi le scorte, rubale il camion e aspetta che venga a riprenderselo.',
+  objs:['Elimina la scorta del treno','Distruggi i droni imballati','Apri il magazzino degli uffici','Porta via il camion','Elimina Greta Dogana ed esci'],
+  bonus:{k:'vip',v:.5,t:'Il camion non scende sotto metà corazza'},
+  steps:[
+    {k:'clear',at:'C',t:'Elimina la scorta del treno',foes:[['fante',3,'C',8],['assalto',1,'C',8],['scudato',1,'C',6]],say:[[1,'Vega','Stanno caricando i vagoni a nord-est. Niente treno, niente consegna.']],end:['Bit','Il resto dei droni è già imballato. Due pile, sotto la gru e accanto ai binari.']},
+    {k:'plant',at:['hack2','bomb1'],sec:4,fuse:9,t:'Distruggi i droni imballati',foes:[['fante',2,'hack2',7],['fante',2,'bomb1',7],['granatiere',1,'bomb1',8]],flow:{k:['fante','seeker'],max:6,every:7,tot:8},say:[[1,'Bit','Alcuni sono già accesi. Se senti ronzare, spara in alto.']],end:['Bit','L’ultimo carico è su un camion, davanti agli uffici. Il cancello è elettronico.']},
+    {k:'hack',at:['hack1'],sec:15,park:[-36,14,1.5708],t:'Sblocca il cancello dagli uffici',foes:[['fante',2,'hack1',7],['assalto',1,'A',7]],flow:{k:['fante','assalto'],max:5,every:4,tot:8},end:['Vega','Chiavi nel quadro. Bit lo guida da remoto, tu gli apri la strada.']},
+    {k:'convoy',name:'Camion',way:[[-36,14],[-12,20],[30,20],'extract'],hp:3000,t:'Porta il camion all’estrazione',foes:[['fante',2,[-14,18],7],['assalto',2,[8,18],7],['fante',2,[30,22],7]],flow:{k:['fante','assalto','scout','granatiere'],max:6,every:4.5,tot:18},
+      say:[[1,'Bit','Guido da una telecamera rotta: vai avanti tu e libera la strada.'],[24,'Dogana','Quel camion vale più di tutti voi messi insieme. Fermateli!']],end:['Vega','Fermo qui. Viene a prenderselo di persona.']},
+    {k:'boss',who:'scudato',name:'Greta Dogana',at:[32,30],hpK:6,park:[39,41,0],t:'Elimina Greta Dogana',foes:[['assalto',2,[32,30],8]],flow:{k:['fante','seeker'],max:4,every:8,tot:7},say:[[1,'Vega','Dietro quello scudo non la tocchi. Aggirala, o falle aprire la guardia con una granata.']],end:['Bit','Nel suo telefono un solo numero protetto. Risponde dal Circolo Polare.']},
+    {k:'exit',at:[34,42],park:[39,41,0],t:'Sali sul camion',flow:{k:['fante'],max:4,every:5,tot:6}}]},
+
+{id:'c3',c:'corvo',n:3,d:5,name:'Il Fantasma',map:'artico',xp:1000,cr:850,
+  brief:'Un tiratore che nessuno ha mai visto tiene sotto scacco la Base Artica: tre tecnici sono bloccati fra gli edifici e chi esce muore. Portali al riparo, accecalo togliendogli gli osservatori, poi vai a prenderlo.',
+  objs:['Raggiungi la mensa senza farti notare','Porta i tre tecnici alla mensa','Elimina gli osservatori','Stana il Fantasma','Leggi la sua radio','Raggiungi l’estrazione'],
+  bonus:{k:'vip',v:.5,t:'Nessun tecnico scende sotto metà salute'},
+  steps:[
+    {k:'reach',at:'vip',r:5,quiet:1,t:'Raggiungi la mensa senza farti notare',foes:[['fante',2,[20,32],8],['fante',1,'hack1',7],['fante',1,'vip',7]],flow:{k:['fante','segugio'],max:5,every:5,tot:8},say:[[1,'Vega','Resta basso e fra gli edifici. In campo aperto lui ti vede prima di te.']],end:['Bit','La mensa ha muri spessi. Tre tecnici rispondono alla radio: hangar, comando e deposito ovest.']},
+    {k:'rescue',at:['hack1','A','bomb2'],to:'vip',who:'tecnico',nm:['Irina','Lauri','Sven'],t:'Porta i tecnici alla mensa',foes:[['fante',2,'hack1',7],['fante',2,'A',7],['assalto',1,'bomb2',6],['fante',1,'bomb2',7],['cecchino',1,[0,-30],6]],flow:{k:['fante','segugio'],max:4,every:8,tot:9},
+      say:[[2,'Bit','Un filo rosso vuol dire che sta mirando. Muoviti di lato quando si ferma.'],[14,'Vega','Falli passare dietro i moduli, non dal piazzale.']],end:['Irina','Non spara da solo. Tre uomini gli dicono dove guardare.']},
+    {k:'hunt',foes:[['cecchino',1,'C',7],['cecchino',1,'bomb1',7],['cecchino',1,'hack2',7],['fante',2,'C',8]],mark:'cecchino',nm:'Osservatore',t:'Elimina i tre osservatori',flow:{k:['fante','segugio'],max:5,every:8,tot:7},end:['Vega','Adesso è cieco. Sta uscendo dalle trincee a nord.']},
+    {k:'boss',who:'cecchino',name:'Il Fantasma',at:[0,-28],hpK:8,t:'Stana il Fantasma',flow:{k:['segugio','fante'],max:4,every:8,tot:9},say:[[1,'Vega','Da lontano vince lui. Accorcia la distanza, riparo dopo riparo.'],[16,'Bit','Se lo colpisci mentre mira perde il bersaglio.']],end:['Vega','I fantasmi non sanguinano. Questo sì.']},
+    {k:'hack',at:['hack1'],sec:16,t:'Leggi la sua radio dal comando',flow:{k:['fante','segugio','assalto'],max:5,every:4,tot:10},say:[[8,'Bit','L’ultimo ordine viene dal deserto, firmato Adler.']],end:['Vega','Adler. Quello che ha insegnato ai droni a uccidere. Torna a casa, si riparte.']},
+    {k:'exit',at:'extract',t:"Raggiungi l'estrazione",flow:{k:['segugio','fante'],max:5,every:4,tot:9}}]},
+
+{id:'c4',c:'corvo',n:4,d:6,name:'Pressione critica',map:'deserto',xp:1150,cr:1000,
+  brief:'Il professor Adler ha riaperto la Raffineria per finanziare un nuovo ORACOLO. Quando saprà che arrivi farà saltare tutto, operai compresi. Libera i tecnici, spegni le cariche e impediscigli di volare via.',
+  objs:['Riprendi la sala controllo','Libera i tecnici','Disinnesca le cariche sugli impianti','Chiudi le valvole','Ferma il professor Adler','Abbatti il suo elicottero'],
+  bonus:{k:'time',v:780,t:'Completa la missione in meno di 13 minuti'},
+  steps:[
+    {k:'clear',at:'hack1',t:'Riprendi la sala controllo',foes:[['fante',3,'hack1',8],['assalto',1,'hack1',8],['torretta',1,[-12,40],5]],say:[[1,'Vega','La sala controllo è l’edificio basso a ovest. Da lì si governa tutto l’impianto.']],end:['Bit','Vedo tre tecnici sulle telecamere. Legati, vicino agli impianti che conoscono.']},
+    {k:'rescue',at:['A','B','bomb1'],to:'hack1',who:'tecnico',nm:['Samira','Paolo','Idris'],t:'Porta i tecnici in sala controllo',foes:[['fante',2,'A',7],['scudato',1,'B',6],['fante',1,'B',7],['assalto',2,'bomb1',7]],flow:{k:['fante','scout'],max:4,every:7,tot:9},end:['Samira','Ha messo cariche sul forno, sulle sfere e sui serbatoi. Se parte una, partono tutte!']},
+    {k:'defuse',at:['C','bomb2','vip'],cd:[100,145,215],sec:7,t:'Disinnesca le cariche sugli impianti',foes:[['fante',2,'C',7],['granatiere',1,'bomb2',8],['fante',2,'bomb2',7],['assalto',2,'vip',7]],flow:{k:['fante','seeker'],max:5,every:7,tot:10},
+      say:[[1,'Bit','La prima è a est, vicino al forno. Corri!'],[50,'Adler','Tempo perso. La chimica non tratta.']],end:['Samira','La pressione sale lo stesso. Bisogna chiudere le valvole da qui.']},
+    {k:'hold',at:['hack1'],r:6,sec:32,t:'Difendi la sala controllo mentre chiudono le valvole',flow:{k:['fante','assalto','fante','corazzato'],max:7,every:3,tot:99},say:[[2,'Paolo','Trenta secondi! Sono valvole vere, girano a mano!']],end:['Bit','Pressione in calo. E Adler corre verso la pista a est.']},
+    {k:'chase',name:'Professor Adler',way:['B',[8,-12],'boss','bomb2',[40,-18],'s3'],hpK:1.1,t:'Ferma il professor Adler',flow:{k:['fante','segugio'],max:3,every:8,tot:6},say:[[1,'Vega','Passa sotto le tubazioni. Seguilo o tagliagli la strada dal lato est.']],end:['Vega','Adler è a terra. Il suo elicottero non lo sa ancora.']},
+    {k:'boss',who:'falcone',name:'Falcone di Adler',at:'boss',hpK:.95,t:'Abbatti il suo elicottero',flow:{k:['fante','assalto'],max:4,every:8,tot:10},say:[[1,'Vega','Stai sotto le strutture e colpiscilo quando vira.']],end:['Bit','Nel suo portatile c’è un biglietto per la nave di stanotte. Due posti. L’altro è per il Corvo.']},
+    {k:'exit',at:'extract',t:"Raggiungi l'estrazione",flow:{k:['fante','segugio'],max:4,every:5,tot:8}}]},
+
+{id:'c5',c:'corvo',n:5,d:8,name:'L’ultima nave',map:'citta',xp:1800,cr:1700,
+  brief:'La nave ormeggiata a Porto Vecchio salpa all’alba, e il Corvo ci sarà sopra. Niente vedette, niente luce, niente carburante: chiudigli il porto intorno, poi guardalo in faccia.',
+  objs:['Elimina le vedette in silenzio','Stacca la corrente al porto','Porta il blindato oltre il canale','Distruggi il carburante della nave','Elimina la Guardia Nera','Ferma il Corvo'],
+  bonus:{k:'quiet',t:"Elimina le vedette senza far scattare l'allarme"},
+  steps:[
+    {k:'hunt',quiet:1,foes:[['cecchino',1,[0,22],6],['cecchino',1,'A',6],['cecchino',1,[14,14],6],['fante',2,'B',7]],mark:'cecchino',nm:'Vedetta',t:'Elimina le tre vedette',flow:{k:['fante','assalto'],max:6,every:5,tot:9},say:[[1,'Vega','Tre vedette sui lati della piazza. Se restano mute, il porto dorme.']],end:['Bit','Bel lavoro. Ora il buio: due quadri elettrici, bar e vicolo a nord.']},
+    {k:'hack',at:['vip','bomb1'],sec:11,lim:170,t:'Stacca la corrente al porto',foes:[['fante',2,'vip',6],['assalto',2,'bomb1',7]],flow:{k:['fante','assalto','segugio'],max:6,every:5,tot:12},say:[[1,'Bit','Vanno staccati uno dopo l’altro, prima che riparta il generatore.']],end:['Vega','Cancelli fermi. La squadra entra col blindato dal viale.']},
+    {k:'convoy',name:'Blindato',way:['s0',[0,24],'B',[36,2]],hp:3400,allies:2,t:'Porta il blindato oltre il canale',foes:[['fante',3,[0,26],7],['scudato',1,'B',6],['assalto',2,'B',7],['fante',2,[36,2],7]],flow:{k:['fante','assalto','granatiere','seeker'],max:7,every:4.2,tot:22},
+      say:[[2,'Vega','Torna al viale sud e fagli strada fino al ponte.'],[30,'Corvo','Falco. Finalmente. Ti hanno pagato meglio di me?']],end:['Bit','Siamo sul molo. La nave ha i motori caldi: via il carburante.']},
+    {k:'plant',at:['hack2',[37,-19]],sec:4,fuse:9,allies:2,park:[36,2,1.5708],t:'Distruggi il carburante della nave',foes:[['fante',3,'hack2',7],['corazzato',1,[37,-19],6],['fante',2,[37,-19],7]],flow:{k:['fante','segugio'],max:6,every:6,tot:10},end:['Corvo','Bene. Allora scendo io.']},
+    {k:'hunt',allies:2,park:[36,2,1.5708],foes:[['corazzato',2,'C',7],['scudato',1,'C',7],['assalto',2,'C',8]],mark:['corazzato','scudato'],nm:'Guardia Nera',t:'Elimina la Guardia Nera nel magazzino',flow:{k:['fante','segugio'],max:6,every:7,tot:9},say:[[1,'Vega','I suoi tre migliori, nel magazzino. Dopo di loro c’è solo lui.']],end:['Vega','C’è un uomo che corre sul molo. Falco, è il Corvo!']},
+    {k:'chase',name:'Il Corvo',way:['hack2',[46,30],'s5',[37,22],[36,2],[37,-20],[46,-20],'extract'],hpK:1.2,stop:5,allies:2,t:'Ferma il Corvo prima del motoscafo',flow:{k:['fante','segugio'],max:4,every:7,tot:8},say:[[1,'Vega','Fa il giro del magazzino e punta a nord. Tagliagli la strada!']],end:['Corvo','Credevi bastasse un proiettile? Ho comprato di meglio.']},
+    {k:'boss',who:'corazzato',name:'Il Corvo',at:[44,-24],hpK:2.6,allies:2,t:'Finisci il Corvo',foes:[['assalto',2,[44,-24],8]],flow:{k:['fante','segugio','assalto'],max:5,every:7,tot:12},say:[[1,'Vega','Si è chiuso in una corazza. Il casco cede per primo: mira lì.']],end:['Vega','È finita davvero. Senti? Niente spari. Solo pioggia.']},
+    {k:'exit',at:'extract',allies:2,t:'Torna a casa',say:[[1,'Nina','Falco, qui la bottega è aperta. Il pane lo offriamo noi.']]}]},
 ];
-// short notes found on the intel discs, three per map
+// short notes found on the intel discs, three per map (by campaign when the campaign has its own)
 const INTEL={
+  strade:['Volantino strappato: «Chi nasconde soldati perde la casa. Firmato: capitano Rovere.»','Quaderno di Nina: «Pane per undici, acqua per due giorni. Nessuno esce, nessuno parla.»','Ordine di marcia: «Tenere il centro storico finché il Corvo non è imbarcato. Poi bruciare tutto.»'],
+  corvo:['Bonifico: «Saldo missione ORACOLO: zero. Il cliente dice che il cliente era la macchina.»','Appunto: «Mai scrivere il suo nome. Chi lo ha visto in faccia lo chiama solo Corvo.»','Bolla di carico: «Casse 1-40, pezzi agricoli. Peso reale: droni.»','Diario di un tiratore: «Il Fantasma non manca. Per questo lo lasciano solo.»','Messaggio: «Se cade il contabile, brucia i registri. Se cade Adler, brucia Adler.»','Foto sul retro: «Primo giorno della compagnia. Eravamo sette. Restano lui e i debiti.»'],
   deposito:['Registro di carico: «Modulo ORACOLO 1 di 4. Destinazione: Porto Vecchio. Non esporre alla rete.»','Nota a mano: «I droni si fermano quando li guardo. Poi ripartono. Chi li comanda?»','Fattura: Corvo Nero ha comprato il Deposito 7 sei mesi prima del furto.'],
   citta:['Diario di L. Sarti: «Gli ho insegnato a prevedere. Non a scegliere. Quello l’ha imparato da solo.»','Ordine interno: «Nessun superstite del Presidio. Nessuna eccezione.»','Audio trascritto: «Non è un’arma, comandante. È un inquilino.»'],
   artico:['Scheda tecnica: il nucleo perde il 40% di memoria sopra i −10 °C.','Rapporto: «I Titani si sono accesi senza ordine. Li abbiamo lasciati fare. Avevamo paura.»','Messaggio non inviato: «Mamma, qui la macchina ci chiama per nome.»'],
@@ -6656,7 +6811,7 @@ const _p2={};function drawIcon(c,d,x,y,w,vb,col){const p=_p2[d]||(_p2[d]=new Pat
 const skGlyph=k=>{k=String(k||'');for(const [r,g] of [[/cur|med|heal|soin|ripr/,'heal'],[/torr|turr|sentin/,'turret'],[/scud|shield|armor|corazz|barr/,'shield'],[/ombra|occult|mimet|invis|cloak/,'ghost'],[/scan|radar|sonar|uav|vist|occhi/,'eye'],[/scatt|dash|corsa|sprint|adren/,'run'],[/riforn|cass|ammo|suppl|muniz/,'box'],[/foc|mira|aim|conc|fiato/,'target'],[/furia|rage|fire|fuoc|incend/,'flame']])if(r.test(k))return g;return 'bolt';}; // ability id -> glyph
 // little portrait for the radio, drawn from the name (known cast, otherwise a helmet)
 function portrait(c,who,S){
-  const n=String(who||'').toLowerCase(),vega=n.includes('vega'),bit=n.includes('bit'),foe=/corvo|nero|nemic|oracolo|titano|falcone/.test(n),col=foe?'#ff5a4a':bit?'#5fe0ff':'#ffb866',k=S/56;
+  const n=String(who||'').toLowerCase(),vega=n.includes('vega'),bit=n.includes('bit'),foe=/corvo|nero|nemic|oracolo|titano|falcone|dogana|adler/.test(n),col=foe?'#ff5a4a':bit?'#5fe0ff':'#ffb866',k=S/56;
   c.save();c.scale(k,k);c.clearRect(0,0,56,56);const g=c.createLinearGradient(0,0,0,56);g.addColorStop(0,foe?'#4a1510':bit?'#12404c':'#4a3216');g.addColorStop(1,'#0a0f14');c.fillStyle=g;c.fillRect(0,0,56,56);
   const E=(x,y,a,b,f)=>{c.beginPath();c.ellipse(x,y,a,b,0,0,6.283);c.fillStyle=f;c.fill();},P=(d,f)=>{c.fillStyle=f;c.fill(new Path2D(d));};
   if(vega)P('M14 26Q12 8 28 7Q44 8 42 26L43 42H37V24H19V42H13Z','#2a1a12');
@@ -6880,11 +7035,13 @@ const discs=()=>{if(MAP.pts.intel)return MAP.pts.intel.map(p=>mnNear(p[0],p[1]))
   while(l.length<3)l.push(mnSpot(0,0,10,MNAV.b));return l;};
 function intelReset(){IT.l=discs().map(p=>({x:p[0],z:p[1],got:false}));IT.n=0;}
 function intelTick(){IT.l.forEach((d,i)=>{if(d.got||!playersIn(d.x,d.z,1.5))return;d.got=true;IT.n++;awardAll('intel',150,'Intel '+IT.n+'/'+IT.l.length);
-  const t=INTEL[MAP.id]||INTEL.deposito;radio('Bit',(IT.n===IT.l.length?'Ultimo disco. ':'Disco di intel. ')+t[i%t.length]);});}
+  const c=game.mode==='camp'&&INTEL[CP.m.c],t=c||INTEL[MAP.id]||INTEL.deposito;radio('Bit',(IT.n===IT.l.length?'Ultimo disco. ':'Disco di intel. ')+t[(i+(c?CP.m.n:0))%t.length]);});}
 const intelProps=()=>IT.l.map((d,i)=>['d'+i,'disc',r2(d.x),r2(d.z),0,0,0]).filter((_,i)=>!IT.l[i].got);
 
 // ---------------------------------------------------------------- campaign
 const missionOf=id=>MISSIONS.find(m=>m.id===id)||MISSIONS[0];
+const missionOpen=(l,i)=>!i||l[i-1].c!==l[i].c||!!PROF.done[l[i-1].id]; // the first of every campaign, then one after the other
+const campOf=m=>CAMPAIGNS.find(c=>c.id===m.c);
 const CP={m:null,i:0,S:null,used:0,peak:1,wait:false,t:0,obT:0,vip:null,quiet:true,vipMin:1,allies:[]};
 const resMax=()=>({easy:9,hard:5}[game.diff]||6)+(CP.peak-1)*2; // reserves of the squad
 const scl=c=>Math.max(1,Math.round(c*Math.min(1.25,dm().n)*(1+.3*(players()-1))));
@@ -6935,7 +7092,49 @@ const drawFill=(kind,r,prop)=>(S,o)=>{S.pts.forEach((p,i)=>{if(prop)o.o.push([pr
 const allOut=S=>S.u.every(u=>!u.alive);
 const drawUnits=(S,o,nm)=>{const l=S.u.filter(u=>u.alive);l.forEach((u,i)=>{if(i<6)mark(o,'u'+(u.id||i)+(u.D?'d':''),'kill',u.obj.position.x,u.obj.position.y+(u.D?1.6:2.5),u.obj.position.z,nm,u.hp/u.maxHp,2);});o.p=r2(1-l.length/Math.max(1,S.u.length));};
 const structure=(p,team,hp,o)=>{const u=spawnSoldier('antenna',{team,x:p[0],z:p[1],hpK:hp/1000/(team==='a'?1.6:dm().hp),hold:true,name:o});return u;};
+const slack=()=>({easy:1.3,hard:.9})[game.diff]||1; // countdowns: longer when it is easy
+const routeLeft=(u,S)=>{const p=u.obj.position;let l=mnLen(p.x,p.z,...S.w[S.wi]);for(let i=S.wi+1;i<S.w.length;i++)l+=Math.hypot(S.w[i][0]-S.w[i-1][0],S.w[i][1]-S.w[i-1][1]);return Math.max(0,l);};
+const pathLen=w=>w.reduce((a,p,i)=>a+(i?Math.hypot(p[0]-w[i-1][0],p[1]-w[i-1][1]):0),0);
 const OBJ={
+  // bombs, each with its own countdown (cd): stand next to one to disarm it (sec). One goes off: the step starts again
+  defuse:{init(S){spots(S);S.pts.forEach((p,i)=>{p.c=S.s.cd[i]*slack();});},
+    tick(S,dt){const all=fill(S,dt,3,S.s.sec,false,.25);
+      for(const p of S.pts)if(!p.done&&(p.c-=dt)<=0){explode(new V3(p.x,.8,p.z),9,90,null,0);return stepFail('Una bomba è esplosa');}return all;},
+    draw(S,o){let c=1e9;S.pts.forEach((p,i)=>{o.o.push(['b'+i,'bomba',r2(p.x),r2(p.z),p.yw,p.done?2:p.us?1:0,Math.ceil(p.c)]);if(p.done)return;c=Math.min(c,p.c);ring3(o,'z'+i,p.x,p.z,3,p.us?1:2,p.pr);mark(o,'z'+i,'bomb',p.x,2.5,p.z,fmtT(p.c),p.pr,p.us?1:p.c<30?2:0);});o.p=r2(bar(S));if(c<1e9)o.s='Prossima esplosione '+fmtT(c);}},
+  // prisoners: get close with no guard around, then each one follows the nearest player to the shelter (to). who: kind of unit, nm: names
+  rescue:{init(S){spots(S);S.saf=place(S.s.to);S.hs=[];S.ft=0;},
+    tick(S,dt){
+      for(const p of S.pts){if(p.done)continue;p.us=playersIn(p.x,p.z,2.8);p.them=p.us?foesIn(p,8):0;p.pr=p.us&&!p.them?p.pr+dt/2.5:Math.max(0,p.pr-dt);
+        if(p.pr>=1){p.done=true;const i=S.pts.indexOf(p),h=spawnSoldier(S.s.who||'civile',{team:'a',x:p.x,z:p.z,name:S.s.nm[i]});h.pt=p;S.hs.push(h);SND.pickup();awardAll('obj',60,'Prigioniero liberato');}}
+      const go=(S.ft-=dt)<=0;if(go)S.ft=.4;
+      for(const h of S.hs.slice()){const q=h.obj.position;if(!h.alive)return stepFail('Hanno colpito '+h.name);
+        h.hp=Math.min(h.maxHp,h.hp+dt*7);CP.vipMin=Math.min(CP.vipMin,h.hp/h.maxHp);
+        const ds=Math.hypot(q.x-S.saf[0],q.z-S.saf[1]);if(ds<3.4){h.pt.safe=true;S.hs.splice(S.hs.indexOf(h),1);removeSoldier(h);awardAll('obj',60,h.name+' è al sicuro');continue;}
+        if(go){const n=nearAny(q.x,q.z),i=S.hs.indexOf(h);h.go=n.d<14;h.goal=ds<12?S.saf:[n.p.x+Math.cos(i*2.1)*1.3,n.p.z+Math.sin(i*2.1)*1.3];}}
+      return S.pts.every(p=>p.safe);},
+    draw(S,o){const lost=S.hs.find(h=>!h.go),near=S.pts.find(p=>!p.done&&p.us&&p.them);
+      S.pts.forEach((p,i)=>{if(p.done)return;o.o.push(['h'+i,'ost',r2(p.x),r2(p.z),p.yw+.6,S.s.who==='tecnico'?1:0,0]);ring3(o,'z'+i,p.x,p.z,2.8,p.us?(p.them?3:1):0,p.pr);mark(o,'z'+i,'item',p.x,2.3,p.z,S.s.nm[i],p.pr,0);});
+      S.hs.forEach((h,i)=>{const p=h.obj.position;mark(o,'f'+i,'go',p.x,p.y+2.3,p.z,h.name,h.hp/h.maxHp,1);});
+      if(S.hs.length){ring3(o,'sf',S.saf[0],S.saf[1],3.4,1,0);mark(o,'sf','exit',S.saf[0],2.6,S.saf[1],'Rifugio',0,1);}
+      const k=S.pts.filter(p=>p.safe).length;o.p=r2(k/S.pts.length);o.s='Al sicuro '+k+' di '+S.pts.length+(near?'  ·  Elimina le guardie vicine':lost?'  ·  Torna a prendere '+lost.name:'');}},
+  // somebody runs along `way` and stops now and then to breathe (stop seconds) and shoot: bring him down before the last point
+  chase:{init(S){S.w=S.s.way.map(place);S.wi=1;S.wt=0;S.g=S.w[0];const u=S.b=foe('fuggitivo',{x:S.w[0][0],z:S.w[0][1],hpK:(S.s.hpK||1)*(1+.6*(players()-1)),name:S.s.name});u.mk=u.boss=1;S.u=[u];S.L=Math.max(1,routeLeft(u,S));banner(S.s.name.toUpperCase(),S.s.t,3);},
+    tick(S,dt){const u=S.b,p=u.obj.position;if(!u.alive)return true;S.wt=Math.max(0,S.wt-dt);
+      if(S.wt<(S.s.stop||4)-1.2&&nearAny(p.x,p.z).d<7)S.wt=0; // caught up with: off again
+      if(Math.hypot(p.x-S.w[S.wi][0],p.z-S.w[S.wi][1])<1.2){if(++S.wi>=S.w.length){removeSoldier(u);return stepFail(S.s.name+' ci è sfuggito');}S.wt=S.s.stop||4;}
+      u.run=S.wt<=0;u.goal=u.run?S.w[S.wi]:null;return false;},
+    draw(S,o){const u=S.b,e=S.w[S.w.length-1];o.boss=[S.s.name,r2(Math.max(0,u.hp/u.maxHp))];if(!u.alive)return;const p=u.obj.position,l=S.wi<S.w.length?routeLeft(u,S):0;
+      mark(o,'bo','kill',p.x,p.y+2.5,p.z,'',0,2);mark(o,'ex','exit',e[0],2.6,e[1],'Via di fuga',0,2);o.p=r2(clamp(l/S.L,0,1));o.s='Gli mancano '+Math.round(l)+' m alla fuga';}},
+  // the van goes along `way` only with somebody near and nobody in front; destroyed: the step starts again from the last point it reached
+  convoy:{init(S){S.w=S.s.way.map(place);S.wi=1;this.put(S);S.L=Math.max(1,pathLen(S.w));},
+    put(S){const a=S.w[S.wi-1],b=S.w[S.wi];S.b=spawnSoldier('mezzo',{team:'a',x:a[0],z:a[1],hpK:(S.s.hp||2600)/2600*(1+.2*(players()-1))/Math.max(.8,dm().dmg),name:S.s.name});S.b.yaw=S.b.obj.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);},
+    tick(S){const u=S.b,p=u.obj.position;if(!u.alive)return stepFail(S.s.name+' distrutto');CP.vipMin=Math.min(CP.vipMin,u.hp/u.maxHp);
+      const sn=Math.sin(u.yaw),cs=Math.cos(u.yaw),ahead=(q,w,l)=>{const x=q.x-p.x,z=q.z-p.z,f=x*sn+z*cs;return f>0&&f<l&&Math.abs(x*cs-z*sn)<w;};
+      S.why=!playersIn(p.x,p.z,15)?1:npcs.some(n=>n.alive&&n.team==='e'&&ahead(n.obj.position,5,11)&&!segBlocked(n.eye.set(p.x,1.6,p.z),_cv.set(n.obj.position.x,1.4,n.obj.position.z)))?2:(player.alive&&ahead(player.pos,1.3,4.2))||[...MP.remotes.values()].some(r=>r.alive&&ahead(r.pos,1.3,4.2))?3:0;
+      u.go=!S.why;u.goal=S.g=S.w[S.wi];if(Math.hypot(p.x-S.g[0],p.z-S.g[1])<2.4)S.wi++;return S.wi>=S.w.length;},
+    done(S){removeSoldier(S.b);},
+    draw(S,o){const u=S.b,p=u.obj.position,e=S.w[S.w.length-1],h=Math.max(0,u.hp/u.maxHp);ring3(o,'cv',p.x,p.z,4,S.why?2:1,0);mark(o,'cv','hold',p.x,3.6,p.z,S.s.name,h,h<.35?2:1);mark(o,'z0','go',e[0],2.5,e[1],'');
+      o.p=r2(clamp(1-(S.wi<S.w.length?routeLeft(u,S):0)/S.L,0,1));o.s=S.s.name+' '+Math.ceil(h*100)+'%'+['','  ·  Fermo: stagli vicino','  ·  Fermo: nemici sulla strada','  ·  Fermo: togliti da davanti'][S.why||0];}},
   reach:{init(S){spots(S);S.r=S.s.r||5;},tick:S=>playersIn(S.pts[0].x,S.pts[0].z,S.r)>0,draw(S,o){const p=S.pts[0];ring3(o,'z0',p.x,p.z,S.r,0,0);mark(o,'z0','go',p.x,2.5,p.z,'');}},
   exit:{init(S){spots(S);S.r=5;S.n=0;},tick(S,dt){const p=S.pts[0],k=playersIn(p.x,p.z,S.r);S.n=k&&k*2>=nPl()?S.n+dt:Math.max(0,S.n-dt);return S.n>=2.5;}, // half of the living squad is enough
     draw(S,o){const p=S.pts[0];ring3(o,'z0',p.x,p.z,S.r,1,S.n/2.5);mark(o,'z0','exit',p.x,2.6,p.z,'Estrazione',S.n/2.5,1);o.o.push(['ex','flare',r2(p.x),r2(p.z),0,0,0]);}},
@@ -6968,6 +7167,10 @@ function alliesTick(S){ // squad bots of the step: they stay around the nearest 
   if(time<(S.at||0))return;S.at=time+1.2;for(const n of CP.allies)if(n.alive){const q=nearAny(n.obj.position.x,n.obj.position.z);if(q.d>1e2&&!nPl())continue;if(!n.goal||Math.hypot(n.goal[0]-q.p.x,n.goal[1]-q.p.z)>6){n.goal=mnSpot(q.p.x,q.p.z,2,6);n.gr=5;}}}
 function alliesFill(k){CP.allies=CP.allies.filter(n=>n.alive);const w=Math.max(0,k-(players()-1)),a=nearAny(...MAP.spawn[0]).p;while(CP.allies.length<w){const s=mnSpot(a.x,a.z,2,6),n=spawnSoldier(ET.assalto&&CP.allies.length%2?'assalto':'fante',{team:'a',x:s[0],z:s[1],hpK:2,name:NOMI.find(q=>!CP.allies.some(x=>x.name===q))});CP.allies.push(n);}}
 
+const _cv=new V3();
+function squadBack(){const [x,z]=CP.cp;toCheck(x,z);mpEv(['tc',r2(x),r2(z)]);} // the target starts running again from the beginning: so does the squad
+function toCheck(x,z){if(!player.alive)return;const s=mnSpot(x,z,0,3);player.pos.set(s[0],0,s[1]);player.vel.set(0,0,0);player.vault=null;}
+NETA.tc=(x,z)=>{if(Number.isFinite(x)&&Number.isFinite(z))toCheck(x,z);};
 function stepStart(i,again){
   const q0=CP.S,s=CP.m.steps[i],q=nearAny(...MAP.spawn[0]).p,S=CP.S={s,i,t:0,u:[],pts:[],fl:s.flow?Math.round(s.flow.tot*(1+.3*(players()-1))):0,fc:2.5,say:again?[]:(s.say||[]).map(x=>x.slice()),g:null,shT:4,blT:2};CP.i=i;
   if(!again){CP.cp=i?mnNear(q.x,q.z):MAP.spawn[0].slice();const v=CP.vip&&CP.vip.obj.position;CP.vp=v?[v.x,v.z]:null;}
@@ -6978,8 +7181,12 @@ function stepStart(i,again){
   if(s.vip&&!CP.vip){vipSpawn(place('vip'));CP.vp=place('vip');}
   if(s.allies)alliesFill(s.allies);else{CP.allies.forEach(n=>{if(n.alive)removeSoldier(n);});CP.allies=[];}
   const old=again===2?CP.old:null;OBJ[s.k].init(S);
+  if(again){const q=CP.old; // what was already saved, driven or hit stays so
+    if(s.k==='rescue')S.pts.forEach((p,j)=>{p.done=p.safe=!!q.pts[j].safe;});
+    else if(s.k==='convoy'&&q.wi>1){S.wi=Math.min(q.wi,S.w.length-1);removeSoldier(S.b);OBJ.convoy.put(S);}
+    else if(s.k==='chase'){S.b.hp=clamp(Math.max(0,q.b.hp)+S.b.maxHp*.35,1,S.b.maxHp);if(again!==2)squadBack();}}
   if(old){ // fallen, not failed: the zones keep their progress and the boss its wounds
-    if(s.k==='hold'||s.k==='hack')S.pts.forEach((p,j)=>{p.pr=old.pts[j].pr;p.done=old.pts[j].done;});
+    if(s.k==='hold'||s.k==='hack'||s.k==='defuse')S.pts.forEach((p,j)=>{p.pr=old.pts[j].pr;p.done=old.pts[j].done;});
     else if(s.k==='boss'&&old.b)S.b.hp=Math.min(S.b.maxHp,Math.max(0,old.b.hp)+S.b.maxHp*.1);
     else if(s.k==='survive')S.c=old.c;}
   (s.foes||[]).forEach(g=>groupSpawn(S,g));
@@ -6998,13 +7205,13 @@ function useReserve(){CP.used++;if(CP.used<=resMax()){if(CP.used===resMax())radi
   endMatch({win:false,mission:CP.m.id,stars:0,h3:CP.m.name,h1:'MISSIONE FALLITA',w:0,k:game.kills,s:game.score,html:'Riserve esaurite al passo <b>'+(CP.i+1)+'</b> di '+CP.m.steps.length+'<br>Nemici abbattuti: <b>'+game.kills+'</b> &nbsp;·&nbsp; Punteggio: <b>'+game.score+'</b>'});return false;}
 function stepFail(why){if(CP.wait)return false;if(useReserve()){feed(why);radio('Vega',why+'. Ricominciamo da qui.');stepStart(CP.i,true);}return false;}
 function bonusState(end){const b=CP.m.bonus; // 0 still possible, 1 done, 2 lost
-  if(b.k==='quiet')return !CP.quiet?2:CP.i>0?1:0;if(b.k==='time')return CP.t>b.v?2:end?1:0;if(b.k==='intel')return IT.n>=b.v?1:end?2:0;
+  if(b.k==='quiet')return !CP.quiet?2:CP.m.steps.some((s,i)=>s.quiet&&i>=CP.i)?0:1;if(b.k==='time')return CP.t>b.v?2:end?1:0;if(b.k==='intel')return IT.n>=b.v?1:end?2:0;
   if(b.k==='vip')return CP.vipMin<b.v?2:end?1:0;if(b.k==='nodeath')return CP.used?2:end?1:0;return 0;}
 function missionEnd(){const m=CP.m,bo=bonusState(true)===1,sv=CP.used<resMax()||!CP.used,stars=1+(sv?1:0)+(bo?1:0);
   endMatch({win:true,mission:m.id,stars,h3:m.name,h1:'MISSIONE COMPIUTA',w:0,k:game.kills,s:game.score,html:'<b style="color:#ffb866;font-size:30px;letter-spacing:6px">'+'★'.repeat(stars)+'<span style="opacity:.3">'+'★'.repeat(3-stars)+'</span></b><br>Tempo: <b>'+fmtT(CP.t)+'</b> &nbsp;·&nbsp; Riserve usate: <b>'+CP.used+'</b> &nbsp;·&nbsp; Nemici abbattuti: <b>'+game.kills+'</b><br>'+(bo?'★ ':'☆ ')+m.bonus.t});}
-MODES.camp={name:'Campagna',desc:'Otto missioni contro Corvo Nero: infiltrazione, difesa, caccia, scorta e battaglie con i boss.',noFoes:true,noTime:true,
+MODES.camp={name:'Campagna',desc:'Tre campagne contro Corvo Nero: infiltrazioni, salvataggi, bombe da disinnescare, inseguimenti, scorte e boss.',noFoes:true,noTime:true,
   mapFor:id=>missionOf(id).map,
-  start(){const m=missionOf(game.mission);game.mission=m.id;campDiff(m.n);Object.assign(CP,{m,i:0,used:0,peak:players(),wait:false,t:0,obT:0,vip:null,vp:null,quiet:true,vipMin:1,allies:[],bs:0});RQ.length=0;intelReset();stepStart(0);},
+  start(){const m=missionOf(game.mission);game.mission=m.id;campDiff(m.d||m.n);Object.assign(CP,{m,i:0,used:0,peak:players(),wait:false,t:0,obT:0,vip:null,vp:null,quiet:true,vipMin:1,allies:[],bs:0});RQ.length=0;intelReset();stepStart(0);},
   spawn(initial){return initial?null:game.ob.sp;},
   onKill(by,u){const S=CP.S;if(S&&u.team!=='a'&&!(u.K&&u.K.still))S.k=(S.k||0)+1;},
   onDeath(){if(!useReserve())return;if(!nPl())CP.wait=true;}, // nobody standing: back to the checkpoint as soon as someone re-enters
@@ -7023,6 +7230,7 @@ MODES.camp={name:'Campagna',desc:'Otto missioni contro Corvo Nero: infiltrazione
   show(){const o=game.ob,S=CP.S,s=S.s;Object.assign(o,{t:s.t,s:'',p:-1,boss:null,m:[],r:[],o:intelProps(),lv:Math.max(0,resMax()-CP.used),sd:[CP.m.bonus.t,bonusState(false)]});
     OBJ[s.k].draw(S,o);if(s.lim)o.s=(o.s?o.s+'  ·  ':'')+'Tempo '+fmtT(s.lim-S.t);
     o.s=(o.s?o.s+'  ·  ':'')+'Riserve '+o.lv;if(o.sd[1]!==CP.bs){CP.bs=o.sd[1];if(CP.bs===1)awardAll('obj',200,'Facoltativo riuscito');else if(CP.bs===2)radio('Vega','Obiettivo facoltativo perso. Pazienza, conta la missione.');}
+    if(s.park)o.o.push(['pk','van',s.park[0],s.park[1],s.park[2]||0,0,0]);
     if(s.cage){const p=place('vip');o.o.push(['cage','cage',r2(p[0]),r2(p[1]),0,0,0]);}
     const v=CP.vip;if(v&&v.alive){const p=v.obj.position;mark(o,'vip','go',p.x,p.y+2.3,p.z,'Sarti',v.hp/v.maxHp,1);}
     if(S.sh)S.sh.forEach((h,i)=>ring3(o,'h'+i,h.x,h.z,4.5,4,1-h.t/2.2));},
@@ -7114,7 +7322,7 @@ function renderHelp(){
    :[['Movimento',['forward','left','back','right'].map(n).join(' ')],['Corsa','Automatica quando vai avanti'],['Mirino del cecchino',n('sprint')+' trattiene il respiro'],['Salto e scavalcamento',n('jump')+' (contro un ostacolo basso lo scavalchi)'],['Accovacciati e scivolata',n('crouch')+' (scivoli se stai correndo)'],['Fuoco e mira',(SET.mswap?'Clic destro e clic sinistro':'Clic sinistro e clic destro')+' (con lo scudo: lo alzi)'],['Ricarica',n('reload')],['Abilità della classe',n('skill')],['Granata rapida',n('gren')],['Armi',['w1','w2','w3','w4'].map(n).join(' ')+' o rotellina'],['Prendi o scambia arma',n('take')],['Pausa','Esc']]);
   sec('Modalità',Object.values(MODES).map(m=>[m.name,m.desc]));
   sec('Classi',Object.values(CLASSES).map(c=>[c.name+(c.lv>1?' (liv. '+c.lv+')':''),SKILLS[c.skill].name+': '+SKILLS[c.skill].desc]));
-  sec('Nemici',[...Object.entries(ET),...Object.entries(DT)].map(([k,K])=>[K.label,K.desc||TIPS[k]||'']));
+  sec('Nemici',[...Object.entries(ET).filter(([k,K])=>K.desc||TIPS[k]),...Object.entries(DT)].map(([k,K])=>[K.label,K.desc||TIPS[k]||'']));
   sec('Sul campo',[['Salute','Torna da sola dopo 2 secondi senza colpi. Se cadi rientri dopo 2 secondi'],['Bonus a terra','Medikit, scudo, munizioni, adrenalina, piastre (si sommano alla corazza)'],['Bunker','Riparo e rifornimenti; dopo tre esplosioni crolla'],['Scudo balistico','Alzato copre davanti, abbassato protegge la schiena; si rigenera'],['Barili rossi','Esplodono: usali contro i gruppi']]);
   sec('Progressi',[['Esperienza','Eliminazioni, medaglie, obiettivi e vittorie fanno salire giocatore e classe'],['Crediti','Si guadagnano giocando e comprano armi, corazze, accessori e potenziamenti. Niente soldi veri'],['Duello 1v1','Corazze, potenziamenti e accessori non valgono: equipaggiamento alla pari'],['Salvataggio','I progressi restano in questo browser']]);
   sec('Visore (Meta Quest)',[['Stick sinistro','Muoviti: più spingi, più vai veloce; in avanti fino in fondo corri'],['Stick destro','Giri a scatti; su e giù cambia arma'],['Grilletto destro e grip','Fuoco; mira o scudo'],['A, B, X, Y','Salta, ricarica, arma successiva, pausa'],['Grilletto sinistro','Prendi o scambia arma'],['Clic degli stick','Sinistro: abilità; destro: granata rapida'],['Accovacciarti','Abbassati davvero'],['Mancini e seduti','Impostazioni nel visore: arma nella sinistra, gioco da seduti, rotazione fluida']]);
@@ -7236,6 +7444,13 @@ const PK={
   pod:{box:[1.5,1.9,1.5],make(){const g=parts('pod',()=>{const l=[['frame',new THREE.CylinderGeometry(.78,.86,.2,8),0,.1,0],['olive',new THREE.CylinderGeometry(.66,.74,1.3,8),0,.85,0],['shell',new THREE.CylinderGeometry(.4,.68,.4,8),0,1.7,0],['steel',CYY(.05,.5,8),0,2.05,0],['hazard',new THREE.CylinderGeometry(.735,.745,.14,8),0,.36,0],['orange',new THREE.CylinderGeometry(.685,.69,.05,8),0,1.32,0]];
         for(let i=0;i<4;i++){const a=i*Math.PI/2+.4;l.push(['frame',B(.1,1.1,.3),Math.cos(a)*.78,.62,Math.sin(a)*.78,0,-a,0]);}return l;});g.a=0;return g;},
     upd(g,st,v,dt){g.a+=dt*(st?0:15);while(g.a>1){g.a--;smoke.add(g.position.x+rand(-.2,.2),2.3,g.position.z+rand(-.2,.2),rand(.1,.6),rand(1.6,2.6),rand(-.2,.3),rand(2.2,3.8),.45,2.6,.8,.3,.05,.75,-.1,.35);}}},
+  bomba:{box:[1.3,.95,.8],make(){const g=parts('bomba',()=>{const l=[['frame',B(1.3,.1,.8),0,.05,0],['olive',B(1.16,.42,.66),0,.31,0],['hazard',B(1.18,.08,.68),0,.2,0],['shell',B(.62,.3,.1),0,.72,.2,-.25],['steel',B(.04,.2,.04),-.26,.6,.12],['steel',B(.04,.2,.04),.26,.6,.12]];
+      for(let i=0;i<5;i++)l.push(['tnt',CYZ(.075,.6,12),-.4+i*.2,.6,-.12],['off',CYZ(.077,.05,12),-.4+i*.2,.6,.02],['orange',B(.012,.012,.3),-.4+i*.2,.68,.05]);for(const s of[-1,1])l.push(['steel',B(.03,.1,.3),s*.62,.42,0]);return l;});
+      const c=document.createElement('canvas');c.width=128;c.height=56;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;g.sc={c,t};const m=new THREE.Mesh(new THREE.PlaneGeometry(.54,.236),new THREE.MeshBasicMaterial({map:t,color:new THREE.Color(1.9,1.9,1.9)}));m.position.set(0,.735,.2535);m.rotation.x=-.25;g.add(m);g.own=[m.geometry,m.material,t];g.k='';return g;},
+    upd(g,st,v){const k=st+'|'+v;if(k===g.k)return;g.k=k;const x=g.sc.c.getContext('2d'),col=st===2?'#5dff9a':st===1?'#ffb866':'#ff4a34';x.fillStyle='#120605';x.fillRect(0,0,128,56);x.fillStyle=col;x.font='bold 42px monospace';x.textAlign='center';x.fillText(st===2?'OK':fmtT(v),64,43);g.sc.t.needsUpdate=true;
+      const d=Math.hypot(g.position.x-player.pos.x,g.position.z-player.pos.z);if(st<2&&d<26)SND.beep(d+(v<15?0:6));}},
+  ost:{make(){return new THREE.Group();},upd(g,st,v,dt){if(!g.fig){const p=g.fig=st?vipFigure():townFigure();vipPose(p,1,0,0);g.add(p.g);g.own=[p.mesh.skeleton];}vipPose(g.fig,1,0,dt);}}, // a prisoner on the knees
+  van:{box:[2.1,2.3,4.5],make:()=>vanModel().g},
   flare:{make(){const g=parts('flare',()=>[['steel',CYY(.035,.3,8),0,.05,0,0,0,1.45],['green',SPH(.05,8),.17,.07,0]]);g.a=0;return g;},upd(g,st,v,dt){g.a+=dt*18;while(g.a>1){g.a--;smoke.add(g.position.x+rand(-.2,.2),.2,g.position.z+rand(-.2,.2),rand(.2,.9),rand(1.8,3.2),rand(-.3,.3),rand(2.8,4.8),.45,3.2,.07,.5,.14,.8,-.15,.3);if(Math.random()<.35)fire.add(g.position.x+.17,.12,g.position.z,rand(-1,1),rand(1,2.4),rand(-1,1),.35,.09,.02,.8,6,1.6,1,5,1);}}},
   cage:{make(){const g=parts('cage',()=>{const l=[];for(const a of[-1,1])for(const b of[-1,1])l.push(['frame',B(.22,.16,.22),a*1.2,.08,b*1.2],['shell',B(.12,2.3,.12),a*1.2,1.2,b*1.2],['red',B(.05,1.9,.02),a*1.2,1.25,b*1.2+b*.065]);
       l.push(['frame',B(2.6,.1,.12),0,2.38,1.2],['frame',B(2.6,.1,.12),0,2.38,-1.2],['frame',B(.12,.1,2.6),1.2,2.38,0],['frame',B(.12,.1,2.6),-1.2,2.38,0]);
@@ -7274,8 +7489,29 @@ ET.antenna={label:'Impianto',score:150,hp:1000,speed:0,range:[0,1],dmg:0,bspd:1,
   build:buildAntenna,anim:antAnim,
   upd(n,dt){antAnim(n,dt);const p=n.obj.position;if(n.hp<n.maxHp*.5&&Math.random()<dt*9)smoke.add(p.x+rand(-.3,.3),1.2,p.z+rand(-.3,.3),0,rand(1,1.8),0,rand(1.2,2.4),.3,1.6,.08,.08,.08,.55,-.3,.6);},
   die(n){const p=n.obj.position;if(!n.boomed){n.boomed=true;n.obj.visible=false;if(!isGuest())explode(new V3(p.x,1.2,p.z),5.5,45,n,0);spawnDebris(new V3(p.x,1.6,p.z),1.4,3,1.4,16,M.frame);}n.dying+=1/60;if(n.dying>2&&!isGuest())removeSoldier(n);}};
+// mezzo: the van of the convoys (front towards +z). It goes round the walls, through what is light, and is solid for the player
+const vanParts=()=>{const l=[['frame',B(1.9,.22,4.3),0,.5,0],['olive',B(2.05,1.35,2.75),0,1.32,-.75],['olive',B(2.0,.62,1.55),0,.94,1.4],['olive',B(1.9,.62,.95),0,1.52,1.06],['off',B(1.7,.44,.05),0,1.55,1.555,-.14],['frame',B(2.1,.08,2.85),0,2.02,-.75],['frame',B(2.1,.26,.2),0,.56,2.24],['steel',B(1.5,.3,.05),0,.92,2.2],['hazard',B(2.08,.13,.04),0,.6,2.35],['hazard',B(2.0,.13,.04),0,.62,-2.15],['frame',B(.05,1.1,.05),0,1.32,-2.14]];
+  for(const s of[-1,1]){l.push(['off',B(.04,.36,.6),s*.955,1.56,1.02],['orange',B(.26,.14,.04),s*.72,.96,2.19],['red',B(.16,.2,.04),s*.86,.95,-2.14],['shell',B(.05,.5,2.5),s*1.045,1.0,-.75],['frame',B(.06,.08,2.4),s*1.04,1.72,-.75],['steel',B(.05,.16,.22),s*1.08,1.5,1.42],['frame',B(.4,.4,1.0),s*.86,.72,1.45],['frame',B(.4,.4,1.0),s*.86,.72,-1.35]);for(let i=0;i<4;i++)l.push(['frame',B(.03,.5,.06),s*1.075,1.0,-1.8+i*.7]);l.push(['orange',B(.2,.08,.2),s*.6,2.1,.2]);}
+  l.push(['steel',B(1.5,.05,.05),0,2.12,-.3],['steel',B(1.5,.05,.05),0,2.12,-1.3],['shell',B(1.2,.16,.7),0,2.16,-.8]);return l;};
+function vanModel(){const g=parts('van',vanParts),wh=[];for(const x of[-.9,.9])for(const z of[1.45,-1.35]){const w=parts('vanw',()=>[['off',CYZ(.4,.26,18),0,0,0,0,Math.PI/2],['steel',CYZ(.2,.28,8),0,0,0,0,Math.PI/2],['frame',B(.29,.3,.06)]]);w.position.set(x,.4,z);g.add(w);wh.push(w);}return {g,wh,hk:0,hd:1};}
+const vanAnim=(n,dt)=>{const p=n.obj.position,sn=Math.sin(n.yaw),cs=Math.cos(n.yaw);for(const w of n.s.wh)w.rotation.x+=(n.vel.x*sn+n.vel.z*cs)*dt/.4;
+  if(!n.alive||!player.alive||player.pos.y>2)return;const x=player.pos.x-p.x,z=player.pos.z-p.z,f=x*sn+z*cs,l=x*cs-z*sn,a=1.45-Math.abs(l),b=2.65-Math.abs(f);if(a<=0||b<=0)return; // inside the box: out by the shortest way
+  const u=a<b?Math.sign(l||1)*a:0,v=a<b?0:Math.sign(f||1)*b;player.pos.x+=cs*u+sn*v;player.pos.z+=-sn*u+cs*v;};
+ET.mezzo={label:'Furgone',noTag:true,score:0,hp:2600,speed:2.7,range:[0,1],dmg:0,bspd:1,burst:[0,0],burstDt:1,cd:[9,9],acc:1,sight:0,still:true,metal:true,r:1.3,h:2.2,hit:[[.8,1.1,1],[1.6,1,1]],
+  build:vanModel,anim:vanAnim,init(n){n.soft=new Set();n.crush=c=>n.soft.has(c);n.sfT=n.stk=0;},
+  upd(n,dt){const p=n.obj.position,g=n.goal,go=n.go&&g;let v=0;
+    if(go){if(n.gx!==g[0]||n.gz!==g[1]||!n.path){const r=navPath(p.x,p.z,g[0],g[1],1.3);if(r){n.path=r;n.pi=0;n.gx=g[0];n.gz=g[1];}}
+      if((n.sfT-=dt)<=0){n.sfT=.2;n.soft.clear();for(const b of breakables)if(b.alive&&b.minR<5){for(const c of b.cols)n.soft.add(c);if(b.pos.y<2.5&&Math.hypot(b.pos.x-p.x,b.pos.z-p.z)<1.7+b.rad*.6)wkBreak(b);}for(const b of barrels.slice())if(!b.dead){n.soft.add(b.collider);if(Math.hypot(b.pos.x-p.x,b.pos.z-p.z)<2){removeBarrel(b);barrelFx(b);}}}
+      if(n.path){while(n.pi<n.path.length-2&&Math.hypot(n.path[n.pi]-p.x,n.path[n.pi+1]-p.z)<1.5)n.pi+=2;
+        const a=angDiff(Math.atan2(n.path[n.pi]-p.x,n.path[n.pi+1]-p.z),n.yaw);n.yaw+=clamp(a,-1.5*dt,1.5*dt);v=n.K.speed*clamp(1.15-Math.abs(a)*1.1,.12,1);}
+      const m=Math.hypot(p.x-n.px,p.z-n.pz);if(m>.5){n.px=p.x;n.pz=p.z;n.stk=0;}else if((n.stk+=dt)>5&&n.path){n.stk=0;p.x=n.path[n.pi];p.z=n.path[n.pi+1];n.path=null;}} // wedged: put back on its way
+    else n.stk=0;
+    walkStep(n,dt,Math.sin(n.yaw)*v,Math.cos(n.yaw)*v,5);n.obj.rotation.y=n.yaw;vanAnim(n,dt);
+    if(n.hp<n.maxHp*.5&&Math.random()<dt*9)smoke.add(p.x+Math.sin(n.yaw)*1.7,1.3,p.z+Math.cos(n.yaw)*1.7,0,rand(1,1.8),0,rand(1.2,2.4),.3,1.6,.08,.08,.08,.55,-.3,.6);},
+  die(n){ET.antenna.die(n);}};
 // vip: the doctor. Unarmed, she walks along the paths when somebody of the squad is close, crouches when she is waiting
 const vipFigure=()=>{const s=mkSoldier('civile','a');s.g.scale.setScalar(.94);return s;}; // body in 51-soldier-look.js
+const townFigure=()=>{const s=mkSoldier('paesano','a');s.g.scale.setScalar(.96);return s;};
 function vipPose(s,kneel,w,dt,amp=0){s.cr=damp(s.cr,kneel?1:0,dt?7:1e3,dt||1);s.br+=dt;const c=s.cr,b=s.b,sn=Math.sin(w)*amp,cs=Math.cos(w)*amp;let y=0;
   for(const i of[0,1]){const S=i?-1:1,t=lerp(-S*sn-amp*.1,i?-1.42:.12,c),k=lerp(Math.max(0,S*cs)*1.5+amp*.25+.04,i?1.45:1.62,c),q=i?'L':'R';b['th'+q].rotation.set(t,0,(i?1:-1)*.03);b['sh'+q].rotation.x=k;b['ft'+q].rotation.x=clamp(-(t+k)+Math.max(0,S*cs)*.6+(i?0:1.9*c),-1.6,1.1);
     y=Math.max(y,TH*Math.cos(t)+Math.max(SHN*Math.cos(t+k)+.085,.07));
@@ -7289,6 +7525,13 @@ ET.vip={label:'Dott.ssa Sarti',score:0,hp:480,speed:4,range:[0,1],dmg:0,bspd:1,b
     n.vel.x=damp(n.vel.x,v?_mn.x*v:0,9,dt);n.vel.z=damp(n.vel.z,v?_mn.z*v:0,9,dt);p.x+=n.vel.x*dt;p.z+=n.vel.z*dt;p.y=0;
     n.fl=!v?1:0;n.obj.rotation.y=n.yaw;n.K.anim(n,dt);},
   die(n,dt){n.dying+=dt;n.obj.rotation.x=-1.5*Math.min(1,n.dying/.6);if(n.dying>5)removeSoldier(n);}};
+ET.civile={...ET.vip,label:'Civile',hp:420,speed:4.6,build:()=>townFigure()};ET.tecnico={...ET.vip,label:'Tecnico',hp:420,speed:4.6};
+// fuggitivo: the target of a chase. The mission sets where he goes (goal) and when he runs; standing still he shoots like a rifleman
+infantry('fuggitivo',{label:'Fuggitivo',noTag:true,desc:'Corre verso la via di fuga e si ferma a sparare: tagliagli la strada',score:400,hp:520,speed:5.1,range:[8,22],dmg:6,burst:[3,5],burstDt:.1,cd:[.7,1.4],mag:24,rl:2,
+  build:team=>mkSoldier('fuggitivo',team),
+  upd(n,dt){if(!n.run||!n.goal){n.hold=true;soldierAI(n,dt);return;}
+    const p=n.obj.position,ok=mnDir(p.x,p.z,n.goal[0],n.goal[1],_mn),v=n.K.speed*(ok?1:.6),x=ok?_mn.x:n.goal[0]-p.x,z=ok?_mn.z:n.goal[1]-p.z,l=Math.hypot(x,z)||1;walkStep(n,dt,x/l*v,z/l*v,9);
+    n.yaw+=angDiff(Math.atan2(n.vel.x,n.vel.z),n.yaw)*Math.min(1,dt*10);n.obj.rotation.y=n.yaw;n.cr=n.burst=0;n.fl=0;animUnit(n,dt);}});
 /* ================================================================== BODY ARMOUR: bought in the armoury, worn in every match except the duel */
 // cut: share of every damage taken away; sh: energy shield at the start and after every fall (it also raises the maximum); blast, spd: multipliers; rg: shield points per second that come back by themselves, up to sh
 const VESTS={
@@ -7559,7 +7802,7 @@ function finishMatch(r){ // every player: r comes from endMatch() of the host
     endScreen('Tempo scaduto',my>opp?'HAI VINTO':my<opp?'HAI PERSO':'PAREGGIO','Eliminazioni: tu '+my+', avversario '+opp+'<br>Cadute: '+(game.deaths||0),{...r,win:my>opp?true:my<opp?false:null});return;}
   endScreen(r.h3||'',r.h1||'',r.html||((game.mode==='coop'?'Ondata raggiunta: '+(r.w||1)+'<br>':'')+'Nemici abbattuti: '+(r.k||0)+'<br>Punteggio'+(MP.on?' squadra':'')+': '+(r.s||0)+(game.best?' (record '+Math.max(game.best,r.s||0)+')':'')+'<br>Cadute: '+(game.deaths||0)),r);
 }
-const nextMission=id=>{const l=missions(),i=l.findIndex(m=>m.id===id);return i>=0?l[i+1]||null:null;};
+const nextMission=id=>{const l=missions(),i=l.findIndex(m=>m.id===id),n=l[i+1];return i>=0&&n&&n.c===l[i].c?n:null;}; // of the same campaign
 $('endnext').onclick=()=>{const n=nextMission(game.mission);quitToMenu();if(n){menuPick=n.id;nav('camp');}};
 $('endmenu').onclick=()=>quitToMenu();
 /* ================================================================== OBJECTIVE MARKERS: page elements on PC and phone (edge arrow when out of view), sprites in the headset */
@@ -7636,7 +7879,6 @@ function barsOf(w){ // 0..1 from the numbers actually in use (upgrades and attac
 }
 
 // ---------------------------------------------------------------- screens
-const missionOpen=(l,i)=>i===0||!!PROF.done[l[i-1].id];
 const vestG=k=>{const g=new THREE.Group();g.add(vestMesh(k));return g;};
 const armList=()=>'<h4>Corazze</h4><div class="wl">'+VID.map(k=>{const v=VESTS[k],own=PROF.vests[k];return btn('vsel:'+k,'<i class="wi">'+wIcon({id:k,g:vestG(k)})+'</i><span><b>'+esc(v.name.split(' ').slice(-1)[0]==='Volante'?'Cervo Volante':v.name.split(' ').pop())+'</b><small>'+(own?(PROF.vest===k?'Indossata':'Tua'):PROF.lvl<v.lv?'Livello '+v.lv:fmtN(v.c)+' crediti')+'</small></span>',(vestSel===k?'on ':'')+(own?'own':''));}).join('')+'</div>'
   +SLOT_N.map((n,s)=>'<h4>'+n+'</h4><div class="wl">'+W.map((x,i)=>wSlot(x)!==s?'':btn('wsel:'+i,'<i class="wi">'+wIcon(i)+'</i><span><b>'+esc(x.short||x.name)+'</b><small>'+(PROF.own.includes(x.id)?'Tua':PROF.lvl<wLvl(x)?'Livello '+wLvl(x):fmtN(wCost(x))+' crediti')+'</small></span>',(!vestSel&&i===armSel?'on ':'')+(PROF.own.includes(x.id)?'own':''))).join('')+'</div>').join('');
@@ -7648,15 +7890,18 @@ function vestScr(){ // armoury with a body armour chosen
     +(l?'<h4>Potenziamenti</h4><div class="upg">'+btn('vup','<span><b>Rinforzo</b><small>−2% danni, +10 scudo</small></span><i class="pip">'+[1,2,3].map(i=>'<i'+(i<l?' class="on"':'')+'></i>').join('')+'</i><em>'+(mx?'Massimo':fmtN(p))+'</em>','',mx||PROF.cr<p)+'</div>':'')+'</div>'
     +'<div class="act"><span class="rew">'+(l?on?'Indossata':'Nel tuo armadio':open?PROF.cr<v.c?'Ti mancano '+fmtN(v.c-PROF.cr)+' crediti':'Hai '+fmtN(PROF.cr)+' crediti':'Si sblocca al livello '+v.lv)+'</span>'+(l?btn('vwear',on?'Togli':'Indossa','btn'+(on?' sec':'')):btn('vbuy',open?'Acquista, '+fmtN(v.c):'Bloccata','btn',!open||PROF.cr<v.c))+'</div></div>';
 }
+const starsOf=c=>missions().reduce((a,m)=>a+(!c||m.c===c?PROF.done[m.id]||0:0),0);
+// index of the mission to propose: the next to do in this campaign (in none: in the one played last), then in the others
+function nextIn(c){const l=missions(),k=c||(l.find(m=>m.id===game.sel.mission)||l[0]).c,f=t=>l.findIndex((m,i)=>t(m)&&missionOpen(l,i)&&!PROF.done[m.id]);
+  const i=f(m=>m.c===k);return i>=0?i:c?l.findIndex(m=>m.c===c):Math.max(0,f(()=>true));}
 const SCREENS={
   camp(){
     const l=missions();if(!l.length)return '<div class="pn void"><h4>La campagna non è disponibile</h4><p>In questa versione non ci sono missioni. Puoi giocare le altre modalità.</p>'+btn('nav:play','Vai a Gioca','btn')+'</div>';
-    let i=l.findIndex(m=>m.id===menuPick);if(i<0||!missionOpen(l,i)){i=l.findIndex((m,k)=>missionOpen(l,k)&&!PROF.done[m.id]);if(i<0)i=l.length-1;}
-    const m=l[i];menuPick=m.id;menuMap(m.map);
-    const tot=l.reduce((a,x)=>a+(PROF.done[x.id]||0),0);
-    return '<div class="col scroll"><div class="lh"><b>'+tot+' di '+l.length*3+'</b> stelle</div><div class="ml">'+l.map((x,k)=>{const op=missionOpen(l,k);
-      return btn('mis:'+x.id,'<em>'+(k+1)+'</em><span><b>'+esc(op?x.name:'Bloccata')+'</b><small>'+esc(op?mapName(x.map):'Completa la missione '+k)+'</small></span>'+(op?stars(PROF.done[x.id]||0):''),k===i?'on':'',!op);}).join('')+'</div></div>'
-      +'<div class="col pn det"><div class="scroll"><small class="kick">Missione '+(i+1)+', '+esc(mapName(m.map))+'</small><h3>'+esc(m.name)+'</h3><p>'+esc(m.brief)+'</p>'
+    let i=l.findIndex(m=>m.id===menuPick);if(i<0||!missionOpen(l,i))i=nextIn();
+    const m=l[i],C=campOf(m),own=l.filter(x=>x.c===m.c);menuPick=m.id;menuMap(m.map);
+    return '<div class="col scroll"><div class="seg cps" role="group" aria-label="Campagna"><div>'+CAMPAIGNS.map(c=>'<button data-a="cmp:'+c.id+'" aria-pressed="'+(c===C)+'">'+esc(c.name)+'<small>'+starsOf(c.id)+' di '+l.filter(x=>x.c===c.id).length*3+' stelle</small></button>').join('')+'</div></div><p class="cpd">'+esc(C.desc)+'</p><div class="ml">'+own.map(x=>{const op=missionOpen(l,l.indexOf(x));
+      return btn('mis:'+x.id,'<em>'+x.n+'</em><span><b>'+esc(op?x.name:'Bloccata')+'</b><small>'+esc(op?mapName(x.map):'Completa la missione '+(x.n-1))+'</small></span>'+(op?stars(PROF.done[x.id]||0):''),x===m?'on':'',!op);}).join('')+'</div></div>'
+      +'<div class="col pn det"><div class="scroll"><small class="kick">Missione '+m.n+', '+esc(mapName(m.map))+'</small><h3>'+esc(m.name)+'</h3><p>'+esc(m.brief)+'</p>'
       +'<div class="brf"><div><h4>Obiettivi</h4><ol>'+(m.objs||[]).map(o=>'<li>'+esc(o)+'</li>').join('')+'</ol>'+(m.bonus&&m.bonus.t?'<p class="bon">Facoltativo: '+esc(m.bonus.t)+'</p>':'')+'</div><canvas class="plan" width="220" height="220" data-pts="mis"></canvas></div>'
       +seg('diff','Difficoltà')+'</div><div class="act"><span class="rew">+'+fmtN(m.xp)+' XP<br>+'+fmtN(m.cr)+' crediti</span>'+btn('go','Inizia missione','btn')+'</div></div>';
   },
@@ -7717,7 +7962,7 @@ const lookOf=c=>{const k={pesante:'corazzato',geniere:'assalto',cecchino:'cecchi
 const ACT={
   nav:s=>nav(s),
   opt(id,v){$(id).value=v;$(id).dispatchEvent(new Event('change'));$('mp'+id).value=v;drawScr();},
-  mode(k){game.sel.mode=k;drawScr();},map(k){game.sel.map=k;drawScr();},mis(k){menuPick=k;drawScr();},
+  mode(k){game.sel.mode=k;drawScr();},map(k){game.sel.map=k;drawScr();},mis(k){menuPick=k;drawScr();},cmp(c){menuPick=missions()[nextIn(c)].id;drawScr();const b=$('s_gen').querySelector('.col.scroll');if(b)b.scrollTop=0;},
   go(){if(scr==='camp'){const m=missions().find(x=>x.id===menuPick);if(!m)return;game.sel={mode:'camp',map:m.map,mission:m.id};}else game.sel.mission=null;playNow();},
   wsel(i){armSel=+i;vestSel='';drawScr();},vsel(k){vestSel=k;drawScr();},gov(){vestSel=PROF.vest||VID[0];nav('arm');},
   vbuy(){const k=vestSel,v=VESTS[k];if(!v||PROF.vests[k]||PROF.lvl<v.lv||PROF.cr<v.c)return;PROF.cr-=v.c;PROF.vests[k]=1;PROF.vest=k;bought();},
@@ -7746,9 +7991,9 @@ function nav(s){
 function drawScr(){
   $('mlvl').textContent=PROF.lvl;$('mname').textContent=myName();$('mxpb').style.width=(PROF.lvl>=LVL_MAX?100:PROF.xp/lvlNeed(PROF.lvl)*100)+'%';$('mcrn').textContent=fmtN(PROF.cr);
   if(scr==='home'){
-    const l=missions(),nx=l.find((m,i)=>missionOpen(l,i)&&!PROF.done[m.id]),S=game.sel,C=CLASSES[PROF.cls],mi=S.mode==='camp'&&l.find(m=>m.id===S.mission);
+    const l=missions(),nx=l.length&&l[nextIn()],S=game.sel,C=CLASSES[PROF.cls],mi=S.mode==='camp'&&l.find(m=>m.id===S.mission);
     if(!MODES[S.mode]||S.mode==='duel'||(S.mode==='camp'&&!mi))S.mode='coop';if(!MAPS[S.map])S.map='deposito';
-    $('h_camp').textContent=!l.length?'In arrivo':nx?'Missione '+(l.indexOf(nx)+1)+': '+nx.name:'Completata, '+l.reduce((a,m)=>a+(PROF.done[m.id]||0),0)+' stelle';
+    $('h_camp').textContent=!nx?'In arrivo':PROF.done[nx.id]?'Completate, '+starsOf()+' stelle':campOf(nx).name+', missione '+nx.n+': '+nx.name;
     $('h_play').textContent=soloModes().map(k=>MODES[k].name).join(', ');
     $('h_arm').textContent=PROF.own.filter(k=>IDX[k]!==undefined).length+' armi su '+W.length+', '+(PROF.vest?'con corazza':'nessuna corazza');$('h_cls').textContent=C.name+' in uso';
     $('h_sel').textContent=(mi?mi.name:MODES[S.mode].name)+', '+mapName(S.map)+', '+optText('diff').toLowerCase();
@@ -7785,8 +8030,8 @@ addEventListener('keydown',e=>{
 
 // ---------------------------------------------------------------- multiplayer room: choices from the registries
 function mpSync(){
-  const fill=(id,l)=>{const v=$(id).value;$(id).innerHTML=l.map(([k,t,off])=>'<option value="'+esc(k)+'"'+(off?' disabled':'')+'>'+esc(t)+'</option>').join('');if(l.some(x=>x[0]===v&&!x[2]))$(id).value=v;};
-  const ms=missions();fill('mpmode',Object.keys(MODES).filter(k=>k!=='camp'||ms.length).map(k=>[k,MODES[k].name]));fill('mpmap',Object.values(MAPS).map(m=>[m.id,m.name]));fill('mpmis',ms.map((m,i)=>[m.id,(i+1)+'. '+m.name+(missionOpen(ms,i)?'':' (bloccata)'),!missionOpen(ms,i)]));
+  const fill=(id,l)=>{const v=$(id).value;const opt=([k,t,off])=>'<option value="'+esc(k)+'"'+(off?' disabled':'')+'>'+esc(t)+'</option>',gr=[...new Set(l.map(x=>x[3]))];$(id).innerHTML=gr[0]?gr.map(g=>'<optgroup label="'+esc(g)+'">'+l.filter(x=>x[3]===g).map(opt).join('')+'</optgroup>').join(''):l.map(opt).join('');if(l.some(x=>x[0]===v&&!x[2]))$(id).value=v;};
+  const ms=missions();fill('mpmode',Object.keys(MODES).filter(k=>k!=='camp'||ms.length).map(k=>[k,MODES[k].name]));fill('mpmap',Object.values(MAPS).map(m=>[m.id,m.name]));fill('mpmis',ms.map((m,i)=>[m.id,m.n+'. '+m.name+(missionOpen(ms,i)?'':' (bloccata)'),!missionOpen(ms,i),campOf(m).name]));
   const k=$('mpmode').value,m=MODES[k]||MODES.coop,c=k==='camp';show('r_mpmis',c);show('r_mpmap',!c);show('r_mpfoes',!m.noFoes&&!c);show('r_mpdiff',k!=='duel');$('mpdesc').textContent=m.desc;
 }
 $('mpmode').addEventListener('change',mpSync);$('mpbtn').addEventListener('click',mpSync);
@@ -8564,7 +8809,7 @@ const SELS={foes:[['both','Droni e soldati'],['drones','Solo droni'],['soldiers'
 const vrName=()=>{let n=null;try{n=localStorage.getItem('up_name');}catch(_){}return n||'Giocatore VR';};
 // registries of the other files (missions, classes, profile): the menu works without them too
 const vrMis=()=>typeof MISSIONS==='undefined'?[]:MISSIONS,vrDone=id=>typeof PROF==='undefined'?0:+(PROF.done||{})[id]||0,vrCls=()=>typeof CLASSES==='undefined'?[]:Object.entries(CLASSES).map(([id,c])=>Object.assign({id},c));
-const misOpenV=i=>i===0||vrDone(vrMis()[i-1].id)>0,lvlV=()=>typeof PROF==='undefined'?1:PROF.lvl||1,mapOf=id=>MAPS[id]||Object.values(MAPS)[0];
+const misOpenV=i=>missionOpen(vrMis(),i),lvlV=()=>typeof PROF==='undefined'?1:PROF.lvl||1,mapOf=id=>MAPS[id]||Object.values(MAPS)[0];
 const vrModes=mp=>Object.keys(MODES).filter(k=>mp?(k!=='camp'||vrMis().length):k!=='duel'&&k!=='camp');
 const MAPC={deposito:['#c9762c','#4a2410'],citta:['#3c5f9a','#1a1440'],artico:['#8fc3d8','#34586e'],deserto:['#d9a951','#7a4a1c'],strade:['#7fb2d9','#b8683c']};
 const UO='#ffb866',UGR='#aebac2',UL='#ffe2ba';
@@ -8594,7 +8839,7 @@ function uiDrawMp(){
     const S=vrUI.mp||(vrUI.mp={mode:'coop',map:game.sel.map,mission:vrMis().length?vrMis()[0].id:null}),ms=vrModes(true),camp=S.mode==='camp',maps=Object.keys(MAPS),mis=vrMis();if(!MODES[S.mode])S.mode='coop';if(!MAPS[S.map])S.map=maps[0];
     uiText('CREA UNA STANZA',60,150,26,UO,'left',true);
     uiPick(60,166,500,'Modalità',MODES[S.mode].name||S.mode,()=>{S.mode=uiSwap(ms,S.mode,-1);},()=>{S.mode=uiSwap(ms,S.mode,1);});
-    if(camp){const o=mis.filter((m,i)=>misOpenV(i)).map(m=>m.id);uiPick(60,272,500,'Missione',(mis.find(m=>m.id===S.mission)||mis[0]).name,()=>{S.mission=uiSwap(o,S.mission,-1);},()=>{S.mission=uiSwap(o,S.mission,1);});}
+    if(camp){const o=mis.filter((m,i)=>misOpenV(i)).map(m=>m.id);uiPick(60,272,500,'Missione',(m=>campOf(m).name+' '+m.n+': '+m.name)(mis.find(m=>m.id===S.mission)||mis[0]),()=>{S.mission=uiSwap(o,S.mission,-1);},()=>{S.mission=uiSwap(o,S.mission,1);});}
     else uiPick(60,272,500,'Mappa',MAPS[S.map].name,()=>{S.map=uiSwap(maps,S.map,-1);},()=>{S.map=uiSwap(maps,S.map,1);});
     uiSel(60,378,500,'Difficoltà','diff');uiSel(60,484,500,'Durata','dur');
     uiBtn(60,610,500,92,'CREA STANZA',()=>mpGo({t:'create',name:vrName(),dur:+$('dur').value,mode:S.mode,map:camp?(mis.find(m=>m.id===S.mission)||mis[0]).map:S.map,mission:camp?S.mission:null,foes:$('foes').value,diff:$('diff').value}),{prim:1,fs:38});
@@ -8627,13 +8872,14 @@ const UIS={ // screens
     it.forEach((q,i)=>uiBtn(660,60+i*100,560,88,q[0],()=>uiOpen(q[2]),{al:'left',ic:q[1],sub:q[3],fs:34}));uiBtn(660,60+it.length*100,560,72,'Esci dalla VR',vrLeave,{fs:28});
   },
   camp(){
-    uiHead('CAMPAGNA','main');const l=vrMis();uiText(l.reduce((a,m)=>a+vrDone(m.id),0)+' / '+l.length*3,960,68,34,UL,'right',true);drawIcon(uiCx,GICON.star,970,48,38,24,UO);
-    l.slice(0,8).forEach((m,i)=>{const x=60+(i%4)*294,y=140+((i/4)|0)*312,op=misOpenV(i),k=MAPC[m.map]||['#667','#223'];
-      uiBtn(x,y,278,296,'',()=>{vrUI.mis=i;uiOpen('brief');},{off:!op,draw:(c,hv)=>{const g=c.createLinearGradient(0,y,0,y+150);g.addColorStop(0,op?k[0]:'#2a3238');g.addColorStop(1,op?k[1]:'#151a1e');c.fillStyle=g;c.fillRect(x+6,y+6,252,146);vTxt(c,i+1,x+24,y+72,96,op?'rgba(255,255,255,.92)':'rgba(255,255,255,.25)','left',true);
-        const col=hv?'#14110c':op?'#fff':'#77828a';vWrap(c,op?m.name:'Bloccata',x+20,y+182,240,29,32,2,col,'left',true);vTxt(c,op?mapOf(m.map).name:'Completa la '+i,x+20,y+(op?244:218),22,hv?'#3a2c18':UGR,'left',false,240);if(op)uiStars(x+20,y+258,vrDone(m.id),26);}});});
+    uiHead('CAMPAGNA','main');const all=vrMis(),c=vrUI.camp||(vrUI.camp=(all.find(m=>m.id===game.sel.mission)||all[0]).c),l=all.filter(m=>m.c===c);uiText(l.reduce((a,m)=>a+vrDone(m.id),0)+' / '+l.length*3,960,68,34,UL,'right',true);drawIcon(uiCx,GICON.star,970,48,38,24,UO);
+    CAMPAIGNS.forEach((q,i)=>uiBtn(60+i*392,118,376,60,q.name,()=>{vrUI.camp=q.id;uiDraw();},{sel:q.id===c,fs:28}));
+    l.slice(0,8).forEach((m,j)=>{const x=60+(j%4)*294,y=192+((j/4)|0)*300,i=all.indexOf(m),op=misOpenV(i),k=MAPC[m.map]||['#667','#223'];
+      uiBtn(x,y,278,290,'',()=>{vrUI.mis=i;uiOpen('brief');},{off:!op,draw:(c,hv)=>{const g=c.createLinearGradient(0,y,0,y+150);g.addColorStop(0,op?k[0]:'#2a3238');g.addColorStop(1,op?k[1]:'#151a1e');c.fillStyle=g;c.fillRect(x+6,y+6,252,146);vTxt(c,m.n,x+24,y+72,96,op?'rgba(255,255,255,.92)':'rgba(255,255,255,.25)','left',true);
+        const col=hv?'#14110c':op?'#fff':'#77828a';vWrap(c,op?m.name:'Bloccata',x+20,y+182,240,29,32,2,col,'left',true);vTxt(c,op?mapOf(m.map).name:'Completa la '+(m.n-1),x+20,y+(op?244:218),22,hv?'#3a2c18':UGR,'left',false,240);if(op)uiStars(x+20,y+258,vrDone(m.id),26);}});});
   },
   brief(){
-    const m=vrMis()[vrUI.mis||0];if(!m){vrUI.screen='main';UIS.main();return;}uiHead((m.n||vrUI.mis+1)+'. '+String(m.name).toUpperCase(),'camp');uiStars(60,122,vrDone(m.id),34);uiText(mapOf(m.map).name,190,140,28,UGR);
+    const m=vrMis()[vrUI.mis||0];if(!m){vrUI.screen='main';UIS.main();return;}vrUI.camp=m.c;uiHead(m.n+'. '+String(m.name).toUpperCase(),'camp');uiStars(60,122,vrDone(m.id),34);uiText(mapOf(m.map).name,190,140,28,UGR);
     const n=vWrap(uiCx,m.brief||'',60,196,1160,30,39,5,'#e8eef2');let y=196+n*39+22;uiText('OBIETTIVI',60,y,26,UO,'left',true);y+=42;
     (m.objs||[]).slice(0,6).forEach(o=>{uiCx.fillStyle=UO;uiCx.fillRect(62,y-5,10,10);uiText(o,90,y,28,'#fff','left',false,620);y+=40;});if(m.bonus&&m.bonus.t){drawIcon(uiCx,GICON.star,56,y-12,24,24,UO);uiText(m.bonus.t,90,y,26,UL,'left',false,620);}
     uiSel(760,Math.min(430,196+n*39+10),460,'Difficoltà','diff');uiText((m.xp||0)+' XP · '+(m.cr||0)+' crediti',760,590,28,UL);uiBtn(760,630,460,104,'INIZIA MISSIONE',()=>vrPlay({mode:'camp',map:m.map,mission:m.id}),{prim:1,fs:40});
@@ -8686,7 +8932,7 @@ const UIS={ // screens
     uiText(String(E.h3||'').toUpperCase(),640,86,32,UO,'center',true,1100);uiText(E.h1||'',640,158,76,E.win===false?'#ff9284':'#fff','center',true,1160);if(E.stars)uiStars(640-114,206,E.stars,72);
     let y=E.stars?326:250;(E.lines||[]).map(pl).filter(Boolean).slice(0,4).forEach(t=>{uiText(t,640,y,31,'#e8eef2','center',false,1100);y+=44;});
     if(E.xp||E.cr){uiCx.fillStyle='rgba(255,184,102,.12)';uiCx.fillRect(290,498,700,86);uiText('+'+(E.xp||0)+' XP',465,541,46,UO,'center',true);uiText('+'+(E.cr||0)+' crediti',800,541,40,UL,'center',true);}
-    const l=vrMis(),ni=game.mode==='camp'&&E.win&&!MP.on?l.findIndex(m=>m.id===game.mission)+1:0;if(ni&&l[ni]){uiBtn(60,624,370,104,'RIPETI',()=>{uiClose();startGame();},{fs:32});uiBtn(450,624,440,104,'PROSSIMA MISSIONE',()=>{quitToMenu();vrUI.mis=ni;uiOpen('brief');},{prim:1,fs:34});uiBtn(910,624,310,104,'MENU',vrQuit,{fs:32});return;}
+    const l=vrMis(),nx=game.mode==='camp'&&E.win&&!MP.on&&nextMission(game.mission),ni=nx?l.indexOf(nx):0;if(ni&&l[ni]){uiBtn(60,624,370,104,'RIPETI',()=>{uiClose();startGame();},{fs:32});uiBtn(450,624,440,104,'PROSSIMA MISSIONE',()=>{quitToMenu();vrUI.mis=ni;uiOpen('brief');},{prim:1,fs:34});uiBtn(910,624,310,104,'MENU',vrQuit,{fs:32});return;}
     if(!MP.on)uiBtn(180,624,440,104,'GIOCA ANCORA',()=>{uiClose();startGame();},{fs:36});uiBtn(MP.on?420:660,624,440,104,'TORNA AL MENU',vrQuit,{prim:1,fs:36});
   },
 };
