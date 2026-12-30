@@ -1,4 +1,4 @@
-ULTIMO PRESIDIO - versione 1.5
+ULTIMO PRESIDIO - versione 1.6
 ==============================
 
 Sei Falco, l'ultimo operatore del Presidio. Corvo Nero ha rubato ORACOLO,
@@ -45,7 +45,7 @@ COMPUTER
   F .................... abilità della classe
   G .................... granata rapida
   1 2 3 4 / rotellina .. cambio arma
-  T .................... prendi o scambia l'arma a terra
+  T .................... prendi, scambia l'arma, usa un oggetto
   Esc .................. pausa
   I tasti si cambiano in "Comandi".
 
@@ -96,6 +96,17 @@ MODALITÀ
                     Corvo Nero; vince chi arriva a 50 eliminazioni.
   Dominio ......... tieni le zone A, B e C; si vince a 250 punti.
   Duello 1v1 ...... solo online, uno contro uno.
+
+
+
+ASTUZIA (campagna)
+  Quasi tutte le missioni si possono finire senza farsi scoprire.
+  Occhio sopra una guardia: bianco ti nota, arancione viene a controllare,
+  rosso chiama rinforzi (fermala prima che finisca).
+  Lampadina azzurra: un'idea. Avvicinati e premi Prendi (T): corrente,
+  diversivi, divise, bevande, carichi sospesi, cariche.
+  Le cariche esplodono premendo di nuovo Prendi da lontano.
+  La pistola P9 è silenziata. Se ti nascondi l'allarme rientra.
 
 
 CLASSI (scegli in "Classi")

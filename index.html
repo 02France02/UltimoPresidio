@@ -513,7 +513,7 @@
     <footer>
       <button id="setbtn">Impostazioni</button><button id="openkeys">Comandi</button><button id="legbtn">Guida</button>
       <button class="tonly" id="fsbtn">Schermo intero</button><button class="hidden" id="vrbtn">Entra in VR</button>
-      <span id="best"></span><span class="ver">v1.5.1</span>
+      <span id="best"></span><span class="ver">v1.6</span>
     </footer>
   </section>
   <section id="s_gen" class="hidden"></section>
@@ -7351,7 +7351,7 @@ function bonusState(end){const b=CP.m.bonus; // 0 still possible, 1 done, 2 lost
   if(b.k==='vip')return CP.vipMin<b.v?2:end?1:0;if(b.k==='nodeath')return CP.used?2:end?1:0;return 0;}
 function missionEnd(){const m=CP.m,bo=bonusState(true)===1,sv=CP.used<resMax()||!CP.used,stars=1+(sv?1:0)+(bo?1:0);
   endMatch({win:true,mission:m.id,stars,h3:m.name,h1:'MISSIONE COMPIUTA',w:0,k:game.kills,s:game.score,html:'<b style="color:#ffb866;font-size:30px;letter-spacing:6px">'+'★'.repeat(stars)+'<span style="opacity:.3">'+'★'.repeat(3-stars)+'</span></b><br>Tempo: <b>'+fmtT(CP.t)+'</b> &nbsp;·&nbsp; Riserve usate: <b>'+CP.used+'</b> &nbsp;·&nbsp; Nemici abbattuti: <b>'+game.kills+'</b><br>'+(bo?'★ ':'☆ ')+m.bonus.t});}
-MODES.camp={name:'Campagna',desc:'Tre campagne contro Corvo Nero: infiltrazioni, salvataggi, bombe da disinnescare, inseguimenti, scorte e boss.',noFoes:true,noTime:true,
+MODES.camp={name:'Campagna',desc:'Tre campagne contro Corvo Nero: studia le guardie, prepara un piano e colpisci di nascosto. Oppure a viso aperto.',noFoes:true,noTime:true,
   mapFor:id=>missionOf(id).map,
   start(){const m=missionOf(game.mission);game.mission=m.id;campDiff(m.d||m.n);Object.assign(CP,{m,i:0,used:0,peak:players(),wait:false,t:0,obT:0,vip:null,vp:null,quiet:true,vipMin:1,allies:[],bs:0});RQ.length=0;Object.assign(TC,{alert:0,lost:false,dark:false,ops:[],said:{}});TC.dis.clear();intelReset();stepStart(0);},
   spawn(initial){return initial?null:game.ob.sp;},

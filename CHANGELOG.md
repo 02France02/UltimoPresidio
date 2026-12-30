@@ -1,5 +1,14 @@
 # Changelog — Ultimo Presidio
 
+## v1.6 — 2026-12-30
+- Campagne riscritte: 18 missioni con un piano diverso ciascuna, molti meno nemici e quasi tutte giocabili senza allarme.
+- Guardie credibili: si insospettiscono, vengono a controllare, chiamano rinforzi. Un'icona a occhio mostra chi ti sta notando. Se ti nascondi l'allarme rientra.
+- Astuzia: staccare la corrente, attirare le guardie, travestirsi, avvelenare le bevande, far cadere un carico, piazzare cariche e farle esplodere da lontano. Tutto con il tasto Prendi.
+- Telecamere di sorveglianza da evitare, rompere o spegnere.
+- In campagna la pistola P9 ha il silenziatore.
+- "Caccia al Corvo": ogni missione ha un bersaglio con le sue abitudini e più modi per eliminarlo.
+- Idee per il piano nel menu della missione, consigli alla radio e una sezione "Astuzia" nella Guida.
+
 ## v1.5.1 — 2026-12-30
 - Corretto: nelle missioni silenziose l'allarme scattava appena entrati. Le sentinelle nascono più lontane e girate di spalle, vedono fino a 19 m (la metà se sei abbassato) e ti danno da 0,6 a 3 secondi per uscire dalla vista.
 - Meno nemici nelle missioni: circa la metà dei rinforzi, sempre più radi col passare del tempo; cani e droni sono l'eccezione.

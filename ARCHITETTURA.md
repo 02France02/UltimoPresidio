@@ -1,6 +1,6 @@
 # Architettura — Ultimo Presidio
 
-> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v1.5.1**.
+> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v1.6**.
 > Se questo testo e il codice non dicono la stessa cosa, ha ragione il codice.
 
 ## 1. Panoramica e costruzione
@@ -78,11 +78,13 @@ Giro di costruzione:
 | `58-pickups.js` | Bonus e armi a terra, casse nei bunker |
 | `59-places.js` | Griglia delle zone calpestabili per modalità, missioni e bot |
 | `60-modes.js` | `MODES`: Sopravvivenza, Squadre contro, Dominio, Duello; `game.ob` |
-| `61-missions.js` | Dati: tre campagne (`CAMPAIGNS`), 18 missioni, testi dei dischi di intel |
+| `61-a-oracolo.js`, `61-b-assedio.js`, `61-c-corvo.js` | Dati delle 18 missioni, una campagna per file |
+| `61-missions.js` | Formato dei dati, `CAMPAIGNS`, `MISSIONS`, testi dei dischi di intel |
 | `62-hud.js` | HUD, radar, icone |
 | `63-objectives.js` | Motore della campagna, radio, intel |
 | `64-flow.js` | `game`, avvio partita, morte, impostazioni, tasti, Guida |
 | `65-props.js` | Oggetti degli obiettivi (cerchi, console, cariche) da `game.ob` |
+| `65-tactics.js` | Astuzia: guardie, allarme, opportunità, telecamera |
 | `65-vests.js` | Corazze acquistabili: dati (`VESTS`), modelli, `wearVest` |
 | `66-profile.js` | Profilo, classi, abilità, XP, medaglie, premi |
 | `67-endscreen.js` | Schermata di fine partita |
@@ -138,7 +140,7 @@ Flusso di avvio: la scelta da soli sta in `game.sel={mode,map,mission}`, online 
 |---|---|
 | **Mappa** | `MAPS.id={id,name,desc,b,seed,spawn,pts,env,build()}`. `b` è il semilato dell'arena (41–58), terreno a y=0. `spawn[0]` partenza della squadra, `spawn[1]` base avversaria, poi altri 4 punti. `pts`: `A B C` (zone), `extract`, `hack1 hack2`, `bomb1 bomb2`, `boss`, `vip`. In `build()` si aggiunge a `world`, il caso si prende solo da `R()` (stessa mappa su ogni client), le cose animate hanno `userData.keep=true`. Collisioni solo AABB. Almeno 3 bunker: le casse arma usano i primi tre. Ogni parte che si rompe è un `piece(tipo,mesh,collider,o)` in `breakables`: l'indice è uguale su ogni client, quindi `build()` non deve creare pezzi diversi tra dispositivi. Vedi 6.9. Una mappa nuova aggiunge la sua tavolozza in `PAL_E` e `PAL_A` (51) e il colore in `MAPC` (85) |
 | **Modalità** | `MODES.id={name,desc,start,tick,onKill,onDeath,spawn,timeUp,noFoes,noTime,noCrates,mapFor}`. Le esegue solo il leader (o il giocatore da solo). `onKill(by,u)`: `by` 0 = nessuno. Fine con `endMatch({win,h3,h1,html,stars})` |
-| **Missione** | `{id,c,n,d,name,map,brief,objs,bonus:{k,v,t},xp,cr,steps}`: `c` campagna, `n` numero nella campagna, `d` difficoltà se diversa da `n`. `steps[].k`: `reach hack collect hold destroy boss exit protect plant hunt clear escort survive kill defuse rescue chase convoy`. `bonus.k`: `quiet time vip intel nodeath`. Obiettivi solo di vicinanza o di fuoco: non esiste un tasto "usa" |
+| **Missione** | `{id,c,n,d,name,map,brief,objs,bonus:{k,v,t},xp,cr,steps}`: `c` campagna, `n` numero nella campagna, `d` difficoltà se diversa da `n`. `steps[].k`: `reach hack collect hold destroy boss exit protect plant hunt clear escort survive kill defuse rescue chase convoy use`. `bonus.k`: `quiet time vip intel nodeath`. Obiettivi solo di vicinanza o di fuoco: il tasto Prendi (`useKey`) serve anche per usare gli oggetti |
 | **Unità a terra** | `ET.kind` e `spawnSoldier(kind,{team,x,z,y,hpK,hold,name,owner})`. `team`: `'e'` nemici, `'a'` alleati. `n.K` è il tipo, `n.fl` lo stato visibile che viaggia in rete |
 | **Droni** | `DT.type` e `spawnDrone(type,{x,y,z,hpK})`. Comportamenti speciali: `D.upd`, `D.die`, `D.anim` |
 | **Danno** | `damageSoldier(n,dmg,dir,head,by)` (`head`: 0 no, 1 testa normale, 2 letale, 3 da troppo lontano, ne servono due), `damageDrone(d,dmg,dir,by)`, `explode(pos,raggio,danno,src,owner)`. Dal giocatore locale si passa da `dealSoldier`/`dealDrone`, che gestiscono l'ospite |
@@ -225,38 +227,37 @@ La dispersione moltiplica l'errore di mira di `aimDir` (in metri sul bersaglio),
 
 ### 6.5 Missioni
 
-Campagna **ORACOLO** (`oracolo`):
-
-| Id | Nome | Mappa |
-|---|---|---|
-| m1 | Porta di servizio | Deposito 7 |
-| m2 | Linea spezzata | Deposito 7 |
-| m3 | Pioggia nera | Porto Vecchio |
-| m4 | Ali di ferro | Porto Vecchio |
-| m5 | Zero assoluto | Base Artica |
-| m6 | Cuore freddo | Base Artica |
-| m7 | Sete | Raffineria |
-| m8 | ORACOLO | Raffineria |
-
-Campagna **Quartiere Vecchio** (`assedio`):
+Dati in `61-a-oracolo.js`, `61-b-assedio.js`, `61-c-corvo.js`. Regole seguite nella v1.6: ogni missione ha un piano suo, 4-6 passi in gran parte silenziosi, 8-16 nemici previsti, al massimo un combattimento obbligato, nemici che diminuiscono verso la fine.
 
 | Id | Nome | Mappa | Idea |
 |---|---|---|---|
-| s1 | La bottega di Nina | Quartiere Vecchio | libera tre persone e portale al riparo |
-| s2 | Conto alla rovescia | Quartiere Vecchio | bombe a tempo e l'uomo che le piazza |
-| s3 | Il furgone di Ferranti | Quartiere Vecchio | evacuazione con un furgone |
-| s4 | Acqua alta | Porto Vecchio | sabotaggio notturno e appello alla radio |
-| s5 | Liberazione | Quartiere Vecchio | riprendi le piazze, Titano e capitano Rovere |
+| m1 | Porta di servizio | Deposito 7 | far cadere il carico della gru sul Custode |
+| m2 | Linea spezzata | Deposito 7 | rubare l'esplosivo e far saltare tre scorte da lontano |
+| m3 | Pioggia nera | Porto Vecchio | blackout, poi accompagnare fuori la dottoressa |
+| m4 | Ali di ferro | Porto Vecchio | entrare in divisa, armare le batterie contro il Falcone |
+| m5 | Zero assoluto | Base Artica | avvelenare il tè di Varga, bruciare i server |
+| m6 | Cuore freddo | Base Artica | liberare i tecnici e togliere corrente al Titano |
+| m7 | Sete | Raffineria | radunare i comandanti con una radio, chiudere le valvole |
+| m8 | ORACOLO | Raffineria | telecamere, terminali, minare il Titano addormentato |
+| s1 | La bottega di Nina | Quartiere Vecchio | la missione che insegna: corrente, silenziatore, ostaggi |
+| s2 | Conto alla rovescia | Quartiere Vecchio | bombe a tempo, poi le sue cariche contro l'Artificiere |
+| s3 | Il furgone di Ferranti | Quartiere Vecchio | gasolio rubato in divisa, strada preparata, due viaggi |
+| s4 | Acqua alta | Porto Vecchio | porto al buio, magazzino minato, appello alla radio |
+| s5 | Liberazione | Quartiere Vecchio | ostaggi, Titano sotto la gru, capitano Rovere |
+| c1 | Il contabile | Quartiere Vecchio | bersaglio con abitudini: carico, caffè, divisa |
+| c2 | Merce fragile | Deposito 7 | Greta Dogana ha lo scudo: alle spalle o un incidente, poi il camion |
+| c3 | Il Fantasma | Base Artica | cecchino con quattro postazioni |
+| c4 | Pressione critica | Raffineria | Adler fra le sue bombe |
+| c5 | L'ultima nave | Porto Vecchio | il sosia e il vero Corvo |
 
-Campagna **Caccia al Corvo** (`corvo`):
+**Astuzia** (`65-tactics.js`, solo sull'host; gli ospiti vedono `game.ob`): vale nei passi con `quiet:1`.
 
-| Id | Nome | Mappa | Idea |
-|---|---|---|---|
-| c1 | Il contabile | Quartiere Vecchio | eliminazioni silenziose, poi inseguimento |
-| c2 | Merce fragile | Deposito 7 | ruba il camion |
-| c3 | Il Fantasma | Base Artica | duello con un cecchino |
-| c4 | Pressione critica | Raffineria | salva i tecnici, disinnesca le cariche |
-| c5 | L'ultima nave | Porto Vecchio | chiudi il porto e prendi il Corvo |
+- **Sospetto** `n.al` 0..1: una guardia vede a 19 m, la metà se sei abbassato o al buio, solo davanti a sé e senza ostacoli o fumo. In piedi servono circa 0,7 s a 4 m, 1,6 s a 9 m, 3 s a 16 m. Oltre 0,4 viene a controllare; a 1 chiama con la radio per 2,4 s: uccisa prima, niente allarme.
+- **Rumore** (`noise`): spari 32 m, silenziati 6 m, esplosioni 40 m. In campagna la P9 è silenziata.
+- **Allarme**: si svegliano le guardie entro 30 m e arrivano i rinforzi di `flow`. Dopo 3 s senza vederti cercano dove ti hanno visto l'ultima volta (`TC.lost`); dopo altri 14 s tornano di guardia.
+- **Opportunità** (`ops`), con il tasto Prendi: `luce` corrente, `esca` rumore, `divisa` travestimento (gli ufficiali non ci cascano), `carico` che cade (a un boss toglie il 55%), `carica` a distanza, `veleno` nelle bevande.
+- **Passi**: `use` (`act`, `eff`, `prop`, `yaw`) è un gesto con lo stesso tasto; `plant` con `remote:1` esplode a comando. `foes` accetta `{way,yaw,name}`: giro fisso, direzione, nome. Unità `telecamera`. `plan`: idee mostrate nel menu.
+- **In rete**: `ob.u` cose usabili, `ob.di` travestiti, `ob.dk` buio, `ob.hs` stato; l'ospite manda `use`, l'host controlla la distanza.
 
 Passi introdotti nella v1.5 (tutti di vicinanza o di fuoco):
 
@@ -346,7 +347,7 @@ Ogni pezzo ha punti vita e tre stadi: crepato, molto rovinato, distrutto (resta 
 | Abilità | F |
 | Granata rapida | G |
 | Armi | 1 2 3 4 o rotellina |
-| Prendi o scambia arma | T |
+| Prendi, scambia arma, usa | T |
 | Pausa | Esc |
 
 I tasti si cambiano in *Comandi*, due per azione.
@@ -522,7 +523,7 @@ Con la scheda nascosta il browser non dà fotogrammi: usare `step`. `__hud` espo
 ## 13. Limiti noti e cose non verificate
 
 - Visore e telefoni veri: non provati. Le prove sono state fatte in Chrome su computer.
-- La durata delle missioni nuove non è stata misurata con persone: il pilota automatico impiega 1,5–4,5 minuti.
+- La durata delle missioni nuove non è stata misurata con persone: il pilota automatico impiega 1–3,5 minuti.
 - I nemici non evitano il fuoco a terra.
 - L'audio non è mai stato ascoltato da chi l'ha scritto.
 - Il bilanciamento non è stato provato con persone vere.
