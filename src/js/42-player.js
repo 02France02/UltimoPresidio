@@ -4,9 +4,9 @@ const player={pos:new V3(0,0,42),vel:new V3(),yaw:0,pitch:0,hp:100,maxHp:100,shi
 let sens=1;
 // Modifiers given by class, perks and abilities (multipliers unless noted). resetMod() puts them back; applyClass() (66-profile.js) sets them.
 const MOD={};
-function resetMod(){Object.assign(MOD,{hp:100,regen:1,speed:1,reload:1,dmg:1,melee:1,recoil:1,spread:1,ads:1,switch:1,resist:0,blast:1,ammo:1,cool:1});} // hp: max health; resist: share of damage ignored; blast: explosion damage taken
+function resetMod(){Object.assign(MOD,{hp:100,regen:1,speed:1,reload:1,dmg:1,melee:1,recoil:1,spread:1,ads:1,switch:1,resist:0,blast:1,ammo:1,cool:1,cut:0,sh:0,rg:0});} // cut, sh, rg: body armour (65-vests.js); hp: max health; resist: share of damage ignored; blast: explosion damage taken
 resetMod();
-const ARM=[0,.15,.3,.45],ARM_NAME=['','Giubbotto leggero','Armatura tattica','Armatura pesante'],ADR_T=12,shieldMax=()=>50+25*player.armor,RS_MAX=200,RS_REGEN=40;
+const ARM=[0,.15,.3,.45],ARM_NAME=['','Piastre leggere','Piastre rinforzate','Piastre complete'],ADR_T=12,shieldMax=()=>50+25*player.armor+MOD.sh,armCut=()=>1-(1-ARM[player.armor])*(1-MOD.cut),RS_MAX=200,RS_REGEN=40;
 const chest=new V3();
 // configurable keys: two slots per action
 const ACTIONS=[['forward','Avanti'],['back','Indietro'],['left','Sinistra'],['right','Destra'],['sprint','Trattieni il respiro (mirino)'],['crouch','Accovacciati'],['jump','Salto'],['reload','Ricarica'],['w1','Slot 1'],['w2','Slot 2'],['w3','Slot 3'],['w4','Slot 4'],['take','Prendi / scambia arma'],['skill','Abilità'],['gren','Granata rapida']];
@@ -108,7 +108,7 @@ function updatePlayer(dt){
   if(P.rsBroken&&P.rsHp>=RS_MAX*.25)P.rsBroken=false;
   if(P.adrenT>0){P.adrenT=Math.max(0,P.adrenT-dt);P.hp=Math.min(P.maxHp,P.hp+2*dt);}
   P.adrK=damp(P.adrK,P.adrenT>0?1:0,4,dt);
-  P.lastHurt+=dt;P.invT=Math.max(0,P.invT-dt);if(P.lastHurt>2&&P.hp<P.maxHp)P.hp=Math.min(P.maxHp,P.hp+8*MOD.regen*dt); // health comes back after 2 s without being hit
+  P.lastHurt+=dt;if(MOD.rg&&P.lastHurt>4&&P.shield<MOD.sh)P.shield=Math.min(MOD.sh,P.shield+MOD.rg*dt);P.invT=Math.max(0,P.invT-dt);if(P.lastHurt>2&&P.hp<P.maxHp)P.hp=Math.min(P.maxHp,P.hp+8*MOD.regen*dt); // health comes back after 2 s without being hit
   const speed=(crouch?2.3:sprinting?7.0:wantAds?(P.shieldUp?2.3:2.8):4.5)*(1+.3*P.adrK)*MOD.speed*(W[curW].spd||1);
   const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
   let wx=-sy*f+cy*s,wz=-cy*f-sy*s;const wl=Math.hypot(wx,wz);if(wl>0){const m=speed*Math.min(1,wl)/wl;wx*=m;wz*=m;}
@@ -133,7 +133,7 @@ function hurt(dmg,src){
   if(!player.alive||(game.state!=='playing'&&!(MP.on&&game.state==='paused')))return;
   if(player.invT>0)return; // spawn protection
   player.lastHurt=0;
-  dmg*=(1-ARM[player.armor])*(1-MOD.resist);
+  dmg*=(1-armCut())*(1-MOD.resist);
   const sa=Math.min(player.shield,dmg);player.shield-=sa;dmg-=sa;
   if(sa>0)SND.shield(player.shield<=0);
   player.hp-=dmg;

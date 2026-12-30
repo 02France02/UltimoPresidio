@@ -248,6 +248,7 @@
   .wi{display:block;flex:none;width:74px;height:36px}.wi:empty{display:none}.wi img,.wi svg{width:100%;height:100%;object-fit:contain;display:block}.wl button:not(.own) .wi{opacity:.45}
   .bars{display:grid;gap:7px;margin:12px 0}.bars>div{display:grid;grid-template-columns:96px 1fr;align-items:center;font-size:14px}.bars>div>i{height:7px;background:rgba(255,255,255,.16)}.bars i i{display:block;height:100%;background:#e6eaed}
   .ov .mut{color:var(--mut);font-size:14px}
+  .vb>div{grid-template-columns:110px 1fr 62px;gap:8px}.vb em{text-align:right;font-weight:600}
   .upg{display:grid;gap:3px}
   .ov .upg button{display:grid;grid-template-columns:1fr auto 70px;gap:14px;align-items:center;min-height:50px;padding:5px 12px;background:rgba(255,255,255,.08)}
   .ov .upg button:hover:not(:disabled){background:rgba(255,184,102,.24)}.upg button:disabled em{color:#929ba2}
@@ -262,7 +263,7 @@
   .prk{list-style:none;margin:0;padding:0;font-size:14px;color:#dbe0e4}.prk b{display:inline-block;min-width:140px;font-size:17px;font-weight:600;color:#fff}
   .kit{display:grid;grid-template-columns:1fr 1fr;gap:4px}
   .ov .kit button{min-height:56px;padding:7px 12px;background:rgba(255,255,255,.08);position:relative}.ov .kit button:hover:not(:disabled){background:rgba(255,255,255,.16)}.ov .kit .on{box-shadow:inset 0 0 0 2px var(--acc)}
-  .kit b{display:block;font-size:19px;font-weight:600;line-height:1.1}.kit .wi{position:absolute;right:6px;bottom:5px;width:62px;height:30px}
+  .kit .vk{grid-column:1/-1}.kit b{display:block;font-size:19px;font-weight:600;line-height:1.1}.kit .wi{position:absolute;right:6px;bottom:5px;width:62px;height:30px}
   .pick{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.ov .pick button{min-height:44px;padding:6px 14px;background:rgba(255,255,255,.14);font-weight:600}.ov .pick .on{background:var(--acc);color:#15110a}.pick small{display:block;font-weight:400}.pick .lk{color:#a3abb2}
   /* profile */
   .acc{display:flex;align-items:center;gap:14px;padding-bottom:14px;margin-bottom:6px;border-bottom:1px solid var(--line)}.acc span{flex:1;min-width:0}.acc b{display:block;font-size:22px;line-height:1.1;overflow-wrap:anywhere}
@@ -4070,8 +4071,8 @@ let shellI=0;
 
 // ---------------------------------------------------------------- picture of a weapon for the menus: canvas with transparent background, made once per look
 const wIcons=new Map();let wStudio=null;
-function weaponIcon(i,o={}){ // o: {w,h,yaw,pitch,fit}. Returns a canvas (canvas.toDataURL() for an <img>)
-  const w=W[i],key=i+JSON.stringify([w.att,o]);if(wIcons.has(key))return wIcons.get(key);
+function weaponIcon(i,o={}){ // i: index in W, or {id,g} for anything else. o: {w,h,yaw,pitch,fit}. Returns a canvas (canvas.toDataURL() for an <img>)
+  const w=i.g?i:W[i],key=(i.g?i.id:i)+JSON.stringify([w.att,o]);if(wIcons.has(key))return wIcons.get(key);
   const PW=o.w||512,PH=o.h||256,cv=document.createElement('canvas');cv.width=PW;cv.height=PH;
   if(!wStudio){ // small photo studio: dark box with three soft boxes
     const s=new THREE.Scene(),es=new THREE.Scene(),bg=new THREE.Mesh(new THREE.SphereGeometry(20,16,12),new THREE.MeshBasicMaterial({color:new THREE.Color(.16,.17,.20),side:THREE.BackSide}));es.add(bg);
@@ -4100,9 +4101,9 @@ const player={pos:new V3(0,0,42),vel:new V3(),yaw:0,pitch:0,hp:100,maxHp:100,shi
 let sens=1;
 // Modifiers given by class, perks and abilities (multipliers unless noted). resetMod() puts them back; applyClass() (66-profile.js) sets them.
 const MOD={};
-function resetMod(){Object.assign(MOD,{hp:100,regen:1,speed:1,reload:1,dmg:1,melee:1,recoil:1,spread:1,ads:1,switch:1,resist:0,blast:1,ammo:1,cool:1});} // hp: max health; resist: share of damage ignored; blast: explosion damage taken
+function resetMod(){Object.assign(MOD,{hp:100,regen:1,speed:1,reload:1,dmg:1,melee:1,recoil:1,spread:1,ads:1,switch:1,resist:0,blast:1,ammo:1,cool:1,cut:0,sh:0,rg:0});} // cut, sh, rg: body armour (65-vests.js); hp: max health; resist: share of damage ignored; blast: explosion damage taken
 resetMod();
-const ARM=[0,.15,.3,.45],ARM_NAME=['','Giubbotto leggero','Armatura tattica','Armatura pesante'],ADR_T=12,shieldMax=()=>50+25*player.armor,RS_MAX=200,RS_REGEN=40;
+const ARM=[0,.15,.3,.45],ARM_NAME=['','Piastre leggere','Piastre rinforzate','Piastre complete'],ADR_T=12,shieldMax=()=>50+25*player.armor+MOD.sh,armCut=()=>1-(1-ARM[player.armor])*(1-MOD.cut),RS_MAX=200,RS_REGEN=40;
 const chest=new V3();
 // configurable keys: two slots per action
 const ACTIONS=[['forward','Avanti'],['back','Indietro'],['left','Sinistra'],['right','Destra'],['sprint','Trattieni il respiro (mirino)'],['crouch','Accovacciati'],['jump','Salto'],['reload','Ricarica'],['w1','Slot 1'],['w2','Slot 2'],['w3','Slot 3'],['w4','Slot 4'],['take','Prendi / scambia arma'],['skill','Abilità'],['gren','Granata rapida']];
@@ -4204,7 +4205,7 @@ function updatePlayer(dt){
   if(P.rsBroken&&P.rsHp>=RS_MAX*.25)P.rsBroken=false;
   if(P.adrenT>0){P.adrenT=Math.max(0,P.adrenT-dt);P.hp=Math.min(P.maxHp,P.hp+2*dt);}
   P.adrK=damp(P.adrK,P.adrenT>0?1:0,4,dt);
-  P.lastHurt+=dt;P.invT=Math.max(0,P.invT-dt);if(P.lastHurt>2&&P.hp<P.maxHp)P.hp=Math.min(P.maxHp,P.hp+8*MOD.regen*dt); // health comes back after 2 s without being hit
+  P.lastHurt+=dt;if(MOD.rg&&P.lastHurt>4&&P.shield<MOD.sh)P.shield=Math.min(MOD.sh,P.shield+MOD.rg*dt);P.invT=Math.max(0,P.invT-dt);if(P.lastHurt>2&&P.hp<P.maxHp)P.hp=Math.min(P.maxHp,P.hp+8*MOD.regen*dt); // health comes back after 2 s without being hit
   const speed=(crouch?2.3:sprinting?7.0:wantAds?(P.shieldUp?2.3:2.8):4.5)*(1+.3*P.adrK)*MOD.speed*(W[curW].spd||1);
   const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
   let wx=-sy*f+cy*s,wz=-cy*f-sy*s;const wl=Math.hypot(wx,wz);if(wl>0){const m=speed*Math.min(1,wl)/wl;wx*=m;wz*=m;}
@@ -4229,7 +4230,7 @@ function hurt(dmg,src){
   if(!player.alive||(game.state!=='playing'&&!(MP.on&&game.state==='paused')))return;
   if(player.invT>0)return; // spawn protection
   player.lastHurt=0;
-  dmg*=(1-ARM[player.armor])*(1-MOD.resist);
+  dmg*=(1-armCut())*(1-MOD.resist);
   const sa=Math.min(player.shield,dmg);player.shield-=sa;dmg-=sa;
   if(sa>0)SND.shield(player.shield<=0);
   player.hp-=dmg;
@@ -5991,7 +5992,7 @@ function pickupApply(k,wst){
   else if(k==='shield'){player.shield=Math.min(shieldMax(),player.shield+50);feed('+50 Scudo');SND.shieldUp();}
   else if(k==='adren'){player.adrenT=ADR_T;feed('Adrenalina!');SND.adren();}
   else if(k==='armor'){player.armor=Math.min(3,player.armor+1);player.shield=Math.min(shieldMax(),player.shield+25);feed(ARM_NAME[player.armor]);
-    banner(ARM_NAME[player.armor],'−'+Math.round(ARM[player.armor]*100)+'% danni · scudo massimo '+shieldMax(),2.4);SND.armor();}
+    banner(ARM_NAME[player.armor],'−'+Math.round(armCut()*100)+'% danni · scudo massimo '+shieldMax(),2.4);SND.armor();}
   else if(k[0]==='w'){const i=WK[k],w=W[i];
     if(inv.includes(i)){w.reserve=Math.min(w.resMax,w.reserve+w.mag*2);feed('Munizioni · '+w.short);}
     else{inv[freeSlot()]=i;initWeapon(i,wst);feed(w.name);hudWeapon();}}
@@ -6599,7 +6600,7 @@ function updateHud(dt){
   // body
   setTxt('hpnum',Math.ceil(P.hp));setBar('hpfill',P.hp/P.maxHp);setCls('bl','low',P.hp<P.maxHp*.3);setCss('blood','opacity',Math.round(bloodK()*20)/20);
   setTxt('shnum',Math.ceil(P.shield));setBar('shfill',P.shield/shieldMax());
-  const ak=P.armor;if(_hc.arm!==ak){_hc.arm=ak;$('armor').innerHTML=ak?gSvg('shield').repeat(ak):'';if(ak)$('armor').append('−'+Math.round(ARM[ak]*100)+'% danni');}
+  const ak=Math.round(armCut()*100);if(_hc.arm!==ak){_hc.arm=ak;$('armor').innerHTML=ak?gSvg('shield').repeat(P.armor+(MOD.cut?1:0)):'';if(ak)$('armor').append('−'+ak+'% danni');}
   hudOn('adrow',P.adrenT>0);if(P.adrenT>0)setBar('adfill',P.adrenT/ADR_T);
   hudOn('rsrow',hasShield());if(hasShield()){setBar('rsfill',P.rsHp/RS_MAX);setCss('rsfill','background',P.rsBroken?'#ff4a3a':P.rsT<3?'#ffb040':'#c3ced9');}
   // weapon, grenades, ability
@@ -6795,7 +6796,7 @@ try{game.best=+(localStorage.getItem('up_best')||0);}catch(e){}
 function resetGame(){applyClass();$('kf').textContent=$('feed').textContent='';player.maxHp=MOD.hp;game.over=null;game.ob=obNew();game.myKills=0;
   drones.slice().forEach(removeDrone);npcs.slice().forEach(removeSoldier);grenades.forEach(g=>scene.remove(g.m));grenades.length=0;clearFoeFx();bloods.forEach(m=>{m.visible=false;});bolts.forEach(b=>{b.on=false;b.m.visible=false;});pickups.forEach(p=>scene.remove(p.g));pickups.length=0;timers.length=0;
   barrelSpecs.forEach(sp=>{if(!sp.alive)spawnBarrel(sp);});restoreBreakables(true);restoreBunkers(true);
-  Object.assign(player,{hp:player.maxHp,cloak:0,shield:0,armor:0,adrenT:0,adrK:0,shieldUp:false,rsHp:RS_MAX,rsT:3,rsBroken:false,slideT:0,slideCd:0,cPrev:false,vault:null,roll:0,lastHurt:9,invT:0,respawnT:0,yaw:0,pitch:0,alive:true,recP:0,recY:0,shake:0,dip:0,deadT:0,crouchT:0});{const sp=spawnAt(true);player.pos.set(sp[0],0,sp[1]);}player.vel.set(0,0,0);
+  Object.assign(player,{hp:player.maxHp,cloak:0,shield:MOD.sh,armor:0,adrenT:0,adrK:0,shieldUp:false,rsHp:RS_MAX,rsT:3,rsBroken:false,slideT:0,slideCd:0,cPrev:false,vault:null,roll:0,lastHurt:9,invT:0,respawnT:0,yaw:0,pitch:0,alive:true,recP:0,recY:0,shake:0,dip:0,deadT:0,crouchT:0});{const sp=spawnAt(true);player.pos.set(sp[0],0,sp[1]);}player.vel.set(0,0,0);
   W.forEach(w=>{w.ammo=w.mag;w.reserve=w.res0===Infinity?Infinity:Math.min(w.resMax,Math.round(w.res0*MOD.ammo));w.reloading=false;w.cool=0;w.g.visible=false;});
   {const l=loadout();for(let i=0;i<4;i++)inv[i]=l[i]&&IDX[l[i]]!==undefined?IDX[l[i]]:-1;}for(const i of inv)if(i>=0)SND.prep(W[i]);curW=inv.find(i=>i>=0);switchTo=-1;switchT=0;W[curW].g.visible=true;hudWeapon();
   Object.assign(game,{duel:{},supT:10,deaths:0,wave:0,score:0,kills:0,queue:[],between:2.2,dmgFx:0,dmgDirT:0,hitT:0,medals:[],xpM:0,crM:0,ups:[],end:null,t0:time,lv0:PROF.lvl});
@@ -6870,8 +6871,8 @@ function renderHelp(){
   sec('Modalità',Object.values(MODES).map(m=>[m.name,m.desc]));
   sec('Classi',Object.values(CLASSES).map(c=>[c.name+(c.lv>1?' (liv. '+c.lv+')':''),SKILLS[c.skill].name+': '+SKILLS[c.skill].desc]));
   sec('Nemici',[...Object.entries(ET),...Object.entries(DT)].map(([k,K])=>[K.label,K.desc||TIPS[k]||'']));
-  sec('Sul campo',[['Salute','Torna da sola dopo 2 secondi senza colpi. Se cadi rientri dopo 2 secondi'],['Bonus a terra','Medikit, scudo, munizioni, adrenalina, armatura'],['Bunker','Riparo e rifornimenti; dopo tre esplosioni crolla'],['Scudo balistico','Alzato copre davanti, abbassato protegge la schiena; si rigenera'],['Barili rossi','Esplodono: usali contro i gruppi']]);
-  sec('Progressi',[['Esperienza','Eliminazioni, medaglie, obiettivi e vittorie fanno salire giocatore e classe'],['Crediti','Si guadagnano giocando e comprano armi, accessori e potenziamenti. Niente soldi veri'],['Duello 1v1','Potenziamenti e accessori non valgono: armi uguali per tutti'],['Salvataggio','I progressi restano in questo browser']]);
+  sec('Sul campo',[['Salute','Torna da sola dopo 2 secondi senza colpi. Se cadi rientri dopo 2 secondi'],['Bonus a terra','Medikit, scudo, munizioni, adrenalina, piastre (si sommano alla corazza)'],['Bunker','Riparo e rifornimenti; dopo tre esplosioni crolla'],['Scudo balistico','Alzato copre davanti, abbassato protegge la schiena; si rigenera'],['Barili rossi','Esplodono: usali contro i gruppi']]);
+  sec('Progressi',[['Esperienza','Eliminazioni, medaglie, obiettivi e vittorie fanno salire giocatore e classe'],['Crediti','Si guadagnano giocando e comprano armi, corazze, accessori e potenziamenti. Niente soldi veri'],['Duello 1v1','Corazze, potenziamenti e accessori non valgono: equipaggiamento alla pari'],['Salvataggio','I progressi restano in questo browser']]);
   sec('Visore (Meta Quest)',[['Stick sinistro','Muoviti: più spingi, più vai veloce; in avanti fino in fondo corri'],['Stick destro','Giri a scatti; su e giù cambia arma'],['Grilletto destro e grip','Fuoco; mira o scudo'],['A, B, X, Y','Salta, ricarica, arma successiva, pausa'],['Grilletto sinistro','Prendi o scambia arma'],['Clic degli stick','Sinistro: abilità; destro: granata rapida'],['Accovacciarti','Abbassati davvero'],['Mancini e seduti','Impostazioni nel visore: arma nella sinistra, gioco da seduti, rotazione fluida']]);
   box.innerHTML=h;updateSlotLabels();
 }
@@ -7044,6 +7045,47 @@ ET.vip={label:'Dott.ssa Sarti',score:0,hp:480,speed:4,range:[0,1],dmg:0,bspd:1,b
     n.vel.x=damp(n.vel.x,v?_mn.x*v:0,9,dt);n.vel.z=damp(n.vel.z,v?_mn.z*v:0,9,dt);p.x+=n.vel.x*dt;p.z+=n.vel.z*dt;p.y=0;
     n.fl=!v?1:0;n.obj.rotation.y=n.yaw;n.K.anim(n,dt);},
   die(n,dt){n.dying+=dt;n.obj.rotation.x=-1.5*Math.min(1,n.dying/.6);if(n.dying>5)removeSoldier(n);}};
+/* ================================================================== BODY ARMOUR: bought in the armoury, worn in every match except the duel */
+// cut: share of every damage taken away; sh: energy shield at the start and after every fall (it also raises the maximum); blast, spd: multipliers; rg: shield points per second that come back by themselves, up to sh
+const VESTS={
+  riccio:{name:'Giubbotto Riccio',lv:1,c:500,cut:.07,sh:20,desc:'Leggero, non rallenta. Il primo acquisto da fare.'},
+  istrice:{name:'Corazza antischegge Istrice',lv:4,c:1300,cut:.09,sh:25,blast:.6,spd:.98,desc:'Imbottita contro granate, razzi e barili.'},
+  testuggine:{name:'Armatura tattica Testuggine',lv:7,c:2600,cut:.15,sh:45,spd:.97,desc:'Piastre davanti e dietro: il giusto mezzo.'},
+  cervo:{name:'Esoscheletro Cervo Volante',lv:12,c:5200,cut:.11,sh:50,spd:1.04,rg:7,desc:'Ti spinge mentre corri e ricarica da solo lo scudo energetico.'},
+  rinoceronte:{name:'Corazza pesante Rinoceronte',lv:17,c:7800,cut:.24,sh:75,blast:.8,spd:.92,desc:'La protezione massima. Si paga in velocità.'},
+};
+const VID=Object.keys(VESTS),VEST_UP=[.02,10]; // each reinforcement: a bit more cut, more shield
+const vestStat=(id,l=1)=>{const v=VESTS[id];return {cut:v.cut+VEST_UP[0]*(l-1),sh:v.sh+VEST_UP[1]*(l-1),blast:v.blast||1,spd:v.spd||1,rg:v.rg||0};}; // l: 1 as bought ... 4 fully reinforced
+const vestOn=()=>duel()||!PROF.vests[PROF.vest]?'':PROF.vest; // same rule as the upgrades of the weapons: in a duel nobody has an advantage
+const vestGeo={};
+function vestMesh(id){ // laid on the torso of the soldiers (51-soldier-look), feet at y=0, front towards +z
+  if(!vestGeo[id]){const k=new WKit(),ld=LD;LD=0;try{vestMake(k,id);}finally{LD=ld;}vestGeo[id]=k.mesh().geometry;}
+  const m=new THREE.Mesh(vestGeo[id],WMAT);m.castShadow=m.receiveShadow=true;return m;
+}
+function vestMake(k,id){
+  const P=(fin,g)=>k.push(fin,g),pl=(fin,s,a,w,h,t,l,o={})=>P(fin,slab(STOR.on(s,a,l,o.rot||0),w,h,t,o)),two=f=>{f(1);f(-1);};
+  const shell=(fin,l,s0=1.05)=>P(fin,tube(STOR,{rows:[[s0,l*.6],[s0+.02,l],[1.2,l],[1.33,l],[1.4,l*.95],[1.43,l*.8],[1.455,l*.55]],n:34}));
+  const straps=(fin,w,l)=>two(s=>P(fin,strap([[s*.1,1.33,.14+l],[s*.108,1.39,.122+l],[s*.114,1.44+l*.6,.066],[s*.116,1.455+l*.7,.004],[s*.114,1.435+l*.6,-.064],[s*.106,1.37,-.12-l],[s*.1,1.31,-.138-l]],w,.016)));
+  const pouch=(fin,a,s,w,h,t,l)=>{pl(fin,s,a,w,h,t,l,{r:.014});pl(fin,s+h*.34,a,w*1.06,h*.34,.008,l+t*.98,{r:.01});};
+  if(id==='riccio'){shell('olv',.046);straps('olv',.07,.03);P('blk',band(STOR,1.1,1.135,.054,{n:30}));pl('blk',1.24,0,.022,.34,.008,.046,{r:.006});
+    pl('gla',1.36,.5,.085,.045,.006,.046,{r:.008});two(s=>pouch('olv',s*.55,1.17,.085,.1,.026,.046));pl('org',1.36,-.5,.07,.022,.006,.046,{r:.005});}
+  else if(id==='istrice'){shell('tan',.062,1.0);straps('tan',.1,.05);P('tan',tube(STOR,{rows:[[1.43,.03],[1.45,.052],[1.5,.066],[1.515,.05],[1.5,.03]],n:30,a0:.35,a1:5.93})); // high collar
+    for(let i=0;i<4;i++)P('gla',band(STOR,1.075+i*.075,1.095+i*.075,.07,{n:30}));pl('tan',.95,0,.24,.2,.034,.03,{r:.05});pl('blk',1.25,0,.2,.05,.01,.066,{r:.01});
+    two(s=>P('tan',slab(SARM[s<0?0:1].on(.1,1.45,.02),.17,.15,.03,{r:.05,dm:.5})));}
+  else if(id==='testuggine'){shell('blk',.046);straps('blk',.075,.034);for(const a of [0,3.1416])pl('gry',1.27,a,.255,.27,.03,.046,{r:.055,ed:.014,dm:.1});
+    P('blk',band(STOR,1.07,1.15,.058,{n:30}));for(const a of [-.42,0,.42])pouch('gry',a,1.115,.082,.125,.036,.052);two(s=>pl('gry',1.17,s*1.5708,.14,.14,.02,.05,{r:.03}));
+    pl('blk',1.375,.52,.05,.1,.034,.056,{r:.01});P('blk',strap([[.075,1.42,.17],[.085,1.5,.16],[.09,1.56,.15]],.007,.007));pl('org',1.36,-.42,.075,.022,.006,.078,{r:.005});}
+  else if(id==='cervo'){shell('gry',.04);straps('met',.05,.034);pl('wht',1.29,0,.21,.17,.026,.044,{r:.05,tap:1.15});pl('org',1.29,0,.05,.05,.01,.072,{r:.025});
+    for(let i=0;i<6;i++)pl('stl',1.06+i*.062,3.1416,.09-.004*i,.045,.04,.046,{r:.012});two(s=>{pl('org',1.24,s*2.9,.012,.3,.012,.05,{r:.005}); // spine, lit strips, arms of the frame
+      P('stl',strap([[s*.05,1.38,-.2],[s*.14,1.44,-.17],[s*.215,1.45,-.09],[s*.245,1.40,-.01]],.03,.022));P('blk',slab(SARM[s<0?0:1].on(.07,1.4,.03),.1,.1,.03,{r:.045,dm:.6}));
+      P('met',strap([[s*.06,1.08,-.19],[s*.17,1.03,-.13],[s*.205,1.0,0]],.03,.02));pl('met',1.13,s*.9,.07,.16,.018,.042,{r:.02});});}
+  else{shell('blk',.055,1.0);straps('met',.12,.056);pl('met',1.33,0,.33,.18,.036,.055,{r:.05,ed:.012,dm:.1});for(let i=0;i<3;i++)pl('met',1.195-i*.075,0,.3-.02*i,.07,.03,.052,{r:.02,ed:.01,dm:.1}); // chest and three belly plates
+    pl('met',1.26,3.1416,.32,.32,.036,.055,{r:.05,ed:.012,dm:.1});two(s=>{for(let i=0;i<2;i++)pl('met',1.21-i*.09,s*1.5708,.17,.08,.024,.056,{r:.02});
+      P('met',slab(SARM[s<0?0:1].on(.07,1.4,.035),.2,.13,.034,{r:.05,dm:.6,ed:.014}));P('met',slab(SARM[s<0?0:1].on(.18,1.45,.022),.17,.1,.026,{r:.04,dm:.5,ed:.012}));pl('org',1.33,s*.62,.02,.1,.01,.088,{r:.006});});
+    P('met',tube(STOR,{rows:[[1.43,.04],[1.45,.06],[1.49,.074],[1.5,.06],[1.49,.04]],n:30,a0:.5,a1:5.78}));}
+}
+// on the chest of a body made by mkSoldier: the operator of the menu and the other players
+function wearVest(s,id){if(s.vest===id)return;if(s.vestM)s.vestM.removeFromParent();s.vest=id;s.vestM=null;if(!id)return;const m=s.vestM=vestMesh(id);m.position.y=-HIP-.1;s.b.chest.add(m);}
 /* ================================================================== PROFILE: level, credits, unlocks, classes, abilities */
 const PROF_V=1,LVL_MAX=50,CLVL_MAX=10,UPG_MAX=3;
 const lvlNeed=l=>2500+900*(l-1);        // XP from level l to l+1
@@ -7089,11 +7131,12 @@ const MEDALS={ // id -> name, how to get it, XP
 function profClean(o){
   if(!o||typeof o!=='object'||Array.isArray(o))o={}; // when the format changes: convert here from o.v to PROF_V
   const ob=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},n=(v,a,b,d)=>Number.isFinite(v)?clamp(Math.floor(v),a,b):d,pick=(v,keys,f)=>{const r={};for(const k in ob(v))if(keys(k)){const q=f(v[k]);if(q)r[k]=q;}return r;};
-  const isW=k=>Object.hasOwn(IDX,k),isC=k=>Object.hasOwn(CLASSES,k),word=v=>typeof v==='string'&&/^[a-z0-9_]{1,20}$/i.test(v)?v:'';
+  const isW=k=>Object.hasOwn(IDX,k),isC=k=>Object.hasOwn(CLASSES,k),isV=k=>Object.hasOwn(VESTS,k),word=v=>typeof v==='string'&&/^[a-z0-9_]{1,20}$/i.test(v)?v:'';
   return {v:PROF_V,xp:n(o.xp,0,1e6,0),lvl:n(o.lvl,1,LVL_MAX,1),cr:n(o.cr,0,1e7,300),own:[...new Set(['rifle','pistol','knife','gren'].concat(Array.isArray(o.own)?o.own.filter(isW):[]))],
     upg:pick(o.upg,isW,u=>pick(u,k=>UPG.some(q=>q[0]===k),v=>n(v,0,UPG_MAX,0))),att:pick(o.att,isW,a=>pick(a,word,word)),attOwn:Array.isArray(o.attOwn)?o.attOwn.filter(v=>typeof v==='string'&&v.length<48).slice(0,400):[],
     cls:isC(o.cls)?o.cls:'assalto',clsXp:pick(o.clsXp,isC,v=>n(v,0,1e6,0)),kits:pick(o.kits,isC,k=>Array.isArray(k)&&k.length===4?k.map(v=>isW(v)?v:null):0),
-    done:pick(o.done,word,v=>n(v,0,3,0)),stats:pick(o.stats,word,v=>n(v,0,1e9,0)),wk:pick(o.wk,isW,v=>n(v,0,1e9,0)),med:pick(o.med,k=>Object.hasOwn(MEDALS,k),v=>n(v,0,1e9,0))};
+    done:pick(o.done,word,v=>n(v,0,3,0)),stats:pick(o.stats,word,v=>n(v,0,1e9,0)),wk:pick(o.wk,isW,v=>n(v,0,1e9,0)),vest:isV(o.vest)?o.vest:'',vests:pick(o.vests,isV,v=>n(v,1,UPG_MAX+1,0)), // vests: 1 = bought, then one more for each reinforcement
+    med:pick(o.med,k=>Object.hasOwn(MEDALS,k),v=>n(v,0,1e9,0))};
 }
 const PROF=(()=>{let o=null,raw=null;try{raw=localStorage.getItem('up_prof');o=JSON.parse(raw);}catch(e){try{localStorage.setItem('up_prof_bad',raw);}catch(_){}}return profClean(o);})(); // unreadable: keep a copy, start again
 let savT=0,savOff=false;
@@ -7104,7 +7147,7 @@ const clsOpen=c=>PROF.lvl>=CLASSES[c].lv;
 function clsLevel(c){let x=PROF.clsXp[c]||0,l=1;while(l<CLVL_MAX&&x>=clsNeed(l)){x-=clsNeed(l);l++;}return {l,k:l<CLVL_MAX?x/clsNeed(l):1};}
 function grant(){for(const c in CLASSES)if(clsOpen(c))for(const id of CLASSES[c].kit.slice(0,3))if(IDX[id]!==undefined&&!PROF.own.includes(id))PROF.own.push(id);} // an open class brings its own weapons; the gear of slot 4 is bought (everybody has the frag grenades)
 grant();if(!clsOpen(PROF.cls))PROF.cls='assalto';
-const unlocksAt=l=>[...Object.values(CLASSES).filter(c=>c.lv===l).map(c=>'Classe '+c.name),...W.filter(w=>wLvl(w)===l&&!PROF.own.includes(w.id)).map(w=>w.name+' in armeria')];
+const unlocksAt=l=>[...Object.values(CLASSES).filter(c=>c.lv===l).map(c=>'Classe '+c.name),...W.filter(w=>wLvl(w)===l&&!PROF.own.includes(w.id)).map(w=>w.name+' in armeria'),...VID.filter(k=>VESTS[k].lv===l&&!PROF.vests[k]).map(k=>VESTS[k].name+' in armeria')];
 
 // ---- loadout: the ids of W in the 4 slots at the start of a match; null = empty slot
 const canUse=(c,w)=>wSlot(w)!==0||CLASSES[c].prim.includes(w.id);
@@ -7128,6 +7171,7 @@ const tuneAll=()=>W.forEach((w,i)=>tuneWeapon(i,duel())); // in a duel upgrades 
 function applyClass(){
   resetMod();const C=CLASSES[PROF.cls],S=SKILLS[C.skill],l=clsLevel(PROF.cls).l;Object.assign(MOD,C.mod);
   MOD.hp+=2*(l-1);MOD.cool*=1-.02*(l-1);
+  const v=vestOn();if(v){const q=vestStat(v,PROF.vests[v]);MOD.cut=q.cut;MOD.sh=q.sh;MOD.rg=q.rg;MOD.blast*=q.blast;MOD.speed*=q.spd;}
   skillEnd();skillClear();tuneAll();
   game.skill={id:C.skill,name:S.name,cd:0,cdMax:Math.round(S.cd*MOD.cool),on:0,onMax:S.dur};
 }
@@ -7318,7 +7362,7 @@ function mkPaint(k,kind,col,label,p,d,s){ // sprite of the headset
 /* ================================================================== MENUS: screens written from the registries, over the live map */
 const fmtN=n=>Math.round(n||0).toLocaleString('it-IT',{useGrouping:'always'});
 const TITLES={home:'',camp:'Campagna',play:'Gioca',arm:'Armeria',cls:'Classi',prof:'Profilo'};
-let scr='home',menuPick=null,armSel=0,clsSel=null,kitSlot=-1,menuMsg='';
+let scr='home',menuPick=null,armSel=0,vestSel='',clsSel=null,kitSlot=-1,menuMsg='';
 const lsGet=k=>{try{return localStorage.getItem(k)||'';}catch(e){return '';}},lsSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
 const myName=()=>lsGet('up_name')||'Falco';
 const mapName=id=>MAPS[id]?MAPS[id].name:'Mappa in arrivo';
@@ -7335,7 +7379,7 @@ const EMB={assalto:'M12 3l9 8-2.4 2.6L12 7.6l-6.6 6L3 11zM12 11l9 8-2.4 2.6-6.6-
 const emb=c=>'<svg class="emb" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="'+EMB[c]+'"/></svg>';
 const icoUrl=new WeakMap();
 function wIcon(i){ // portrait made by 40-weapons (data URL, markup or canvas), or nothing
-  if(typeof weaponIcon!=='function')return '';let v=weaponIcon(i,{w:256,h:128});
+  if(typeof weaponIcon!=='function')return '';let v=weaponIcon(i,i.g?{w:256,h:128,yaw:-1.2,pitch:.1}:{w:256,h:128});
   if(v&&v.toDataURL){let u=icoUrl.get(v);if(!u)icoUrl.set(v,u=v.toDataURL());v=u;}return !v?'':typeof v==='string'&&v[0]==='<'?v:'<img src="'+esc(v)+'" alt="">';
 }
 const STATS=[['danno','Danno'],['cadenza','Cadenza'],['precisione','Precisione'],['controllo','Controllo'],['mobilita','Mobilità']];
@@ -7348,6 +7392,17 @@ function barsOf(w){ // 0..1 from the numbers actually in use (upgrades and attac
 
 // ---------------------------------------------------------------- screens
 const missionOpen=(l,i)=>i===0||!!PROF.done[l[i-1].id];
+const vestG=k=>{const g=new THREE.Group();g.add(vestMesh(k));return g;};
+const armList=()=>'<h4>Corazze</h4><div class="wl">'+VID.map(k=>{const v=VESTS[k],own=PROF.vests[k];return btn('vsel:'+k,'<i class="wi">'+wIcon({id:k,g:vestG(k)})+'</i><span><b>'+esc(v.name.split(' ').slice(-1)[0]==='Volante'?'Cervo Volante':v.name.split(' ').pop())+'</b><small>'+(own?(PROF.vest===k?'Indossata':'Tua'):PROF.lvl<v.lv?'Livello '+v.lv:fmtN(v.c)+' crediti')+'</small></span>',(vestSel===k?'on ':'')+(own?'own':''));}).join('')+'</div>'
+  +SLOT_N.map((n,s)=>'<h4>'+n+'</h4><div class="wl">'+W.map((x,i)=>wSlot(x)!==s?'':btn('wsel:'+i,'<i class="wi">'+wIcon(i)+'</i><span><b>'+esc(x.short||x.name)+'</b><small>'+(PROF.own.includes(x.id)?'Tua':PROF.lvl<wLvl(x)?'Livello '+wLvl(x):fmtN(wCost(x))+' crediti')+'</small></span>',(!vestSel&&i===armSel?'on ':'')+(PROF.own.includes(x.id)?'own':''))).join('')+'</div>').join('');
+function vestScr(){ // armoury with a body armour chosen
+  const k=vestSel,v=VESTS[k],l=PROF.vests[k]||0,q=vestStat(k,l||1),open=PROF.lvl>=v.lv,on=PROF.vest===k,bar=(n,x,t)=>'<div><span>'+n+'</span><i><i style="width:'+Math.round(clamp(x,.04,1)*100)+'%"></i></i><em>'+t+'</em></div>',mx=l>UPG_MAX,p=upgCost(l-1);
+  return '<div class="col scroll">'+armList()+'</div><div class="mid"></div><div class="col pn det"><div class="scroll"><small class="kick">Corazza, tutte le classi</small><h3>'+esc(v.name)+'</h3><p>'+esc(v.desc)+'</p>'
+    +'<div class="bars vb">'+bar('Danni subiti',q.cut/.3,'−'+Math.round(q.cut*100)+'%')+bar('Scudo iniziale',q.sh/105,'+'+q.sh)+(q.blast<1?bar('Esplosioni',1-q.blast,'−'+Math.round((1-q.blast)*100)+'%'):'')+bar('Velocità',(q.spd-.85)/.2,q.spd===1?'Normale':(q.spd>1?'+':'−')+Math.round(Math.abs(q.spd-1)*100)+'%')+'</div>'
+    +'<p class="mut">'+(q.rg?'Lo scudo torna da solo dopo 4 secondi senza colpi. ':'')+'Lo scudo riparte pieno a ogni rientro. Nel Duello 1v1 le corazze non valgono.</p>'
+    +(l?'<h4>Potenziamenti</h4><div class="upg">'+btn('vup','<span><b>Rinforzo</b><small>−2% danni, +10 scudo</small></span><i class="pip">'+[1,2,3].map(i=>'<i'+(i<l?' class="on"':'')+'></i>').join('')+'</i><em>'+(mx?'Massimo':fmtN(p))+'</em>','',mx||PROF.cr<p)+'</div>':'')+'</div>'
+    +'<div class="act"><span class="rew">'+(l?on?'Indossata':'Nel tuo armadio':open?PROF.cr<v.c?'Ti mancano '+fmtN(v.c-PROF.cr)+' crediti':'Hai '+fmtN(PROF.cr)+' crediti':'Si sblocca al livello '+v.lv)+'</span>'+(l?btn('vwear',on?'Togli':'Indossa','btn'+(on?' sec':'')):btn('vbuy',open?'Acquista, '+fmtN(v.c):'Bloccata','btn',!open||PROF.cr<v.c))+'</div></div>';
+}
 const SCREENS={
   camp(){
     const l=missions();if(!l.length)return '<div class="pn void"><h4>La campagna non è disponibile</h4><p>In questa versione non ci sono missioni. Puoi giocare le altre modalità.</p>'+btn('nav:play','Vai a Gioca','btn')+'</div>';
@@ -7369,8 +7424,9 @@ const SCREENS={
       +'<div class="act"><span class="rew">'+esc(CLASSES[PROF.cls].name)+', livello '+clsLevel(PROF.cls).l+'</span>'+btn('go','Inizia','btn')+'</div></div>';
   },
   arm(){
+    if(vestSel)return vestScr();
     const w=W[armSel],own=PROF.own.includes(w.id),lv=wLvl(w),open=PROF.lvl>=lv,c=wCost(w),u=PROF.upg[w.id]||{},st=barsOf(w);
-    const list=SLOT_N.map((n,s)=>'<h4>'+n+'</h4><div class="wl">'+W.map((x,i)=>wSlot(x)!==s?'':btn('wsel:'+i,'<i class="wi">'+wIcon(i)+'</i><span><b>'+esc(x.short||x.name)+'</b><small>'+(PROF.own.includes(x.id)?'Tua':PROF.lvl<wLvl(x)?'Livello '+wLvl(x):fmtN(wCost(x))+' crediti')+'</small></span>',(i===armSel?'on ':'')+(PROF.own.includes(x.id)?'own':''))).join('')+'</div>').join('');
+    const list=armList();
     const who=wSlot(w)?'Tutte le classi':Object.keys(CLASSES).filter(k=>canUse(k,w)).map(k=>CLASSES[k].name).join(', ');
     let d='<small class="kick">'+esc(who)+'</small><h3>'+esc(w.name).replace(/\S+-\S+/g,'<span class="nw">$&</span>')+'</h3>'+(w.desc?'<p>'+esc(w.desc)+'</p>':'');
     if(st)d+='<div class="bars">'+STATS.filter(([k])=>st[k]!==undefined).map(([k,n])=>'<div><span>'+n+'</span><i><i style="width:'+Math.round(st[k]*100)+'%"></i></i></div>').join('')+'</div>';
@@ -7393,7 +7449,7 @@ const SCREENS={
       +(op?'<div class="clv"><span>Livello classe '+L.l+'</span><i class="xpb"><i style="width:'+Math.round(L.k*100)+'%"></i></i><small>Ogni livello: +2 salute, abilità pronta il 2% prima</small></div>':'')
       +'<div class="abil"><b>'+S.name+'</b><small>Abilità, ricarica '+Math.round(S.cd*(C.mod.cool||1)*(1-.02*(L.l-1)))+' s</small><p>'+S.desc+'</p></div>'
       +'<ul class="prk">'+C.perks.map(p=>'<li><b>'+p[0]+'</b>'+p[1]+'</li>').join('')+'</ul>'
-      +'<h4>Equipaggiamento</h4><div class="kit">'+kit.map((id,s)=>{const w=id&&W[IDX[id]];return btn('slot:'+s,'<small>'+SLOT_N[s]+'</small><b>'+(w?esc(w.short||w.name):'Nessuno')+'</b><i class="wi">'+(w?wIcon(IDX[id]):'')+'</i>',s===kitSlot?'on':'',!op);}).join('')+'</div>'
+      +'<h4>Equipaggiamento</h4><div class="kit">'+kit.map((id,s)=>{const w=id&&W[IDX[id]];return btn('slot:'+s,'<small>'+SLOT_N[s]+'</small><b>'+(w?esc(w.short||w.name):'Nessuno')+'</b><i class="wi">'+(w?wIcon(IDX[id]):'')+'</i>',s===kitSlot?'on':'',!op);}).join('')+btn('gov','<small>Corazza, per tutte le classi</small><b>'+(PROF.vest?esc(VESTS[PROF.vest].name):'Nessuna')+'</b>','vk')+'</div>'
       +(op&&kitSlot>=0?'<div class="pick">'+kitChoices(c,kitSlot).map(w=>{const has=PROF.own.includes(w.id);return btn((has?'kit:':'shop:')+w.id,esc(w.short||w.name)+(has?'':'<small>In armeria</small>'),(kit[kitSlot]===w.id?'on':'')+(has?'':' lk'));}).join('')+'</div>':'')
       +'</div><div class="act">'+(op?c===PROF.cls?'<span class="rew">Classe in uso</span>':btn('use','Usa questa classe','btn'):'<span class="rew">Raggiungi il livello '+C.lv+' per sbloccarla</span>')+'</div></div>';
   },
@@ -7418,7 +7474,10 @@ const ACT={
   opt(id,v){$(id).value=v;$(id).dispatchEvent(new Event('change'));$('mp'+id).value=v;drawScr();},
   mode(k){game.sel.mode=k;drawScr();},map(k){game.sel.map=k;drawScr();},mis(k){menuPick=k;drawScr();},
   go(){if(scr==='camp'){const m=missions().find(x=>x.id===menuPick);if(!m)return;game.sel={mode:'camp',map:m.map,mission:m.id};}else game.sel.mission=null;playNow();},
-  wsel(i){armSel=+i;drawScr();},
+  wsel(i){armSel=+i;vestSel='';drawScr();},vsel(k){vestSel=k;drawScr();},gov(){vestSel=PROF.vest||VID[0];nav('arm');},
+  vbuy(){const k=vestSel,v=VESTS[k];if(!v||PROF.vests[k]||PROF.lvl<v.lv||PROF.cr<v.c)return;PROF.cr-=v.c;PROF.vests[k]=1;PROF.vest=k;bought();},
+  vup(){const k=vestSel,l=PROF.vests[k]||0;if(!l||l>UPG_MAX||PROF.cr<upgCost(l-1))return;PROF.cr-=upgCost(l-1);PROF.vests[k]=l+1;bought();},
+  vwear(){const k=vestSel;if(!PROF.vests[k])return;PROF.vest=PROF.vest===k?'':k;bought();},
   buy(){const w=W[armSel],c=wCost(w);if(PROF.own.includes(w.id)||PROF.lvl<wLvl(w)||PROF.cr<c)return;PROF.cr-=c;PROF.own.push(w.id);bought(w.name+' è tuo');},
   upg(k){const w=W[armSel],u=PROF.upg[w.id]||(PROF.upg[w.id]={}),l=u[k]||0;if(l>=UPG_MAX||PROF.cr<upgCost(l))return;PROF.cr-=upgCost(l);u[k]=l+1;bought();},
   att(s,id){const w=W[armSel],o=(attFor(w).find(x=>x[0]===s)||[,,[]])[2].find(x=>x.id===id),key=w.id+'.'+id;if(!o)return;
@@ -7427,7 +7486,7 @@ const ACT={
   csel(k){clsSel=k;kitSlot=-1;drawScr();},use(){PROF.cls=clsSel;bought();},
   slot(s){kitSlot=kitSlot===+s?-1:+s;drawScr();},
   kit(id){const k=kitOf(clsSel);k[kitSlot]=id;PROF.kits[clsSel]=k;opKey='';bought();},
-  shop(id){armSel=IDX[id];nav('arm');},
+  shop(id){armSel=IDX[id];vestSel='';nav('arm');},
 };
 function bought(){profSave();tuneAll();initAudio();SND.pickup();drawScr();}
 
@@ -7446,7 +7505,7 @@ function drawScr(){
     if(!MODES[S.mode]||S.mode==='duel'||(S.mode==='camp'&&!mi))S.mode='coop';if(!MAPS[S.map])S.map='deposito';
     $('h_camp').textContent=!l.length?'In arrivo':nx?'Missione '+(l.indexOf(nx)+1)+': '+nx.name:'Completata, '+l.reduce((a,m)=>a+(PROF.done[m.id]||0),0)+' stelle';
     $('h_play').textContent=soloModes().map(k=>MODES[k].name).join(', ');
-    $('h_arm').textContent=PROF.own.filter(k=>IDX[k]!==undefined).length+' armi su '+W.length;$('h_cls').textContent=C.name+' in uso';
+    $('h_arm').textContent=PROF.own.filter(k=>IDX[k]!==undefined).length+' armi su '+W.length+', '+(PROF.vest?'con corazza':'nessuna corazza');$('h_cls').textContent=C.name+' in uso';
     $('h_sel').textContent=(mi?mi.name:MODES[S.mode].name)+', '+mapName(S.map)+', '+optText('diff').toLowerCase();
     let up='';for(let v=PROF.lvl+1;v<=LVL_MAX&&!up;v++){const u=unlocksAt(v);if(u.length)up='<p><b>Livello '+v+'</b>'+esc(u[0])+'</p>';}
     $('h_card').innerHTML=emb(PROF.cls)+'<div><h3>'+C.name+'</h3><small>'+kitOf(PROF.cls).filter(Boolean).map(id=>esc(W[IDX[id]].short||W[IDX[id]].name)).join(', ')+'</small>'+up+'</div>';
@@ -7522,6 +7581,7 @@ function drawPlan(){ // tactical plan drawn from the real walls of the loaded ma
 function operator(){ // stands at the squad's entrance
   const c=scr==='cls'&&clsSel||PROF.cls,key=c+MAP.id;
   if(opKey!==key){opKey=key;if(opG){scene.remove(opG);freeRig(opS);}opS=lookOf(c);opG=opS.g;opG.scale.set(c==='pesante'?1.1:1,c==='ricognitore'?.97:1,c==='pesante'?1.08:1);scene.add(opG);}
+  wearVest(opS,PROF.vest);
   if(opMap!==MAP){opMap=MAP;const [x,z]=MAP.spawn[0],s=Math.atan2(sunDir.x,sunDir.z);let bs=-1e9; // look for a side where the light is good, the view is open and the map is behind
     for(const o of [-1.9,-1.5,-1.1,-.7,.7,1.1,1.5,1.9]){const a=s+o,cx=x+Math.sin(a)*3.4,cz=z+Math.cos(a)*3.4;
       const hit=['x','z'].some(k=>Math.abs(k==='x'?cx:cz)>MAP.b-1)||segBlocked(new V3(cx,1.4,cz),new V3(x,1.2,z))||insideCollider(new V3(cx,1.4,cz));
@@ -7546,17 +7606,17 @@ function menuCam(dt){ // called by step() while the menu is on the page
   }
   camera.position.copy(_mc);camera.rotation.set(0,0,0);camera.lookAt(_ml);
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
-  weaponShow(arm?armSel:-1,dt);
+  weaponShow(!arm?-1:vestSel?{id:vestSel,g:vestG(vestSel)}:armSel,dt);
 }
 function weaponShow(i,dt){ // the chosen weapon turns in front of the camera
-  const key=i<0?'':i+JSON.stringify(PROF.att[W[i].id]||0);
+  const v=!!i.g,key=v?i.id:i<0?'':i+JSON.stringify(PROF.att[W[i].id]||0);
   if(key!==showKey){showKey=key;if(showG)showG.removeFromParent();showG=null;
-    if(i>=0){const w=W[i],m=w.g.clone(),b=new THREE.Box3();m.visible=true;m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);
+    if(v||i>=0){const w=v?i:W[i],m=w.g.clone(),b=new THREE.Box3();m.visible=true;m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);
       const A=[],Z=[];w.g.traverse(o=>A.push(o));m.traverse(o=>Z.push(o)); // same order: hide the hands and the flash of the copy, show the stock
       A.forEach((o,j)=>{if(o===w.rh||o===w.lh||o===w.flash||o.name==='mflash'||o.material===M.glove||o.material===M.sleeve)Z[j].visible=false;else if(w.hideAds&&w.hideAds.includes(o))Z[j].visible=true;});
       m.updateMatrixWorld(true);m.traverseVisible(o=>{if(o.isMesh){o.geometry.computeBoundingBox();b.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));}});const s=b.getSize(new V3()),c=b.getCenter(new V3()),k=1/Math.max(s.z,s.y*1.5,.001);m.position.copy(c).multiplyScalar(-1);
       showG=new THREE.Group();const p=new THREE.Group();p.add(m);showG.add(p);showG.userData.k=k;camera.add(showG);showG.rotation.y=1.2;}}
-  if(!showG)return;const hw=Math.tan(camera.fov*Math.PI/360)*camera.aspect*2.6;showG.position.set(midX*hw,.13,-2.6);showG.scale.setScalar(showG.userData.k*Math.min(1,midW*hw*2));showG.rotation.set(.12,1.57+Math.sin(time*.45)*.75,0,'XYZ');
+  if(!showG)return;const hw=Math.tan(camera.fov*Math.PI/360)*camera.aspect*2.6;showG.position.set(midX*hw,.13,-2.6);showG.scale.setScalar(showG.userData.k*Math.min(1,midW*hw*2));showG.rotation.set(.12,(v?0:1.57)+Math.sin(time*.45)*(v?1.1:.75),0,'XYZ');
 }
 function menuLeave(){if(opG)opG.visible=false;weaponShow(-1,0);muzzleLight.intensity=0;muzzleLight.color.setHex(0xffb060);clearTimeout(mapWait);mapWait=null;show('mload',false);}
 /* ================================================================== TOUCH CONTROLS */
@@ -7658,7 +7718,7 @@ async function api(what,body,keep){
 // The best of the two: no device can take away what another one earned. Credits too, so after a real conflict a purchase may come for free
 function profMerge(a,b){
   a=profClean(a);b=profClean(b);
-  const m=(x,y,k)=>typeof x==='number'&&typeof y==='number'?Math.max(x,y):Array.isArray(x)?(k==='own'||k==='attOwn'?[...new Set(x.concat(y))]:x):x&&y&&typeof x==='object'?Object.fromEntries([...new Set([...Object.keys(x),...Object.keys(y)])].map(q=>[q,m(x[q],y[q],q)])):x??y;
+  const m=(x,y,k)=>typeof x==='number'&&typeof y==='number'?Math.max(x,y):Array.isArray(x)?(k==='own'||k==='attOwn'?[...new Set(x.concat(y))]:x):x&&y&&typeof x==='object'?Object.fromEntries([...new Set([...Object.keys(x),...Object.keys(y)])].map(q=>[q,m(x[q],y[q],q)])):x||y;
   const r=m(a,b);if(a.lvl!==b.lvl)r.xp=(a.lvl>b.lvl?a:b).xp;return r;
 }
 function profLoad(o){
@@ -7731,7 +7791,7 @@ $('accf').onsubmit=async e=>{
 $('accno').onclick=()=>show('accm',false);
 /* ================================================================== THE OTHER PLAYERS: body, weapon in hand, animation */
 // r (in MP.remotes) = what the network says of a player; r.u = a unit without a brain, moved by the soldiers' own animation (infAnim, soldierDeath).
-// State bits of a player on the network (mpState): 1 shield up, 2 shield broken, 4 alive, 8 owns the shield, 16 aiming, 32 reloading, 64 throwing or launching, 128 knife swing
+// State bits of a player on the network (mpState): 1 shield up, 2 shield broken, 4 alive, 8 owns the shield, 16 aiming, 32 reloading, 64 throwing or launching, 128 knife swing, 256-1792 body armour (index in VID + 1)
 const TPG=[0,.016,.3],TPLH={pistol:[.012,-.045,.012],shield:[.012,-.045,.012],magnum:[.012,-.045,.012],smg:[0,.012,.22],launcher:[0,.005,.24],knife:[.26,-.12,.02],gren:[.26,-.12,.02],flash:[.26,-.12,.02],smoke:[.26,-.12,.02]}; // left hand, in the space of the grip (the others: TPG, under the fore-end)
 const tpGeo=[];
 function tpGun(i){ // weapon in the hands of somebody else: the parts of the real model in one mesh, without hands and attachments
@@ -7768,7 +7828,7 @@ function poseRemote(r,dt){
   if(!r.alive){if(!u.dying){u.dying=.001;u.dk=u.thud=0;o.position.copy(r.pos);}if(u.dying<6)soldierDeath(u,dt);return;} // (it would remove a unit after 7 s: this one gets up again)
   if(u.dying){u.dying=0;o.rotation.set(0,0,0);s.cr=0;}
   o.position.copy(r.pos);u.yaw=o.rotation.y=r.yaw+Math.PI;
-  const up=(f&1)&&(f&8),run=Math.hypot(r.vel.x,r.vel.z)>5.4;r.plate.visible=!!(f&8);
+  wearVest(s,VID[(f>>8&7)-1]||'');const up=(f&1)&&(f&8),run=Math.hypot(r.vel.x,r.vel.z)>5.4;r.plate.visible=!!(f&8);
   if(up)s.kind='scudato';else{s.kind='giocatore';s.b.ext.position.set(0,.02,-.24);s.b.ext.rotation.set(0,Math.PI,0);} // carried on the back when it is not raised
   if(f&64){r.shT=time;if(w.rocket)s.fk=Math.max(s.fk,.8);}
   if(f&128&&r.sl<=0)r.sl=1;r.sl=Math.max(0,r.sl-dt/.34);s.sl=r.sl;
@@ -7792,10 +7852,10 @@ const dealSoldier=(n,dmg,dir,head)=>{const hp=n.hp;game.hitHead=!!head;game.hitA
 const dealBarrel=(b,dmg)=>{if(isGuest())mpToHost(['h','b',b.idx,dmg]);else damageBarrel(b,dmg,me());};
 
 // ---- remote players (their bodies are in 78-avatars.js)
-function mpState(){return [r2(player.pos.x),r2(player.pos.y),r2(player.pos.z),r2(player.yaw),r2(player.pitch),curW,(player.shieldUp?1:0)|(player.rsBroken?2:0)|(player.alive?4:0)|(hasShield()?8:0)|(player.wantAds?16:0)|(W[curW].reloading?32:0)|(time-player.thrAt<.45?64:0)|(W[curW].melee&&W[curW].slashT>.3?128:0),r2(player.crouchT),Math.round(player.hp)];}
+function mpState(){return [r2(player.pos.x),r2(player.pos.y),r2(player.pos.z),r2(player.yaw),r2(player.pitch),curW,(player.shieldUp?1:0)|(player.rsBroken?2:0)|(player.alive?4:0)|(hasShield()?8:0)|(player.wantAds?16:0)|(W[curW].reloading?32:0)|(time-player.thrAt<.45?64:0)|(W[curW].melee&&W[curW].slashT>.3?128:0)|(VID.indexOf(vestOn())+1)<<8,r2(player.crouchT),Math.round(player.hp)];}
 function mpSetRemote(id,s){
   if(!Array.isArray(s)||s.length<9||!s.every(Number.isFinite)||!MP.room.players.some(p=>p.id===id))return; // (a late snapshot may still list somebody who has left)
-  const r=mpRemote(id),f=s[6]&255,hp=clamp(s[8],0,999);r.tpos.set(clamp(s[0],-MAP.b,MAP.b),clamp(s[1],-5,30),clamp(s[2],-MAP.b,MAP.b));r.tyaw=s[3]%6.2832;r.pitch=clamp(s[4],-1.6,1.6);r.wi=W[s[5]]?s[5]:0;
+  const r=mpRemote(id),f=s[6]&2047,hp=clamp(s[8],0,999);r.tpos.set(clamp(s[0],-MAP.b,MAP.b),clamp(s[1],-5,30),clamp(s[2],-MAP.b,MAP.b));r.tyaw=s[3]%6.2832;r.pitch=clamp(s[4],-1.6,1.6);r.wi=W[s[5]]?s[5]:0;
   if(!r.init||(f&4&&!r.alive)||r.pos.distanceToSquared(r.tpos)>64){r.init=true;r.pos.copy(r.tpos);r.yaw=r.tyaw;} // back in the game somewhere else: it does not slide across the map
   if(hp<r.hp&&r.s)r.s.hk=1;
   r.fl=f;r.shieldUp=!!(f&1);r.rsBroken=!!(f&2);r.alive=!!(f&4);r.hasShield=!!(f&8);r.crouch=clamp(s[7],0,1);r.hp=hp;
@@ -7892,7 +7952,7 @@ function dealPlayer(r,dmg,end,head=0){ // you hit the opponent: the host tells t
 }
 function pdHit(dmg,vx,vz,y,sx,sz,from,head){const P=player;P.lastAtk={id:from,t:time};dmg=clamp(+dmg||0,0,200);head=headOk(head,from,P.pos);
   if(head>1&&!(P.shieldUp&&shieldBlock(vx,vz,y))){ // head shot: armour, energy shield and class do not count (only the shield in the hands does), so what hurt() would take off is added back
-    hurt((head===2?P.hp+P.shield:(P.maxHp+shieldMax())*.53)/((1-ARM[P.armor])*(1-MOD.resist))+.01,{x:sx,z:sz});return;}
+    hurt((head===2?P.hp+P.shield:(P.maxHp+shieldMax())*.53)/((1-armCut())*(1-MOD.resist))+.01,{x:sx,z:sz});return;}
   bulletHitLocal(dmg,vx,vz,y,{x:sx,z:sz},new V3(player.pos.x,y,player.pos.z));}
 const num=(e,a,b)=>{for(let i=a;i<=b;i++)if(!Number.isFinite(e[i]))return false;return true;}; // e[a..b] are numbers
 const pname=id=>{const p=MP.room&&MP.room.players.find(q=>q.id===id);return p?p.name:'Giocatore';};
@@ -7957,7 +8017,7 @@ function reviveAll(){
 }
 function revivePlayer(){
   for(const w of ownedW())if(!w.grenade&&isFinite(w.mag)){w.reloading=false;w.ammo=w.mag;w.reserve=Math.max(w.reserve,Math.ceil(w.res0*.6));} // back with a full magazine and something in the pockets
-  player.alive=true;player.hp=player.maxHp;player.cloak=0;player.shield=0;player.adrenT=0;player.rsHp=RS_MAX;player.rsBroken=false;player.lastHurt=9;player.invT=2;player.respawnT=0;
+  player.alive=true;player.hp=player.maxHp;player.cloak=0;player.shield=MOD.sh;player.adrenT=0;player.rsHp=RS_MAX;player.rsBroken=false;player.lastHurt=9;player.invT=2;player.respawnT=0;
   {const sp=spawnAt(false);player.pos.set(sp[0],0,sp[1]);}player.vel.set(0,0,0);player.slideT=0;
   if(game.state==='down')game.state='playing';else if(game.state==='paused'&&game.prev==='down')game.prev='playing';
   vm.visible=true;if(!VR.on)camera.rotation.z=0;banner('RIENTRATO','Protezione per 2 secondi',1.6);
@@ -8146,7 +8206,7 @@ function vrWrist(c){
   const bar=(yy,v,col,l,n)=>{c.fillStyle='rgba(255,255,255,.14)';c.fillRect(96,yy-9,232,18);c.fillStyle=col;c.fillRect(96,yy-9,232*clamp(v,0,1),18);vTxt(c,l,18,yy,20,'#b9c6ce');vTxt(c,n,338,yy,26,col);};
   bar(222,P.hp/P.maxHp,P.hp<P.maxHp*.3?'#ff5a4a':'#f2f6f3','VITA',Math.ceil(P.hp));bar(250,P.shield/shieldMax(),'#46c8ff','SCUDO',Math.ceil(P.shield));
   if(hasShield())bar(278,P.rsHp/RS_MAX,P.rsBroken?'#ff5a4a':'#c3ced9','BALIST.',Math.round(P.rsHp/RS_MAX*100)+'%');
-  else if(P.adrenT>0)bar(278,P.adrenT/ADR_T,'#ffa020','ADREN.','');else if(P.armor){for(let i=0;i<P.armor;i++)drawIcon(c,GICON.shield,96+i*30,266,24,24,'#ffd27a');vTxt(c,'ARMAT.',18,278,20,'#b9c6ce');vTxt(c,'−'+Math.round(ARM[P.armor]*100)+'%',338,278,24,'#ffd27a');}
+  else if(P.adrenT>0)bar(278,P.adrenT/ADR_T,'#ffa020','ADREN.','');else if(armCut()>0){for(let i=0;i<P.armor+(MOD.cut?1:0);i++)drawIcon(c,GICON.shield,96+i*30,266,24,24,'#ffd27a');vTxt(c,'ARMAT.',18,278,20,'#b9c6ce');vTxt(c,'−'+Math.round(armCut()*100)+'%',338,278,24,'#ffd27a');}
   // weapon, grenades, ability
   c.fillStyle='rgba(255,255,255,.07)';c.fillRect(4,300,632,120);
   drawIcon(c,WICON[w.id]||WICON.rifle,16,310,128,64,'#fff');vTxt(c,w.short.toUpperCase(),18,374,22,'#cfd8dd','left',true,130);

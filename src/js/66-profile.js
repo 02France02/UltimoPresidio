@@ -43,11 +43,12 @@ const MEDALS={ // id -> name, how to get it, XP
 function profClean(o){
   if(!o||typeof o!=='object'||Array.isArray(o))o={}; // when the format changes: convert here from o.v to PROF_V
   const ob=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},n=(v,a,b,d)=>Number.isFinite(v)?clamp(Math.floor(v),a,b):d,pick=(v,keys,f)=>{const r={};for(const k in ob(v))if(keys(k)){const q=f(v[k]);if(q)r[k]=q;}return r;};
-  const isW=k=>Object.hasOwn(IDX,k),isC=k=>Object.hasOwn(CLASSES,k),word=v=>typeof v==='string'&&/^[a-z0-9_]{1,20}$/i.test(v)?v:'';
+  const isW=k=>Object.hasOwn(IDX,k),isC=k=>Object.hasOwn(CLASSES,k),isV=k=>Object.hasOwn(VESTS,k),word=v=>typeof v==='string'&&/^[a-z0-9_]{1,20}$/i.test(v)?v:'';
   return {v:PROF_V,xp:n(o.xp,0,1e6,0),lvl:n(o.lvl,1,LVL_MAX,1),cr:n(o.cr,0,1e7,300),own:[...new Set(['rifle','pistol','knife','gren'].concat(Array.isArray(o.own)?o.own.filter(isW):[]))],
     upg:pick(o.upg,isW,u=>pick(u,k=>UPG.some(q=>q[0]===k),v=>n(v,0,UPG_MAX,0))),att:pick(o.att,isW,a=>pick(a,word,word)),attOwn:Array.isArray(o.attOwn)?o.attOwn.filter(v=>typeof v==='string'&&v.length<48).slice(0,400):[],
     cls:isC(o.cls)?o.cls:'assalto',clsXp:pick(o.clsXp,isC,v=>n(v,0,1e6,0)),kits:pick(o.kits,isC,k=>Array.isArray(k)&&k.length===4?k.map(v=>isW(v)?v:null):0),
-    done:pick(o.done,word,v=>n(v,0,3,0)),stats:pick(o.stats,word,v=>n(v,0,1e9,0)),wk:pick(o.wk,isW,v=>n(v,0,1e9,0)),med:pick(o.med,k=>Object.hasOwn(MEDALS,k),v=>n(v,0,1e9,0))};
+    done:pick(o.done,word,v=>n(v,0,3,0)),stats:pick(o.stats,word,v=>n(v,0,1e9,0)),wk:pick(o.wk,isW,v=>n(v,0,1e9,0)),vest:isV(o.vest)?o.vest:'',vests:pick(o.vests,isV,v=>n(v,1,UPG_MAX+1,0)), // vests: 1 = bought, then one more for each reinforcement
+    med:pick(o.med,k=>Object.hasOwn(MEDALS,k),v=>n(v,0,1e9,0))};
 }
 const PROF=(()=>{let o=null,raw=null;try{raw=localStorage.getItem('up_prof');o=JSON.parse(raw);}catch(e){try{localStorage.setItem('up_prof_bad',raw);}catch(_){}}return profClean(o);})(); // unreadable: keep a copy, start again
 let savT=0,savOff=false;
@@ -58,7 +59,7 @@ const clsOpen=c=>PROF.lvl>=CLASSES[c].lv;
 function clsLevel(c){let x=PROF.clsXp[c]||0,l=1;while(l<CLVL_MAX&&x>=clsNeed(l)){x-=clsNeed(l);l++;}return {l,k:l<CLVL_MAX?x/clsNeed(l):1};}
 function grant(){for(const c in CLASSES)if(clsOpen(c))for(const id of CLASSES[c].kit.slice(0,3))if(IDX[id]!==undefined&&!PROF.own.includes(id))PROF.own.push(id);} // an open class brings its own weapons; the gear of slot 4 is bought (everybody has the frag grenades)
 grant();if(!clsOpen(PROF.cls))PROF.cls='assalto';
-const unlocksAt=l=>[...Object.values(CLASSES).filter(c=>c.lv===l).map(c=>'Classe '+c.name),...W.filter(w=>wLvl(w)===l&&!PROF.own.includes(w.id)).map(w=>w.name+' in armeria')];
+const unlocksAt=l=>[...Object.values(CLASSES).filter(c=>c.lv===l).map(c=>'Classe '+c.name),...W.filter(w=>wLvl(w)===l&&!PROF.own.includes(w.id)).map(w=>w.name+' in armeria'),...VID.filter(k=>VESTS[k].lv===l&&!PROF.vests[k]).map(k=>VESTS[k].name+' in armeria')];
 
 // ---- loadout: the ids of W in the 4 slots at the start of a match; null = empty slot
 const canUse=(c,w)=>wSlot(w)!==0||CLASSES[c].prim.includes(w.id);
@@ -82,6 +83,7 @@ const tuneAll=()=>W.forEach((w,i)=>tuneWeapon(i,duel())); // in a duel upgrades 
 function applyClass(){
   resetMod();const C=CLASSES[PROF.cls],S=SKILLS[C.skill],l=clsLevel(PROF.cls).l;Object.assign(MOD,C.mod);
   MOD.hp+=2*(l-1);MOD.cool*=1-.02*(l-1);
+  const v=vestOn();if(v){const q=vestStat(v,PROF.vests[v]);MOD.cut=q.cut;MOD.sh=q.sh;MOD.rg=q.rg;MOD.blast*=q.blast;MOD.speed*=q.spd;}
   skillEnd();skillClear();tuneAll();
   game.skill={id:C.skill,name:S.name,cd:0,cdMax:Math.round(S.cd*MOD.cool),on:0,onMax:S.dur};
 }

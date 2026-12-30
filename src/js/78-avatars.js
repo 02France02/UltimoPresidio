@@ -1,6 +1,6 @@
 /* ================================================================== THE OTHER PLAYERS: body, weapon in hand, animation */
 // r (in MP.remotes) = what the network says of a player; r.u = a unit without a brain, moved by the soldiers' own animation (infAnim, soldierDeath).
-// State bits of a player on the network (mpState): 1 shield up, 2 shield broken, 4 alive, 8 owns the shield, 16 aiming, 32 reloading, 64 throwing or launching, 128 knife swing
+// State bits of a player on the network (mpState): 1 shield up, 2 shield broken, 4 alive, 8 owns the shield, 16 aiming, 32 reloading, 64 throwing or launching, 128 knife swing, 256-1792 body armour (index in VID + 1)
 const TPG=[0,.016,.3],TPLH={pistol:[.012,-.045,.012],shield:[.012,-.045,.012],magnum:[.012,-.045,.012],smg:[0,.012,.22],launcher:[0,.005,.24],knife:[.26,-.12,.02],gren:[.26,-.12,.02],flash:[.26,-.12,.02],smoke:[.26,-.12,.02]}; // left hand, in the space of the grip (the others: TPG, under the fore-end)
 const tpGeo=[];
 function tpGun(i){ // weapon in the hands of somebody else: the parts of the real model in one mesh, without hands and attachments
@@ -37,7 +37,7 @@ function poseRemote(r,dt){
   if(!r.alive){if(!u.dying){u.dying=.001;u.dk=u.thud=0;o.position.copy(r.pos);}if(u.dying<6)soldierDeath(u,dt);return;} // (it would remove a unit after 7 s: this one gets up again)
   if(u.dying){u.dying=0;o.rotation.set(0,0,0);s.cr=0;}
   o.position.copy(r.pos);u.yaw=o.rotation.y=r.yaw+Math.PI;
-  const up=(f&1)&&(f&8),run=Math.hypot(r.vel.x,r.vel.z)>5.4;r.plate.visible=!!(f&8);
+  wearVest(s,VID[(f>>8&7)-1]||'');const up=(f&1)&&(f&8),run=Math.hypot(r.vel.x,r.vel.z)>5.4;r.plate.visible=!!(f&8);
   if(up)s.kind='scudato';else{s.kind='giocatore';s.b.ext.position.set(0,.02,-.24);s.b.ext.rotation.set(0,Math.PI,0);} // carried on the back when it is not raised
   if(f&64){r.shT=time;if(w.rocket)s.fk=Math.max(s.fk,.8);}
   if(f&128&&r.sl<=0)r.sl=1;r.sl=Math.max(0,r.sl-dt/.34);s.sl=r.sl;

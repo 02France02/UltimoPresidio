@@ -218,7 +218,7 @@ function updateHud(dt){
   // body
   setTxt('hpnum',Math.ceil(P.hp));setBar('hpfill',P.hp/P.maxHp);setCls('bl','low',P.hp<P.maxHp*.3);setCss('blood','opacity',Math.round(bloodK()*20)/20);
   setTxt('shnum',Math.ceil(P.shield));setBar('shfill',P.shield/shieldMax());
-  const ak=P.armor;if(_hc.arm!==ak){_hc.arm=ak;$('armor').innerHTML=ak?gSvg('shield').repeat(ak):'';if(ak)$('armor').append('−'+Math.round(ARM[ak]*100)+'% danni');}
+  const ak=Math.round(armCut()*100);if(_hc.arm!==ak){_hc.arm=ak;$('armor').innerHTML=ak?gSvg('shield').repeat(P.armor+(MOD.cut?1:0)):'';if(ak)$('armor').append('−'+ak+'% danni');}
   hudOn('adrow',P.adrenT>0);if(P.adrenT>0)setBar('adfill',P.adrenT/ADR_T);
   hudOn('rsrow',hasShield());if(hasShield()){setBar('rsfill',P.rsHp/RS_MAX);setCss('rsfill','background',P.rsBroken?'#ff4a3a':P.rsT<3?'#ffb040':'#c3ced9');}
   // weapon, grenades, ability

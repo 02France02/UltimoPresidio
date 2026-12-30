@@ -49,7 +49,7 @@ function pickupApply(k,wst){
   else if(k==='shield'){player.shield=Math.min(shieldMax(),player.shield+50);feed('+50 Scudo');SND.shieldUp();}
   else if(k==='adren'){player.adrenT=ADR_T;feed('Adrenalina!');SND.adren();}
   else if(k==='armor'){player.armor=Math.min(3,player.armor+1);player.shield=Math.min(shieldMax(),player.shield+25);feed(ARM_NAME[player.armor]);
-    banner(ARM_NAME[player.armor],'−'+Math.round(ARM[player.armor]*100)+'% danni · scudo massimo '+shieldMax(),2.4);SND.armor();}
+    banner(ARM_NAME[player.armor],'−'+Math.round(armCut()*100)+'% danni · scudo massimo '+shieldMax(),2.4);SND.armor();}
   else if(k[0]==='w'){const i=WK[k],w=W[i];
     if(inv.includes(i)){w.reserve=Math.min(w.resMax,w.reserve+w.mag*2);feed('Munizioni · '+w.short);}
     else{inv[freeSlot()]=i;initWeapon(i,wst);feed(w.name);hudWeapon();}}

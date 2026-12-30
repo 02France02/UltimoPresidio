@@ -14,7 +14,7 @@ async function api(what,body,keep){
 // The best of the two: no device can take away what another one earned. Credits too, so after a real conflict a purchase may come for free
 function profMerge(a,b){
   a=profClean(a);b=profClean(b);
-  const m=(x,y,k)=>typeof x==='number'&&typeof y==='number'?Math.max(x,y):Array.isArray(x)?(k==='own'||k==='attOwn'?[...new Set(x.concat(y))]:x):x&&y&&typeof x==='object'?Object.fromEntries([...new Set([...Object.keys(x),...Object.keys(y)])].map(q=>[q,m(x[q],y[q],q)])):x??y;
+  const m=(x,y,k)=>typeof x==='number'&&typeof y==='number'?Math.max(x,y):Array.isArray(x)?(k==='own'||k==='attOwn'?[...new Set(x.concat(y))]:x):x&&y&&typeof x==='object'?Object.fromEntries([...new Set([...Object.keys(x),...Object.keys(y)])].map(q=>[q,m(x[q],y[q],q)])):x||y;
   const r=m(a,b);if(a.lvl!==b.lvl)r.xp=(a.lvl>b.lvl?a:b).xp;return r;
 }
 function profLoad(o){

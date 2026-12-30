@@ -1,7 +1,7 @@
 /* ================================================================== MENUS: screens written from the registries, over the live map */
 const fmtN=n=>Math.round(n||0).toLocaleString('it-IT',{useGrouping:'always'});
 const TITLES={home:'',camp:'Campagna',play:'Gioca',arm:'Armeria',cls:'Classi',prof:'Profilo'};
-let scr='home',menuPick=null,armSel=0,clsSel=null,kitSlot=-1,menuMsg='';
+let scr='home',menuPick=null,armSel=0,vestSel='',clsSel=null,kitSlot=-1,menuMsg='';
 const lsGet=k=>{try{return localStorage.getItem(k)||'';}catch(e){return '';}},lsSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
 const myName=()=>lsGet('up_name')||'Falco';
 const mapName=id=>MAPS[id]?MAPS[id].name:'Mappa in arrivo';
@@ -18,7 +18,7 @@ const EMB={assalto:'M12 3l9 8-2.4 2.6L12 7.6l-6.6 6L3 11zM12 11l9 8-2.4 2.6-6.6-
 const emb=c=>'<svg class="emb" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="'+EMB[c]+'"/></svg>';
 const icoUrl=new WeakMap();
 function wIcon(i){ // portrait made by 40-weapons (data URL, markup or canvas), or nothing
-  if(typeof weaponIcon!=='function')return '';let v=weaponIcon(i,{w:256,h:128});
+  if(typeof weaponIcon!=='function')return '';let v=weaponIcon(i,i.g?{w:256,h:128,yaw:-1.2,pitch:.1}:{w:256,h:128});
   if(v&&v.toDataURL){let u=icoUrl.get(v);if(!u)icoUrl.set(v,u=v.toDataURL());v=u;}return !v?'':typeof v==='string'&&v[0]==='<'?v:'<img src="'+esc(v)+'" alt="">';
 }
 const STATS=[['danno','Danno'],['cadenza','Cadenza'],['precisione','Precisione'],['controllo','Controllo'],['mobilita','Mobilità']];
@@ -31,6 +31,17 @@ function barsOf(w){ // 0..1 from the numbers actually in use (upgrades and attac
 
 // ---------------------------------------------------------------- screens
 const missionOpen=(l,i)=>i===0||!!PROF.done[l[i-1].id];
+const vestG=k=>{const g=new THREE.Group();g.add(vestMesh(k));return g;};
+const armList=()=>'<h4>Corazze</h4><div class="wl">'+VID.map(k=>{const v=VESTS[k],own=PROF.vests[k];return btn('vsel:'+k,'<i class="wi">'+wIcon({id:k,g:vestG(k)})+'</i><span><b>'+esc(v.name.split(' ').slice(-1)[0]==='Volante'?'Cervo Volante':v.name.split(' ').pop())+'</b><small>'+(own?(PROF.vest===k?'Indossata':'Tua'):PROF.lvl<v.lv?'Livello '+v.lv:fmtN(v.c)+' crediti')+'</small></span>',(vestSel===k?'on ':'')+(own?'own':''));}).join('')+'</div>'
+  +SLOT_N.map((n,s)=>'<h4>'+n+'</h4><div class="wl">'+W.map((x,i)=>wSlot(x)!==s?'':btn('wsel:'+i,'<i class="wi">'+wIcon(i)+'</i><span><b>'+esc(x.short||x.name)+'</b><small>'+(PROF.own.includes(x.id)?'Tua':PROF.lvl<wLvl(x)?'Livello '+wLvl(x):fmtN(wCost(x))+' crediti')+'</small></span>',(!vestSel&&i===armSel?'on ':'')+(PROF.own.includes(x.id)?'own':''))).join('')+'</div>').join('');
+function vestScr(){ // armoury with a body armour chosen
+  const k=vestSel,v=VESTS[k],l=PROF.vests[k]||0,q=vestStat(k,l||1),open=PROF.lvl>=v.lv,on=PROF.vest===k,bar=(n,x,t)=>'<div><span>'+n+'</span><i><i style="width:'+Math.round(clamp(x,.04,1)*100)+'%"></i></i><em>'+t+'</em></div>',mx=l>UPG_MAX,p=upgCost(l-1);
+  return '<div class="col scroll">'+armList()+'</div><div class="mid"></div><div class="col pn det"><div class="scroll"><small class="kick">Corazza, tutte le classi</small><h3>'+esc(v.name)+'</h3><p>'+esc(v.desc)+'</p>'
+    +'<div class="bars vb">'+bar('Danni subiti',q.cut/.3,'−'+Math.round(q.cut*100)+'%')+bar('Scudo iniziale',q.sh/105,'+'+q.sh)+(q.blast<1?bar('Esplosioni',1-q.blast,'−'+Math.round((1-q.blast)*100)+'%'):'')+bar('Velocità',(q.spd-.85)/.2,q.spd===1?'Normale':(q.spd>1?'+':'−')+Math.round(Math.abs(q.spd-1)*100)+'%')+'</div>'
+    +'<p class="mut">'+(q.rg?'Lo scudo torna da solo dopo 4 secondi senza colpi. ':'')+'Lo scudo riparte pieno a ogni rientro. Nel Duello 1v1 le corazze non valgono.</p>'
+    +(l?'<h4>Potenziamenti</h4><div class="upg">'+btn('vup','<span><b>Rinforzo</b><small>−2% danni, +10 scudo</small></span><i class="pip">'+[1,2,3].map(i=>'<i'+(i<l?' class="on"':'')+'></i>').join('')+'</i><em>'+(mx?'Massimo':fmtN(p))+'</em>','',mx||PROF.cr<p)+'</div>':'')+'</div>'
+    +'<div class="act"><span class="rew">'+(l?on?'Indossata':'Nel tuo armadio':open?PROF.cr<v.c?'Ti mancano '+fmtN(v.c-PROF.cr)+' crediti':'Hai '+fmtN(PROF.cr)+' crediti':'Si sblocca al livello '+v.lv)+'</span>'+(l?btn('vwear',on?'Togli':'Indossa','btn'+(on?' sec':'')):btn('vbuy',open?'Acquista, '+fmtN(v.c):'Bloccata','btn',!open||PROF.cr<v.c))+'</div></div>';
+}
 const SCREENS={
   camp(){
     const l=missions();if(!l.length)return '<div class="pn void"><h4>La campagna non è disponibile</h4><p>In questa versione non ci sono missioni. Puoi giocare le altre modalità.</p>'+btn('nav:play','Vai a Gioca','btn')+'</div>';
@@ -52,8 +63,9 @@ const SCREENS={
       +'<div class="act"><span class="rew">'+esc(CLASSES[PROF.cls].name)+', livello '+clsLevel(PROF.cls).l+'</span>'+btn('go','Inizia','btn')+'</div></div>';
   },
   arm(){
+    if(vestSel)return vestScr();
     const w=W[armSel],own=PROF.own.includes(w.id),lv=wLvl(w),open=PROF.lvl>=lv,c=wCost(w),u=PROF.upg[w.id]||{},st=barsOf(w);
-    const list=SLOT_N.map((n,s)=>'<h4>'+n+'</h4><div class="wl">'+W.map((x,i)=>wSlot(x)!==s?'':btn('wsel:'+i,'<i class="wi">'+wIcon(i)+'</i><span><b>'+esc(x.short||x.name)+'</b><small>'+(PROF.own.includes(x.id)?'Tua':PROF.lvl<wLvl(x)?'Livello '+wLvl(x):fmtN(wCost(x))+' crediti')+'</small></span>',(i===armSel?'on ':'')+(PROF.own.includes(x.id)?'own':''))).join('')+'</div>').join('');
+    const list=armList();
     const who=wSlot(w)?'Tutte le classi':Object.keys(CLASSES).filter(k=>canUse(k,w)).map(k=>CLASSES[k].name).join(', ');
     let d='<small class="kick">'+esc(who)+'</small><h3>'+esc(w.name).replace(/\S+-\S+/g,'<span class="nw">$&</span>')+'</h3>'+(w.desc?'<p>'+esc(w.desc)+'</p>':'');
     if(st)d+='<div class="bars">'+STATS.filter(([k])=>st[k]!==undefined).map(([k,n])=>'<div><span>'+n+'</span><i><i style="width:'+Math.round(st[k]*100)+'%"></i></i></div>').join('')+'</div>';
@@ -76,7 +88,7 @@ const SCREENS={
       +(op?'<div class="clv"><span>Livello classe '+L.l+'</span><i class="xpb"><i style="width:'+Math.round(L.k*100)+'%"></i></i><small>Ogni livello: +2 salute, abilità pronta il 2% prima</small></div>':'')
       +'<div class="abil"><b>'+S.name+'</b><small>Abilità, ricarica '+Math.round(S.cd*(C.mod.cool||1)*(1-.02*(L.l-1)))+' s</small><p>'+S.desc+'</p></div>'
       +'<ul class="prk">'+C.perks.map(p=>'<li><b>'+p[0]+'</b>'+p[1]+'</li>').join('')+'</ul>'
-      +'<h4>Equipaggiamento</h4><div class="kit">'+kit.map((id,s)=>{const w=id&&W[IDX[id]];return btn('slot:'+s,'<small>'+SLOT_N[s]+'</small><b>'+(w?esc(w.short||w.name):'Nessuno')+'</b><i class="wi">'+(w?wIcon(IDX[id]):'')+'</i>',s===kitSlot?'on':'',!op);}).join('')+'</div>'
+      +'<h4>Equipaggiamento</h4><div class="kit">'+kit.map((id,s)=>{const w=id&&W[IDX[id]];return btn('slot:'+s,'<small>'+SLOT_N[s]+'</small><b>'+(w?esc(w.short||w.name):'Nessuno')+'</b><i class="wi">'+(w?wIcon(IDX[id]):'')+'</i>',s===kitSlot?'on':'',!op);}).join('')+btn('gov','<small>Corazza, per tutte le classi</small><b>'+(PROF.vest?esc(VESTS[PROF.vest].name):'Nessuna')+'</b>','vk')+'</div>'
       +(op&&kitSlot>=0?'<div class="pick">'+kitChoices(c,kitSlot).map(w=>{const has=PROF.own.includes(w.id);return btn((has?'kit:':'shop:')+w.id,esc(w.short||w.name)+(has?'':'<small>In armeria</small>'),(kit[kitSlot]===w.id?'on':'')+(has?'':' lk'));}).join('')+'</div>':'')
       +'</div><div class="act">'+(op?c===PROF.cls?'<span class="rew">Classe in uso</span>':btn('use','Usa questa classe','btn'):'<span class="rew">Raggiungi il livello '+C.lv+' per sbloccarla</span>')+'</div></div>';
   },
@@ -101,7 +113,10 @@ const ACT={
   opt(id,v){$(id).value=v;$(id).dispatchEvent(new Event('change'));$('mp'+id).value=v;drawScr();},
   mode(k){game.sel.mode=k;drawScr();},map(k){game.sel.map=k;drawScr();},mis(k){menuPick=k;drawScr();},
   go(){if(scr==='camp'){const m=missions().find(x=>x.id===menuPick);if(!m)return;game.sel={mode:'camp',map:m.map,mission:m.id};}else game.sel.mission=null;playNow();},
-  wsel(i){armSel=+i;drawScr();},
+  wsel(i){armSel=+i;vestSel='';drawScr();},vsel(k){vestSel=k;drawScr();},gov(){vestSel=PROF.vest||VID[0];nav('arm');},
+  vbuy(){const k=vestSel,v=VESTS[k];if(!v||PROF.vests[k]||PROF.lvl<v.lv||PROF.cr<v.c)return;PROF.cr-=v.c;PROF.vests[k]=1;PROF.vest=k;bought();},
+  vup(){const k=vestSel,l=PROF.vests[k]||0;if(!l||l>UPG_MAX||PROF.cr<upgCost(l-1))return;PROF.cr-=upgCost(l-1);PROF.vests[k]=l+1;bought();},
+  vwear(){const k=vestSel;if(!PROF.vests[k])return;PROF.vest=PROF.vest===k?'':k;bought();},
   buy(){const w=W[armSel],c=wCost(w);if(PROF.own.includes(w.id)||PROF.lvl<wLvl(w)||PROF.cr<c)return;PROF.cr-=c;PROF.own.push(w.id);bought(w.name+' è tuo');},
   upg(k){const w=W[armSel],u=PROF.upg[w.id]||(PROF.upg[w.id]={}),l=u[k]||0;if(l>=UPG_MAX||PROF.cr<upgCost(l))return;PROF.cr-=upgCost(l);u[k]=l+1;bought();},
   att(s,id){const w=W[armSel],o=(attFor(w).find(x=>x[0]===s)||[,,[]])[2].find(x=>x.id===id),key=w.id+'.'+id;if(!o)return;
@@ -110,7 +125,7 @@ const ACT={
   csel(k){clsSel=k;kitSlot=-1;drawScr();},use(){PROF.cls=clsSel;bought();},
   slot(s){kitSlot=kitSlot===+s?-1:+s;drawScr();},
   kit(id){const k=kitOf(clsSel);k[kitSlot]=id;PROF.kits[clsSel]=k;opKey='';bought();},
-  shop(id){armSel=IDX[id];nav('arm');},
+  shop(id){armSel=IDX[id];vestSel='';nav('arm');},
 };
 function bought(){profSave();tuneAll();initAudio();SND.pickup();drawScr();}
 
@@ -129,7 +144,7 @@ function drawScr(){
     if(!MODES[S.mode]||S.mode==='duel'||(S.mode==='camp'&&!mi))S.mode='coop';if(!MAPS[S.map])S.map='deposito';
     $('h_camp').textContent=!l.length?'In arrivo':nx?'Missione '+(l.indexOf(nx)+1)+': '+nx.name:'Completata, '+l.reduce((a,m)=>a+(PROF.done[m.id]||0),0)+' stelle';
     $('h_play').textContent=soloModes().map(k=>MODES[k].name).join(', ');
-    $('h_arm').textContent=PROF.own.filter(k=>IDX[k]!==undefined).length+' armi su '+W.length;$('h_cls').textContent=C.name+' in uso';
+    $('h_arm').textContent=PROF.own.filter(k=>IDX[k]!==undefined).length+' armi su '+W.length+', '+(PROF.vest?'con corazza':'nessuna corazza');$('h_cls').textContent=C.name+' in uso';
     $('h_sel').textContent=(mi?mi.name:MODES[S.mode].name)+', '+mapName(S.map)+', '+optText('diff').toLowerCase();
     let up='';for(let v=PROF.lvl+1;v<=LVL_MAX&&!up;v++){const u=unlocksAt(v);if(u.length)up='<p><b>Livello '+v+'</b>'+esc(u[0])+'</p>';}
     $('h_card').innerHTML=emb(PROF.cls)+'<div><h3>'+C.name+'</h3><small>'+kitOf(PROF.cls).filter(Boolean).map(id=>esc(W[IDX[id]].short||W[IDX[id]].name)).join(', ')+'</small>'+up+'</div>';
@@ -205,6 +220,7 @@ function drawPlan(){ // tactical plan drawn from the real walls of the loaded ma
 function operator(){ // stands at the squad's entrance
   const c=scr==='cls'&&clsSel||PROF.cls,key=c+MAP.id;
   if(opKey!==key){opKey=key;if(opG){scene.remove(opG);freeRig(opS);}opS=lookOf(c);opG=opS.g;opG.scale.set(c==='pesante'?1.1:1,c==='ricognitore'?.97:1,c==='pesante'?1.08:1);scene.add(opG);}
+  wearVest(opS,PROF.vest);
   if(opMap!==MAP){opMap=MAP;const [x,z]=MAP.spawn[0],s=Math.atan2(sunDir.x,sunDir.z);let bs=-1e9; // look for a side where the light is good, the view is open and the map is behind
     for(const o of [-1.9,-1.5,-1.1,-.7,.7,1.1,1.5,1.9]){const a=s+o,cx=x+Math.sin(a)*3.4,cz=z+Math.cos(a)*3.4;
       const hit=['x','z'].some(k=>Math.abs(k==='x'?cx:cz)>MAP.b-1)||segBlocked(new V3(cx,1.4,cz),new V3(x,1.2,z))||insideCollider(new V3(cx,1.4,cz));
@@ -229,16 +245,16 @@ function menuCam(dt){ // called by step() while the menu is on the page
   }
   camera.position.copy(_mc);camera.rotation.set(0,0,0);camera.lookAt(_ml);
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
-  weaponShow(arm?armSel:-1,dt);
+  weaponShow(!arm?-1:vestSel?{id:vestSel,g:vestG(vestSel)}:armSel,dt);
 }
 function weaponShow(i,dt){ // the chosen weapon turns in front of the camera
-  const key=i<0?'':i+JSON.stringify(PROF.att[W[i].id]||0);
+  const v=!!i.g,key=v?i.id:i<0?'':i+JSON.stringify(PROF.att[W[i].id]||0);
   if(key!==showKey){showKey=key;if(showG)showG.removeFromParent();showG=null;
-    if(i>=0){const w=W[i],m=w.g.clone(),b=new THREE.Box3();m.visible=true;m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);
+    if(v||i>=0){const w=v?i:W[i],m=w.g.clone(),b=new THREE.Box3();m.visible=true;m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);
       const A=[],Z=[];w.g.traverse(o=>A.push(o));m.traverse(o=>Z.push(o)); // same order: hide the hands and the flash of the copy, show the stock
       A.forEach((o,j)=>{if(o===w.rh||o===w.lh||o===w.flash||o.name==='mflash'||o.material===M.glove||o.material===M.sleeve)Z[j].visible=false;else if(w.hideAds&&w.hideAds.includes(o))Z[j].visible=true;});
       m.updateMatrixWorld(true);m.traverseVisible(o=>{if(o.isMesh){o.geometry.computeBoundingBox();b.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));}});const s=b.getSize(new V3()),c=b.getCenter(new V3()),k=1/Math.max(s.z,s.y*1.5,.001);m.position.copy(c).multiplyScalar(-1);
       showG=new THREE.Group();const p=new THREE.Group();p.add(m);showG.add(p);showG.userData.k=k;camera.add(showG);showG.rotation.y=1.2;}}
-  if(!showG)return;const hw=Math.tan(camera.fov*Math.PI/360)*camera.aspect*2.6;showG.position.set(midX*hw,.13,-2.6);showG.scale.setScalar(showG.userData.k*Math.min(1,midW*hw*2));showG.rotation.set(.12,1.57+Math.sin(time*.45)*.75,0,'XYZ');
+  if(!showG)return;const hw=Math.tan(camera.fov*Math.PI/360)*camera.aspect*2.6;showG.position.set(midX*hw,.13,-2.6);showG.scale.setScalar(showG.userData.k*Math.min(1,midW*hw*2));showG.rotation.set(.12,(v?0:1.57)+Math.sin(time*.45)*(v?1.1:.75),0,'XYZ');
 }
 function menuLeave(){if(opG)opG.visible=false;weaponShow(-1,0);muzzleLight.intensity=0;muzzleLight.color.setHex(0xffb060);clearTimeout(mapWait);mapWait=null;show('mload',false);}

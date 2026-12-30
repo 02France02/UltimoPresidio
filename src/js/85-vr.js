@@ -101,7 +101,7 @@ function vrWrist(c){
   const bar=(yy,v,col,l,n)=>{c.fillStyle='rgba(255,255,255,.14)';c.fillRect(96,yy-9,232,18);c.fillStyle=col;c.fillRect(96,yy-9,232*clamp(v,0,1),18);vTxt(c,l,18,yy,20,'#b9c6ce');vTxt(c,n,338,yy,26,col);};
   bar(222,P.hp/P.maxHp,P.hp<P.maxHp*.3?'#ff5a4a':'#f2f6f3','VITA',Math.ceil(P.hp));bar(250,P.shield/shieldMax(),'#46c8ff','SCUDO',Math.ceil(P.shield));
   if(hasShield())bar(278,P.rsHp/RS_MAX,P.rsBroken?'#ff5a4a':'#c3ced9','BALIST.',Math.round(P.rsHp/RS_MAX*100)+'%');
-  else if(P.adrenT>0)bar(278,P.adrenT/ADR_T,'#ffa020','ADREN.','');else if(P.armor){for(let i=0;i<P.armor;i++)drawIcon(c,GICON.shield,96+i*30,266,24,24,'#ffd27a');vTxt(c,'ARMAT.',18,278,20,'#b9c6ce');vTxt(c,'−'+Math.round(ARM[P.armor]*100)+'%',338,278,24,'#ffd27a');}
+  else if(P.adrenT>0)bar(278,P.adrenT/ADR_T,'#ffa020','ADREN.','');else if(armCut()>0){for(let i=0;i<P.armor+(MOD.cut?1:0);i++)drawIcon(c,GICON.shield,96+i*30,266,24,24,'#ffd27a');vTxt(c,'ARMAT.',18,278,20,'#b9c6ce');vTxt(c,'−'+Math.round(armCut()*100)+'%',338,278,24,'#ffd27a');}
   // weapon, grenades, ability
   c.fillStyle='rgba(255,255,255,.07)';c.fillRect(4,300,632,120);
   drawIcon(c,WICON[w.id]||WICON.rifle,16,310,128,64,'#fff');vTxt(c,w.short.toUpperCase(),18,374,22,'#cfd8dd','left',true,130);

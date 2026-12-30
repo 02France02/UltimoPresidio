@@ -14,10 +14,10 @@ const dealSoldier=(n,dmg,dir,head)=>{const hp=n.hp;game.hitHead=!!head;game.hitA
 const dealBarrel=(b,dmg)=>{if(isGuest())mpToHost(['h','b',b.idx,dmg]);else damageBarrel(b,dmg,me());};
 
 // ---- remote players (their bodies are in 78-avatars.js)
-function mpState(){return [r2(player.pos.x),r2(player.pos.y),r2(player.pos.z),r2(player.yaw),r2(player.pitch),curW,(player.shieldUp?1:0)|(player.rsBroken?2:0)|(player.alive?4:0)|(hasShield()?8:0)|(player.wantAds?16:0)|(W[curW].reloading?32:0)|(time-player.thrAt<.45?64:0)|(W[curW].melee&&W[curW].slashT>.3?128:0),r2(player.crouchT),Math.round(player.hp)];}
+function mpState(){return [r2(player.pos.x),r2(player.pos.y),r2(player.pos.z),r2(player.yaw),r2(player.pitch),curW,(player.shieldUp?1:0)|(player.rsBroken?2:0)|(player.alive?4:0)|(hasShield()?8:0)|(player.wantAds?16:0)|(W[curW].reloading?32:0)|(time-player.thrAt<.45?64:0)|(W[curW].melee&&W[curW].slashT>.3?128:0)|(VID.indexOf(vestOn())+1)<<8,r2(player.crouchT),Math.round(player.hp)];}
 function mpSetRemote(id,s){
   if(!Array.isArray(s)||s.length<9||!s.every(Number.isFinite)||!MP.room.players.some(p=>p.id===id))return; // (a late snapshot may still list somebody who has left)
-  const r=mpRemote(id),f=s[6]&255,hp=clamp(s[8],0,999);r.tpos.set(clamp(s[0],-MAP.b,MAP.b),clamp(s[1],-5,30),clamp(s[2],-MAP.b,MAP.b));r.tyaw=s[3]%6.2832;r.pitch=clamp(s[4],-1.6,1.6);r.wi=W[s[5]]?s[5]:0;
+  const r=mpRemote(id),f=s[6]&2047,hp=clamp(s[8],0,999);r.tpos.set(clamp(s[0],-MAP.b,MAP.b),clamp(s[1],-5,30),clamp(s[2],-MAP.b,MAP.b));r.tyaw=s[3]%6.2832;r.pitch=clamp(s[4],-1.6,1.6);r.wi=W[s[5]]?s[5]:0;
   if(!r.init||(f&4&&!r.alive)||r.pos.distanceToSquared(r.tpos)>64){r.init=true;r.pos.copy(r.tpos);r.yaw=r.tyaw;} // back in the game somewhere else: it does not slide across the map
   if(hp<r.hp&&r.s)r.s.hk=1;
   r.fl=f;r.shieldUp=!!(f&1);r.rsBroken=!!(f&2);r.alive=!!(f&4);r.hasShield=!!(f&8);r.crouch=clamp(s[7],0,1);r.hp=hp;
@@ -114,7 +114,7 @@ function dealPlayer(r,dmg,end,head=0){ // you hit the opponent: the host tells t
 }
 function pdHit(dmg,vx,vz,y,sx,sz,from,head){const P=player;P.lastAtk={id:from,t:time};dmg=clamp(+dmg||0,0,200);head=headOk(head,from,P.pos);
   if(head>1&&!(P.shieldUp&&shieldBlock(vx,vz,y))){ // head shot: armour, energy shield and class do not count (only the shield in the hands does), so what hurt() would take off is added back
-    hurt((head===2?P.hp+P.shield:(P.maxHp+shieldMax())*.53)/((1-ARM[P.armor])*(1-MOD.resist))+.01,{x:sx,z:sz});return;}
+    hurt((head===2?P.hp+P.shield:(P.maxHp+shieldMax())*.53)/((1-armCut())*(1-MOD.resist))+.01,{x:sx,z:sz});return;}
   bulletHitLocal(dmg,vx,vz,y,{x:sx,z:sz},new V3(player.pos.x,y,player.pos.z));}
 const num=(e,a,b)=>{for(let i=a;i<=b;i++)if(!Number.isFinite(e[i]))return false;return true;}; // e[a..b] are numbers
 const pname=id=>{const p=MP.room&&MP.room.players.find(q=>q.id===id);return p?p.name:'Giocatore';};
@@ -179,7 +179,7 @@ function reviveAll(){
 }
 function revivePlayer(){
   for(const w of ownedW())if(!w.grenade&&isFinite(w.mag)){w.reloading=false;w.ammo=w.mag;w.reserve=Math.max(w.reserve,Math.ceil(w.res0*.6));} // back with a full magazine and something in the pockets
-  player.alive=true;player.hp=player.maxHp;player.cloak=0;player.shield=0;player.adrenT=0;player.rsHp=RS_MAX;player.rsBroken=false;player.lastHurt=9;player.invT=2;player.respawnT=0;
+  player.alive=true;player.hp=player.maxHp;player.cloak=0;player.shield=MOD.sh;player.adrenT=0;player.rsHp=RS_MAX;player.rsBroken=false;player.lastHurt=9;player.invT=2;player.respawnT=0;
   {const sp=spawnAt(false);player.pos.set(sp[0],0,sp[1]);}player.vel.set(0,0,0);player.slideT=0;
   if(game.state==='down')game.state='playing';else if(game.state==='paused'&&game.prev==='down')game.prev='playing';
   vm.visible=true;if(!VR.on)camera.rotation.z=0;banner('RIENTRATO','Protezione per 2 secondi',1.6);

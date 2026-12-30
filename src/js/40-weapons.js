@@ -388,8 +388,8 @@ let shellI=0;
 
 // ---------------------------------------------------------------- picture of a weapon for the menus: canvas with transparent background, made once per look
 const wIcons=new Map();let wStudio=null;
-function weaponIcon(i,o={}){ // o: {w,h,yaw,pitch,fit}. Returns a canvas (canvas.toDataURL() for an <img>)
-  const w=W[i],key=i+JSON.stringify([w.att,o]);if(wIcons.has(key))return wIcons.get(key);
+function weaponIcon(i,o={}){ // i: index in W, or {id,g} for anything else. o: {w,h,yaw,pitch,fit}. Returns a canvas (canvas.toDataURL() for an <img>)
+  const w=i.g?i:W[i],key=(i.g?i.id:i)+JSON.stringify([w.att,o]);if(wIcons.has(key))return wIcons.get(key);
   const PW=o.w||512,PH=o.h||256,cv=document.createElement('canvas');cv.width=PW;cv.height=PH;
   if(!wStudio){ // small photo studio: dark box with three soft boxes
     const s=new THREE.Scene(),es=new THREE.Scene(),bg=new THREE.Mesh(new THREE.SphereGeometry(20,16,12),new THREE.MeshBasicMaterial({color:new THREE.Color(.16,.17,.20),side:THREE.BackSide}));es.add(bg);
