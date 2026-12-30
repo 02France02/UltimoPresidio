@@ -57,7 +57,7 @@ function alertTick(dt){ // the alarm ends when nobody sees the players any more
     if(up.some(n=>{const p=n.obj.position;_tq.set(p.x,p.y+1.5,p.z);return l.some(([a,c])=>a&&_tq.distanceTo(c)<34&&!segBlocked(_tq,c)&&!smokeBlocks(_tq,c));}))TC.seenT=time;}
   TC.lost=time-TC.seenT>3; // out of sight for a while: they only know where they saw them last (pickTarget, acquire)
   if(!TC.lost)TC.alert=CALM;else TC.alert-=dt*(up.length?1:3);
-  if(TC.alert<=0){TC.alert=0;TC.lost=false;for(const n of up)if(!n.boss)toSentry(n,[n.obj.position.x,n.obj.position.z]);banner('CESSATO ALLARME','Ti hanno perso',2.2);mpEv(['ban','CESSATO ALLARME','Ti hanno perso']);once('calmo','Bit','Ti hanno perso. Puoi ricominciare dal piano.');}
+  if(TC.alert<=0){TC.alert=0;TC.lost=false;for(const n of up)if(!n.boss)toSentry(n,[n.obj.position.x,n.obj.position.z],n.way);banner('CESSATO ALLARME','Ti hanno perso',2.2);mpEv(['ban','CESSATO ALLARME','Ti hanno perso']);once('calmo','Bit','Ti hanno perso. Puoi ricominciare dal piano.');}
 }
 function sentryDead(u){ // who sees a companion fall comes to look
   if(!u.sl||!quietStep())return;const q=u.obj.position;_tq.set(q.x,q.y+1,q.z);const c=_tq.clone();

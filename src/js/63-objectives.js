@@ -115,7 +115,7 @@ const OBJ={
   hack:{init:spots,tick:(S,dt)=>fill(S,dt,3.4,S.s.sec,false,.3),draw:drawFill('hack',()=>3.4,'con')},
   // switches: stand near and press the key. t: what the key does, eff: what happens then (see opDo), prop: what stands there
   use:{init(S){spots(S);S.us=S.pts.map((p,i)=>({id:'u'+S.i+'_'+i,x:p.x,z:p.z,t:S.s.act,done:false}));},tick:S=>S.us.every(u=>u.done),
-    draw(S,o){S.pts.forEach((p,i)=>{const d=S.us[i].done;o.o.push(['u'+i,S.s.prop||'quadro',r2(p.x),r2(p.z),p.yw,d?1:0,0]);if(d)return;ring3(o,'z'+i,p.x,p.z,2.4,0,0);mark(o,'z'+i,'hack',p.x,2.5,p.z,tag(S,i),0);});o.p=r2(S.us.filter(u=>u.done).length/S.us.length);}},
+    draw(S,o){S.pts.forEach((p,i)=>{const d=S.us[i].done;o.o.push(['u'+i,S.s.prop||'quadro',r2(p.x),r2(p.z),S.s.yaw??p.yw,d?1:0,0]);if(d)return;ring3(o,'z'+i,p.x,p.z,2.4,0,0);mark(o,'z'+i,'hack',p.x,2.5,p.z,tag(S,i),0);});o.p=r2(S.us.filter(u=>u.done).length/S.us.length);}},
   // remote: the charges wait for the key (from any distance) instead of a fuse
   plant:{init:spots,tick(S,dt){const all=fill(S,dt,3,S.s.sec,false,.6);
       if(S.s.remote){for(const p of S.pts)if(p.fuse>1)p.fuse=0;if(all&&!S.armed){S.armed=true;S.boom=S.pts.length;}}
@@ -184,7 +184,7 @@ function useReserve(){CP.used++;if(CP.used<=resMax()){if(CP.used===resMax())radi
   endMatch({win:false,mission:CP.m.id,stars:0,h3:CP.m.name,h1:'MISSIONE FALLITA',w:0,k:game.kills,s:game.score,html:'Riserve esaurite al passo <b>'+(CP.i+1)+'</b> di '+CP.m.steps.length+'<br>Nemici abbattuti: <b>'+game.kills+'</b> &nbsp;·&nbsp; Punteggio: <b>'+game.score+'</b>'});return false;}
 function stepFail(why){if(CP.wait)return false;if(useReserve()){feed(why);radio('Vega',why+'. Ricominciamo da qui.');stepStart(CP.i,true);}return false;}
 function bonusState(end){const b=CP.m.bonus; // 0 still possible, 1 done, 2 lost
-  if(b.k==='quiet')return !CP.quiet?2:CP.m.steps.some((s,i)=>s.quiet&&i>=CP.i)?0:1;if(b.k==='time')return CP.t>b.v?2:end?1:0;if(b.k==='intel')return IT.n>=b.v?1:end?2:0;
+  if(b.k==='quiet')return !CP.quiet?2:!end&&CP.m.steps.some((s,i)=>s.quiet&&i>=CP.i)?0:1;if(b.k==='time')return CP.t>b.v?2:end?1:0;if(b.k==='intel')return IT.n>=b.v?1:end?2:0;
   if(b.k==='vip')return CP.vipMin<b.v?2:end?1:0;if(b.k==='nodeath')return CP.used?2:end?1:0;return 0;}
 function missionEnd(){const m=CP.m,bo=bonusState(true)===1,sv=CP.used<resMax()||!CP.used,stars=1+(sv?1:0)+(bo?1:0);
   endMatch({win:true,mission:m.id,stars,h3:m.name,h1:'MISSIONE COMPIUTA',w:0,k:game.kills,s:game.score,html:'<b style="color:#ffb866;font-size:30px;letter-spacing:6px">'+'★'.repeat(stars)+'<span style="opacity:.3">'+'★'.repeat(3-stars)+'</span></b><br>Tempo: <b>'+fmtT(CP.t)+'</b> &nbsp;·&nbsp; Riserve usate: <b>'+CP.used+'</b> &nbsp;·&nbsp; Nemici abbattuti: <b>'+game.kills+'</b><br>'+(bo?'★ ':'☆ ')+m.bonus.t});}
