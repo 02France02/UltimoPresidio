@@ -4,6 +4,7 @@
   /* ---- HUD. Panels scale with --hz on big screens; safe areas (notch) in --sl --sr --st --sb */
   :root{--hacc:#ffb866;--hcy:#5fe0ff;--hred:#ff4a3a;--hink:rgba(7,11,15,.58);--hf:Bahnschrift,"DIN Condensed","Roboto Condensed","Avenir Next Condensed",sans-serif-condensed,"Segoe UI",sans-serif;--hz:1;
     --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+  @media (max-height:340px){:root{--hz:.86}#touch .tb:not(.wb),#touch #wbs{zoom:.86}}
   @media (min-height:900px){:root{--hz:1.2}}@media (min-height:1200px){:root{--hz:1.5}}@media (min-height:1700px){:root{--hz:2}}
   #hud{position:fixed;inset:0;pointer-events:none;text-transform:uppercase;letter-spacing:.05em;font-family:var(--hf);font-stretch:condensed;font-variant-numeric:tabular-nums;text-shadow:0 0 2px rgba(0,0,0,.9),0 1px 3px rgba(0,0,0,.75)}
   #hud svg{display:block}

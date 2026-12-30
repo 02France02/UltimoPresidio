@@ -42,7 +42,8 @@ async function toggleFullscreen(){
 }
 const fsLabel=()=>{for(const id of ['fsbtn','fsbtn2'])$(id).textContent=fsActive()?'Esci da schermo intero':'Schermo intero';};
 document.addEventListener('fullscreenchange',fsLabel);document.addEventListener('webkitfullscreenchange',fsLabel);
-$('fsbtn').onclick=$('fsbtn2').onclick=toggleFullscreen;
+$('fsbtn').onclick=$('fsbtn2').onclick=$('rotfs').onclick=toggleFullscreen;
+if(!document.fullscreenEnabled&&!document.webkitFullscreenEnabled)show('rotfs',false); // iPhone: not possible from the page
 function pauseGame(){if(VR.on&&!VR.pausing)return; // blur/visibility events fire when a VR session starts
   if(game.state!=='playing'&&game.state!=='down')return;game.prev=game.state;game.state='paused';pauseInfo();show('pause',true);show('addplayer',MP.on);mouse.l=mouse.r=false;for(const k in keys)keys[k]=false;if(document.pointerLockElement)document.exitPointerLock();}
 function resumeGame(){if(game.state!=='paused')return;game.state=game.prev||'playing';show('pause',false);if(AC)AC.resume();}

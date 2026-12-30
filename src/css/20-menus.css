@@ -215,6 +215,18 @@
     .ewrap{padding-top:10px;padding-bottom:10px;gap:8px 26px}body .el h1{font-size:46px}body .el h3{font-size:15px}body .el p{font-size:14px;line-height:1.45;margin-top:8px}#endstars{margin:8px 0 0;gap:6px}#endstars i{width:36px;height:36px}
     .er{padding:12px 16px;max-height:100%;overflow-y:auto}.etot b{font-size:32px}.etot{gap:22px;font-size:13px}#endrows{margin:6px 0}#endrows div{padding:3px 0;font-size:13px}#endrows b{font-size:15px}.elv>b{height:38px;min-width:38px;font-size:23px}.elv em{font-size:12px;margin-top:3px}#endups{margin-top:6px}#endups li{padding:4px 9px;font-size:13px}
   }
+  /* whatever the height, nothing is out of reach: the home scrolls and its footer (settings, full screen, VR) stays in sight */
+  #s_home{overflow-x:hidden;overflow-y:auto;scrollbar-width:thin}#s_home footer{position:sticky;bottom:0;z-index:1}
+  body.touch #s_home,body.touch #s_home *{touch-action:pan-y}
+  /* small phone in landscape with the bars of the browser showing: 230-340 points are left */
+  @media (max-height:340px){
+    #mtop,.shead,.ov #mprof{height:44px}body .ov .logo{font-size:36px}
+    #s_home{grid-template-columns:minmax(0,56%) minmax(0,1fr);gap:0 18px}.hl{align-self:start}.ov .hn button{min-height:44px;padding:3px 4px}.hn b{font-size:18px}
+    #h_card{display:none}.ov #start{position:absolute;right:var(--px);bottom:54px;width:calc(44% - var(--px) - 18px);min-height:58px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}
+    #s_home footer{height:44px;gap:0 18px;background:linear-gradient(0deg,rgba(6,8,10,.95),rgba(6,8,10,.7))}
+    #s_gen{padding-bottom:8px}.pn{padding:8px 12px}body .pbox h1{font-size:32px}.pbox .btn{min-height:44px}#endstars i{width:28px;height:28px}body .el h1{font-size:36px}
+    #mpcodebig,#invcode{font-size:44px}.dlg{padding:8px}.rowb{margin-top:8px}
+  }
   @media (max-width:760px){.g_arm,.g_cls{grid-template-columns:minmax(0,27%) minmax(0,1fr) minmax(0,46%)}.act .btn{min-width:110px}.hn b{font-size:18px}}
   @media (min-width:1500px) and (min-height:840px){.ov{zoom:1.25}}
   @media (min-width:2300px) and (min-height:1250px){.ov{zoom:1.7}}

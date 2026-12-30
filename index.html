@@ -12,6 +12,7 @@
   /* ---- HUD. Panels scale with --hz on big screens; safe areas (notch) in --sl --sr --st --sb */
   :root{--hacc:#ffb866;--hcy:#5fe0ff;--hred:#ff4a3a;--hink:rgba(7,11,15,.58);--hf:Bahnschrift,"DIN Condensed","Roboto Condensed","Avenir Next Condensed",sans-serif-condensed,"Segoe UI",sans-serif;--hz:1;
     --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+  @media (max-height:340px){:root{--hz:.86}#touch .tb:not(.wb),#touch #wbs{zoom:.86}}
   @media (min-height:900px){:root{--hz:1.2}}@media (min-height:1200px){:root{--hz:1.5}}@media (min-height:1700px){:root{--hz:2}}
   #hud{position:fixed;inset:0;pointer-events:none;text-transform:uppercase;letter-spacing:.05em;font-family:var(--hf);font-stretch:condensed;font-variant-numeric:tabular-nums;text-shadow:0 0 2px rgba(0,0,0,.9),0 1px 3px rgba(0,0,0,.75)}
   #hud svg{display:block}
@@ -343,6 +344,18 @@
     .ewrap{padding-top:10px;padding-bottom:10px;gap:8px 26px}body .el h1{font-size:46px}body .el h3{font-size:15px}body .el p{font-size:14px;line-height:1.45;margin-top:8px}#endstars{margin:8px 0 0;gap:6px}#endstars i{width:36px;height:36px}
     .er{padding:12px 16px;max-height:100%;overflow-y:auto}.etot b{font-size:32px}.etot{gap:22px;font-size:13px}#endrows{margin:6px 0}#endrows div{padding:3px 0;font-size:13px}#endrows b{font-size:15px}.elv>b{height:38px;min-width:38px;font-size:23px}.elv em{font-size:12px;margin-top:3px}#endups{margin-top:6px}#endups li{padding:4px 9px;font-size:13px}
   }
+  /* whatever the height, nothing is out of reach: the home scrolls and its footer (settings, full screen, VR) stays in sight */
+  #s_home{overflow-x:hidden;overflow-y:auto;scrollbar-width:thin}#s_home footer{position:sticky;bottom:0;z-index:1}
+  body.touch #s_home,body.touch #s_home *{touch-action:pan-y}
+  /* small phone in landscape with the bars of the browser showing: 230-340 points are left */
+  @media (max-height:340px){
+    #mtop,.shead,.ov #mprof{height:44px}body .ov .logo{font-size:36px}
+    #s_home{grid-template-columns:minmax(0,56%) minmax(0,1fr);gap:0 18px}.hl{align-self:start}.ov .hn button{min-height:44px;padding:3px 4px}.hn b{font-size:18px}
+    #h_card{display:none}.ov #start{position:absolute;right:var(--px);bottom:54px;width:calc(44% - var(--px) - 18px);min-height:58px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}
+    #s_home footer{height:44px;gap:0 18px;background:linear-gradient(0deg,rgba(6,8,10,.95),rgba(6,8,10,.7))}
+    #s_gen{padding-bottom:8px}.pn{padding:8px 12px}body .pbox h1{font-size:32px}.pbox .btn{min-height:44px}#endstars i{width:28px;height:28px}body .el h1{font-size:36px}
+    #mpcodebig,#invcode{font-size:44px}.dlg{padding:8px}.rowb{margin-top:8px}
+  }
   @media (max-width:760px){.g_arm,.g_cls{grid-template-columns:minmax(0,27%) minmax(0,1fr) minmax(0,46%)}.act .btn{min-width:110px}.hn b{font-size:18px}}
   @media (min-width:1500px) and (min-height:840px){.ov{zoom:1.25}}
   @media (min-width:2300px) and (min-height:1250px){.ov{zoom:1.7}}
@@ -402,7 +415,8 @@
   body.touch .donly{display:none}
   body.touch #tedit .btn{min-height:44px;min-width:44px}body.touch #tsz{height:44px}body.touch #legbtn,body.touch #legbtn2{min-width:44px}
   #rot{display:none;position:fixed;inset:0;z-index:50;background:#000;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:18px;letter-spacing:.1em;text-transform:uppercase}
-  @media (orientation:portrait){body.touch #rot{display:flex}}
+  @media (orientation:portrait){body.touch #rot{display:flex;flex-direction:column;gap:22px}}
+  #rot .btn{font:600 18px var(--fc);background:var(--acc);color:#15110a;border:0;padding:14px 22px}
   @media (max-height:560px){.ov h1{font-size:40px}.ov h3{display:none}.ov p{font-size:12px;margin:6px 0}.opts{margin-top:10px}.btn{margin-top:10px}}
   /* left-handed: everything on the other side */
   body.lefty #tl{left:auto;right:calc(20px + var(--sr))}body.lefty #mapbox{margin-left:auto}body.lefty #bl{left:auto;right:calc(20px + var(--sr))}body.lefty #br{right:auto;left:calc(20px + var(--sl));flex-direction:row-reverse}
@@ -486,7 +500,7 @@
     <footer>
       <button id="setbtn">Impostazioni</button><button id="openkeys">Comandi</button><button id="legbtn">Guida</button>
       <button class="tonly" id="fsbtn">Schermo intero</button><button class="hidden" id="vrbtn">Entra in VR</button>
-      <span id="best"></span><span class="ver">v1.3</span>
+      <span id="best"></span><span class="ver">v1.3.1</span>
     </footer>
   </section>
   <section id="s_gen" class="hidden"></section>
@@ -526,7 +540,7 @@
   <div class="tb hidden" id="tb_skill" aria-label="Abilità"><i class="rg"></i><span></span><em id="tsk"></em></div>
   <div class="tb hidden" id="tb_take" aria-label="Scambia arma"><svg viewBox="0 0 24 24"><path d="M7 3V6.500H20V10H7V13.500L1.500 8.200ZM17 10.500V14H4V17.500H17V21L22.500 15.800Z"/></svg></div>
 </div>
-<div id="rot">Ruota il telefono<br>in orizzontale per giocare</div>
+<div id="rot">Ruota il telefono<br>in orizzontale per giocare<button class="btn" id="rotfs">Schermo intero in orizzontale</button></div>
 <div id="mpm" class="ov sheet hidden">
   <div class="shead"><button class="bk" id="mpleave"><i></i>Indietro</button><h2>Multigiocatore</h2></div>
   <div class="sbody">
@@ -6799,7 +6813,8 @@ async function toggleFullscreen(){
 }
 const fsLabel=()=>{for(const id of ['fsbtn','fsbtn2'])$(id).textContent=fsActive()?'Esci da schermo intero':'Schermo intero';};
 document.addEventListener('fullscreenchange',fsLabel);document.addEventListener('webkitfullscreenchange',fsLabel);
-$('fsbtn').onclick=$('fsbtn2').onclick=toggleFullscreen;
+$('fsbtn').onclick=$('fsbtn2').onclick=$('rotfs').onclick=toggleFullscreen;
+if(!document.fullscreenEnabled&&!document.webkitFullscreenEnabled)show('rotfs',false); // iPhone: not possible from the page
 function pauseGame(){if(VR.on&&!VR.pausing)return; // blur/visibility events fire when a VR session starts
   if(game.state!=='playing'&&game.state!=='down')return;game.prev=game.state;game.state='paused';pauseInfo();show('pause',true);show('addplayer',MP.on);mouse.l=mouse.r=false;for(const k in keys)keys[k]=false;if(document.pointerLockElement)document.exitPointerLock();}
 function resumeGame(){if(game.state!=='paused')return;game.state=game.prev||'playing';show('pause',false);if(AC)AC.resume();}

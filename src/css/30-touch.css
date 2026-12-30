@@ -47,7 +47,8 @@
   body.touch .donly{display:none}
   body.touch #tedit .btn{min-height:44px;min-width:44px}body.touch #tsz{height:44px}body.touch #legbtn,body.touch #legbtn2{min-width:44px}
   #rot{display:none;position:fixed;inset:0;z-index:50;background:#000;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:18px;letter-spacing:.1em;text-transform:uppercase}
-  @media (orientation:portrait){body.touch #rot{display:flex}}
+  @media (orientation:portrait){body.touch #rot{display:flex;flex-direction:column;gap:22px}}
+  #rot .btn{font:600 18px var(--fc);background:var(--acc);color:#15110a;border:0;padding:14px 22px}
   @media (max-height:560px){.ov h1{font-size:40px}.ov h3{display:none}.ov p{font-size:12px;margin:6px 0}.opts{margin-top:10px}.btn{margin-top:10px}}
   /* left-handed: everything on the other side */
   body.lefty #tl{left:auto;right:calc(20px + var(--sr))}body.lefty #mapbox{margin-left:auto}body.lefty #bl{left:auto;right:calc(20px + var(--sr))}body.lefty #br{right:auto;left:calc(20px + var(--sl));flex-direction:row-reverse}

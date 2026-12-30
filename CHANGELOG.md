@@ -1,5 +1,9 @@
 # Changelog — Ultimo Presidio
 
+## v1.3.1 — 2026-12-30
+- Telefoni piccoli in orizzontale: Impostazioni, Comandi, Guida, Schermo intero ed Entra in VR sono sempre visibili anche con la barra del browser aperta. Menu, HUD e pulsanti si adattano all'altezza.
+- Con il telefono in verticale c'è un pulsante che apre lo schermo intero in orizzontale.
+
 ## v1.3 — 2026-12-30
 - Modalità mancino nelle Impostazioni: arma, HUD, pulsanti e joystick passano dall'altro lato. Su PC i tasti si spostano sotto la mano destra e il mouse spara con il destro.
 

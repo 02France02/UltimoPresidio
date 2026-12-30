@@ -1,6 +1,6 @@
 # Architettura — Ultimo Presidio
 
-> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v1.3**.
+> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v1.3.1**.
 > Se questo testo e il codice non dicono la stessa cosa, ha ragione il codice.
 
 ## 1. Panoramica e costruzione
@@ -305,6 +305,8 @@ I tasti si cambiano in *Comandi*, due per azione.
 - *Comandi → Layout pulsanti*: si spostano i pulsanti e si sceglie la dimensione.
 - Impostazioni in più: **Aiuto alla mira** (predefinito 0,6) e **Fuoco automatico** (predefinito spento).
 - In verticale compare l'avviso di ruotare il telefono.
+
+Schermi bassi: in orizzontale, con le barre del browser visibili, un telefono piccolo lascia 230–300 punti di altezza. Le regole `@media (max-height:340px)` (10-hud, 20-menus) compattano menu, HUD e pulsanti. La pagina iniziale scorre e il suo piede (Impostazioni, Schermo intero, VR) resta sempre in vista. Una schermata nuova deve scorrere (`.scroll` o `.sbody`) e va provata almeno a 780x280.
 
 ### 7.3 VR (Meta Quest, WebXR)
 
