@@ -1,6 +1,6 @@
 # Architettura — Ultimo Presidio
 
-> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v1.4**.
+> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v1.5**.
 > Se questo testo e il codice non dicono la stessa cosa, ha ragione il codice.
 
 ## 1. Panoramica e costruzione
@@ -61,6 +61,7 @@ Giro di costruzione:
 | `38-nav.js` | Navigazione a terra (`navDir`) |
 | `39-weapon-kit.js` | Pezzi per i modelli delle armi: materiali, mani, mirini |
 | `40-weapons.js` | Tabella armi `W`, modelli, accessori `ATT`, icone |
+| `41-weapons-new.js` | Modelli delle undici armi della v1.5, chiamati dalla tabella `W` |
 | `42-player.js` | Giocatore, tasti `KB`, `MOD`, scudo balistico, movimento, `hurt`, bersaglio dei nemici |
 | `44-shooting.js` | Spari, colpi, ricarica, cambio arma |
 | `48-unit-rig.js` | Scheletri di soldati, robot e droni (un disegno per unità) |
@@ -82,6 +83,7 @@ Giro di costruzione:
 | `63-objectives.js` | Motore della campagna, radio, intel |
 | `64-flow.js` | `game`, avvio partita, morte, impostazioni, tasti, Guida |
 | `65-props.js` | Oggetti degli obiettivi (cerchi, console, cariche) da `game.ob` |
+| `65-vests.js` | Corazze acquistabili: dati (`VESTS`), modelli, `wearVest` |
 | `66-profile.js` | Profilo, classi, abilità, XP, medaglie, premi |
 | `67-endscreen.js` | Schermata di fine partita |
 | `68-markers.js` | Indicatori degli obiettivi |
@@ -143,7 +145,7 @@ Flusso di avvio: la scelta da soli sta in `game.sel={mode,map,mission}`, online 
 | **Armi** | Voce di `W`: `id,short,name,cls,cost,auto,rpm,dmg,mag,res0,resMax,reload,spread,…`; `hs` = metri entro cui un colpo alla testa uccide un umano; extra `melee, grenade, shield, scope, burst, pellets, spd`. `inv[4]` sono i 4 slot (-1 = vuoto). I nuovi id si aggiungono in coda |
 | **Accessori** | `ATT={sight,muzzle,mag,grip}`. Compatibilità in `attFits`, effetti in `applyAtt`. Posseduti in `PROF.attOwn`, montati in `PROF.att` |
 | **Classi** | `CLASSES.id={name,lv,desc,prim,kit,perks,mod,skill}` e `SKILLS.id={name,cd,dur,desc}`. `applyClass()` riempie `MOD`, `loadout()` dà i 4 id, `useSkill()` attiva |
-| **Profilo** | `PROF={v,xp,lvl,cr,own,upg,att,attOwn,cls,clsXp,kits,done,stats,wk,med}`. Ogni campo letto viene controllato |
+| **Profilo** | `PROF={v,xp,lvl,cr,own,upg,att,attOwn,vest,vests,cls,clsXp,kits,done,stats,wk,med}`. Ogni campo letto viene controllato |
 | **Obiettivo** | L'HUD legge solo `game.ob` (`obNew()`): `t,s,p,a,b,g,boss,m,r,o,sp,lv,sd`. Viaggia negli snapshot: tenerlo piccolo |
 | **Eventi di rete** | `NETH.nome(from,…)` ospite → leader, con `mpToHost`. `NETA.nome(…)` leader → ospiti, con `mpEv`, `mpAll`, `mpDirect`. Argomenti JSON; chi riceve li controlla |
 | **Ambiente** | `MAP.env` cambia solo ciò che differisce da `ENV0`: sole o luna, cielo (`night`), nebbia, colori, meteo. `applyEnv(env)` lo applica. Meteo (`WTH`): nessuno, `rain`, `snow`, `dust`. Audio d'ambiente (`AMBS`): `wind, snow, desert, city, borgo, rain` |
@@ -158,11 +160,24 @@ Le mappe: `deposito` (Deposito 7, scalo container al tramonto), `citta` (Porto V
 |---|---|
 | Vita | 100, modificata dalla classe (`MOD.hp`) |
 | Rigenerazione | 8 PS/s dopo 2 s senza colpi, per `MOD.regen` (Supporto 1,6) |
-| Ordine del danno (`hurt`) | armatura e resistenza, poi scudo energetico, poi vita |
-| Armatura | 3 livelli: −15%, −30%, −45% |
-| Scudo energetico | massimo 50 + 25 per livello di armatura; il bonus Scudo dà 50 |
+| Ordine del danno (`hurt`) | corazza, piastre e resistenza (si moltiplicano, `armCut`), poi scudo energetico, poi vita |
+| Piastre (a terra, `player.armor`) | 3 livelli: −15%, −30%, −45%; si perdono a fine partita |
+| Corazza (comprata, `PROF.vest`) | vedi tabella sotto; vale in ogni modalità tranne il duello |
+| Scudo energetico | massimo 50 + 25 per livello di piastre + scudo della corazza; all'inizio e a ogni rientro vale quanto dà la corazza; il bonus Scudo dà 50 |
 | Bonus a terra | medikit +50, scudo +50, adrenalina 12 s, armatura +1, munizioni |
 | Caduta | rientro dopo 2 s, 2 s di protezione, caricatore pieno e almeno il 60% delle riserve iniziali |
+
+**Corazze** (`65-vests.js`; si comprano in armeria, una indossata per tutte le classi):
+
+| Id | Livello / crediti | Danni | Scudo iniziale | Altro |
+|---|---|---|---|---|
+| `riccio` | 1 / 500 | −7% | 20 | |
+| `istrice` | 4 / 1300 | −9% | 25 | esplosioni −40%, velocità −2% |
+| `testuggine` | 7 / 2600 | −15% | 45 | velocità −3% |
+| `cervo` | 12 / 5200 | −11% | 50 | velocità +4%, lo scudo torna da solo (7/s dopo 4 s) |
+| `rinoceronte` | 17 / 7800 | −24% | 75 | esplosioni −20%, velocità −8% |
+
+Tre rinforzi ciascuna (250, 600, 1200 crediti): −2% danni e +10 scudo l'uno. `PROF.vests[id]` vale 1 da comprata, 4 al massimo. `applyClass` mette gli effetti in `MOD.cut/sh/rg/blast/speed`. Il colpo letale alla testa le ignora. Il modello sta sul torace dell'operatore e degli altri giocatori (in rete: bit 8-10 dello stato).
 
 **Dove si colpisce** (umani, zone `HZ` agganciate alle ossa in 52-soldiers, anche per l'avversario nel duello):
 
@@ -230,11 +245,13 @@ La dispersione moltiplica l'errore di mira di `aimDir` (in metri sul bersaglio),
 
 | Slot | Armi (id) |
 |---|---|
-| Principale | `rifle smg shotgun carbine lmg sniper` |
-| Secondaria | `pistol magnum shield` (pistola con scudo balistico) |
-| Corpo a corpo | `knife` (55 danni, portata 2,4 m) |
-| Equipaggiamento | `gren flash smoke launcher` |
+| Principale | `rifle smg shotgun carbine lmg sniper bull dmr pdw auto12 minig xbow` |
+| Secondaria | `pistol magnum shield` (pistola con scudo balistico) `mpist sawed` |
+| Corpo a corpo | `knife` (55 danni, portata 2,4 m), `axe` (118 danni, 2,9 m, lenta) |
+| Equipaggiamento | `gren flash smoke launcher glaunch molo` |
 
+- Particolari: la rotante (`minig`) gira 0,7 s prima di sparare; la balestra (`xbow`) è silenziosa e ha un dardo; `glaunch` spara 6 granate a impatto; `molo` incendia il terreno per 6 s e brucia anche chi l'ha lanciata.
+- Proiettili (`grenades[].k`): 0 frammentazione, 1 accecante, 2 fumogeno, 3 razzo, 4 nube, 5 granata a impatto, 6 bottiglia, 7 fuoco a terra. Un ospite può chiedere solo 0-3, 5 e 6.
 - Ogni classe parte con 4 slot pieni. Le armi principali usabili dipendono dalla classe (`prim`).
 - A terra, con uno slot libero l'arma si prende da sola. Con 4 slot pieni si usa *Prendi*.
 - Casse arma: una nei primi tre bunker. I nemici lasciano un'arma nel 5% dei casi (droni) o nell'8% (soldati).
@@ -256,7 +273,7 @@ La dispersione moltiplica l'errore di mira di `aimDir` (in metri sul bersaglio),
 - XP per il livello `l`: giocatore 2500 + 900 × (l−1), classe 2500 + 1500 × (l−1).
 - Si parte con 300 crediti. Potenziamenti (Danno, Controllo, Ricarica, Capienza) fino a 3 livelli.
 - Accessori: mirino, volata, caricatore, impugnatura.
-- Nel duello potenziamenti e accessori non valgono. I tratti di classe restano attivi.
+- Nel duello corazze, potenziamenti e accessori non valgono. I tratti di classe restano attivi.
 - Non ci sono soldi veri. I progressi restano nel browser.
 
 ### 6.9 Distruzione (`31-wreck.js`)
@@ -396,7 +413,7 @@ Server → client: `joined`, `players`, `start`, `msg`, `closed` (`reason`: `hos
 - **Eventi diretti** (`e`, subito): `pd` danno da un giocatore (1v1), `ph` un proiettile ti ha colpito (lo applichi tu con scudo/armatura/scudo balistico), `gv` bonus assegnato, `rv` rianimato, `ov` fine partita.
 - **Ognuno applica il danno al proprio giocatore**: salute, scudo, armatura e scudo balistico restano locali. Il mondo (nemici, bonus, distruzioni) è deciso solo dal leader.
 - **Proxy**: sugli ospiti `drones` e `npcs` contengono solo copie visive che inseguono lo snapshot; i colpi dell'ospite passano da `dealDrone/dealSoldier/dealBarrel` → evento `h` al leader.
-- **Avatar** (`78-avatars.js`): soldato del Presidio con l'arma vera, mosso dalle animazioni dei soldati. Flag dello stato: 1 scudo alzato, 2 rotto, 4 vivo, 8 ha lo scudo, 16 mira, 32 ricarica, 64 lancio, 128 coltellata.
+- **Avatar** (`78-avatars.js`): soldato del Presidio con l'arma vera, mosso dalle animazioni dei soldati. Flag dello stato: 1 scudo alzato, 2 rotto, 4 vivo, 8 ha lo scudo, 16 mira, 32 ricarica, 64 lancio, 128 coltellata, 256-1792 corazza (posizione in `VID` + 1).
 - **Torretta in 1v1**: sul client di chi la mette è `team 'a'`, su quello dell'avversario `'e'`; conta `n.owner`.
 - **Duello**: l'avversario non compare sul radar e non ha nome. Si rientra nel punto più lontano da lui. Ogni tanto compare un bonus in un bunker.
 - **Scheda nascosta**: senza fotogrammi il gioco avanza con i messaggi ricevuti (`hiddenStep`). Se il telefono del leader si blocca del tutto, il mondo si ferma.
@@ -472,6 +489,7 @@ Con la scheda nascosta il browser non dà fotogrammi: usare `step`. `__hud` espo
 ## 13. Limiti noti e cose non verificate
 
 - Visore e telefoni veri: non provati. Le prove sono state fatte in Chrome su computer.
+- I nemici non evitano il fuoco a terra.
 - L'audio non è mai stato ascoltato da chi l'ha scritto.
 - Il bilanciamento non è stato provato con persone vere.
 - Il leader non si può sostituire: se esce, la partita finisce.
