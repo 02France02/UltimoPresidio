@@ -122,7 +122,7 @@ const OBJ={
       for(const p of S.pts)if(p.fuse>0){const a=Math.ceil(p.fuse);p.fuse-=dt;if(Math.ceil(p.fuse)!==a)SND.beep(6);if(p.fuse<=0){p.out=true;explode(new V3(p.x,.8,p.z),8.5,80,null,0);const q={x:p.x,z:p.z};after(.35,()=>explode(new V3(q.x+1.6,1.4,q.z-1.2),5,30,null,0));}}
       return S.pts.every(p=>p.out);},
     draw(S,o){S.pts.forEach((p,i)=>{if(p.out)return;o.o.push(['c'+i,'charge',r2(p.x),r2(p.z),p.yw,p.done?1:0,p.done?Math.ceil(p.fuse):r2(p.pr)]);
-      if(p.done){ring3(o,'z'+i,p.x,p.z,8.5,4,S.s.remote?1:1-p.fuse/S.s.fuse);mark(o,'z'+i,'bomb',p.x,2.5,p.z,S.s.remote?'Carica pronta':'ALLONTANATI '+Math.ceil(p.fuse)+'s',S.s.remote?1:1-p.fuse/S.s.fuse,2);}
+      if(p.done){ring3(o,'z'+i,p.x,p.z,8.5,S.s.remote&&!(p.fuse>0)?1:4,S.s.remote?1:1-p.fuse/S.s.fuse);mark(o,'z'+i,'bomb',p.x,2.5,p.z,S.s.remote?'Carica pronta':'ALLONTANATI '+Math.ceil(p.fuse)+'s',S.s.remote?1:1-p.fuse/S.s.fuse,2);}
       else{ring3(o,'z'+i,p.x,p.z,3,p.us?1:0,p.pr);mark(o,'z'+i,'bomb',p.x,2.5,p.z,tag(S,i),p.pr);}});o.p=r2(bar(S));if(S.boom)o.s='Allontanati e falle esplodere quando vuoi';}},
   collect:{init(S){spots(S);S.got=0;},tick(S){for(const p of S.pts)if(!p.done&&playersIn(p.x,p.z,1.9)){p.done=true;S.got++;SND.pickup();awardAll('obj',60,'Recuperato '+S.got+'/'+S.pts.length);}return S.got>=(S.s.n||S.pts.length);},
     draw(S,o){S.pts.forEach((p,i)=>{if(p.done)return;o.o.push(['i'+i,'case',r2(p.x),r2(p.z),0,0,0]);mark(o,'i'+i,'item',p.x,1.9,p.z,'');});o.p=r2(S.got/S.pts.length);o.s=S.got+' di '+S.pts.length+' recuperati';}},
@@ -176,7 +176,7 @@ function stepDone(){
   if(s.end)radio(s.end[0],s.end[1]);game.score+=250;awardAll('obj',150,'Obiettivo completato');
   if(CP.i+1>=CP.m.steps.length){missionEnd();return;}
   waveBonus();mpEv(['wd']);if(CP.i%2===1)supplyDrop();
-  for(const n of npcs.slice())if(n.alive&&n.team==='e'&&(!n.sl||!CP.m.steps[CP.i+1].quiet)&&nearAny(n.obj.position.x,n.obj.position.z).d>32)removeSoldier(n); // stragglers out of the fight
+  for(const n of npcs.slice())if(n.alive&&n.team==='e'&&nearAny(n.obj.position.x,n.obj.position.z).d>32)removeSoldier(n); // stragglers out of the fight
   if(!CP.m.steps[CP.i+1].quiet)for(const n of npcs)if(n.sl)wake(n);
   stepStart(CP.i+1);
 }

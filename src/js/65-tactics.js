@@ -61,7 +61,7 @@ function alertTick(dt){ // the alarm ends when nobody sees the players any more
 }
 function sentryDead(u){ // who sees a companion fall comes to look
   if(!u.sl||!quietStep())return;const q=u.obj.position;_tq.set(q.x,q.y+1,q.z);const c=_tq.clone();
-  for(const n of npcs)if(n!==u&&isSen(n)&&!n.K.still){const p=n.obj.position,dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d<13&&(dx*Math.sin(n.sy)+dz*Math.cos(n.sy))/(d||1)>.35&&!segBlocked(n.eye.set(p.x,p.y+1.6,p.z),c)){n.al=Math.max(n.al||0,.8);look(n,...mnNear(q.x,q.z));}}}
+  for(const n of npcs)if(n!==u&&isSen(n)&&!n.K.still&&!n.drink&&!(n.ill>0)){const p=n.obj.position,dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d<13&&(dx*Math.sin(n.sy)+dz*Math.cos(n.sy))/(d||1)>.35&&!segBlocked(n.eye.set(p.x,p.y+1.6,p.z),c)){n.al=Math.max(n.al||0,.8);look(n,...mnNear(q.x,q.z));}}}
 
 // ---------------------------------------------------------------- opportunities: ops of a step, used with the "take" key. {k, at, on, nm, t}: nm label of the marker, t what the key does
 //   luce   switchboard: no light, no cameras, no turrets; the guards see half as far and one goes to the panel
@@ -132,8 +132,8 @@ Object.assign(PK,{
   c4:{make(){const g=new THREE.Group();g.h=parts('c4h',()=>{const l=[];for(const s of[-1,1])l.push(['cyan',B(.6,.02,.02),0,.03,s*.3],['cyan',B(.02,.02,.6),s*.3,.03,0]);return l;});g.c=parts('c4b',()=>{const l=[['shell',B(.4,.1,.28),0,.12,0],['off',B(.14,.05,.12),.1,.19,0]];for(let i=0;i<3;i++)l.push(['tnt',CYZ(.05,.26,10),-.14+i*.09,.19,0]);return l;});g.l=new THREE.Mesh(bx(.04,.03,.03),PM('red'));g.l.position.set(.1,.225,.04);g.c.add(g.l);g.add(g.h,g.c);return g;},
     upd(g,st){g.visible=st<2;g.h.visible=!st;g.c.visible=st===1;g.l.visible=Math.sin(time*7)>0;}},
   veleno:{box:[1.2,.95,.6],make(){return parts('veleno',()=>{const l=[['wood',B(1.2,.06,.6),0,.8,0],['steel',CYY(.13,.34,14),-.35,1,0],['off',CYY(.135,.04,14),-.35,1.19,0],['steel',B(.03,.05,.1),-.35,.9,.16]];for(const a of[-.54,.54])for(const b of[-.24,.24])l.push(['frame',B(.05,.8,.05),a,.4,b]);for(let i=0;i<4;i++)l.push(['orange',CYY(.045,.1,10),.02+(i%2)*.16+.1,.88,-.1+((i/2)|0)*.2]);return l;});}},
-  gru:{make(){const g=parts('gruf',()=>{const l=[];for(const s of[-1,1]){for(const z of[-.7,.7])l.push(['hazard',B(.14,5.6,.14),s*2.5,2.75,z*.9,z*.08]);l.push(['frame',B(.3,.12,2),s*2.5,.06,0]);}l.push(['hazard',B(5.4,.26,.26),0,5.5,0],['frame',B(.5,.24,.5),0,5.26,0]);return l;});
-      g.k=parts('grut',()=>[['steel',CYY(.02,1.3,6),0,1.75,0],['frame',B(.24,.24,.24),0,1.1,0],['steel',B(1.9,.05,.05),0,1.0,0]]);g.b=parts('grub',()=>{const l=[['olive',B(2,1.4,1.6),0,0,0]];for(const y of[-.62,.62])l.push(['frame',B(2.06,.12,1.66),0,y,0]);for(const s of[-1,1])l.push(['frame',B(.12,1.4,1.66),s*.96,0,0]);return l;});g.b.position.y=4;g.k.position.y=3.6;g.add(g.k,g.b);g.y=3.75;g.v=0;return g;},
+  gru:{make(){const g=parts('gruf',()=>{const l=[];for(const s of[-1,1]){for(const z of[-.7,.7])l.push(['hazard',B(.14,7.1,.14),s*2.5,3.5,z*.9,z*.08]);l.push(['frame',B(.3,.12,2),s*2.5,.06,0]);}l.push(['hazard',B(5.4,.26,.26),0,7,0],['frame',B(.5,.24,.5),0,6.76,0]);return l;});
+      g.k=parts('grut',()=>[['steel',CYY(.02,1.3,6),0,1.75,0],['frame',B(.24,.24,.24),0,1.1,0],['steel',B(1.9,.05,.05),0,1.0,0]]);g.b=parts('grub',()=>{const l=[['olive',B(2,1.4,1.6),0,0,0]];for(const y of[-.62,.62])l.push(['frame',B(2.06,.12,1.66),0,y,0]);for(const s of[-1,1])l.push(['frame',B(.12,1.4,1.66),s*.96,0,0]);return l;});g.b.position.y=4;g.k.position.y=5.1;g.add(g.k,g.b);g.y=5.25;g.v=0;return g;},
     upd(g,st,v,dt){if(st){g.v+=17*dt;g.y=Math.max(.72,g.y-g.v*dt);}g.b.position.y=g.y;g.b.rotation.z=st&&g.y<.8?.05:Math.sin(time*.8)*.015;}},
 });
 let dimK=0;function dimTick(dt){ // no current: everything gets darker, a lot by night and a little by day
