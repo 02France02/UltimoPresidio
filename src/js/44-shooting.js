@@ -16,17 +16,19 @@ function shoot(w){
   spreadBloom=Math.min(.03,spreadBloom+w.bloom);
   if(w.fl){w.muzzle.add(mFlash);mFlash.visible=true;T.mflash.offset.x=((Math.random()*4)|0)*.25;mFlash.rotation.z=Math.random()*6.28;mFlash.scale.setScalar(w.fl*rand(.75,1.25)*(1-ads*.35));flashT=.042;}
   muzzleWorld(w,_m);aimRay(_o,_d);muzzleLight.position.copy(_m).addScaledVector(_d,1.6);muzzleLight.intensity=24*w.fl;if(w.fl)flashT=.042;
-  SND.shot(w.id,w.quiet);if(VR.on)vrPulse(VR.ctl,clamp(.35+w.kick*9,.35,1),clamp(25+w.kick*900,30,110));
-  if(w.pump){w.pumpT=0;w.pumpS=0;}else if(w.bolt){w.pumpT=0;w.pumpS=0;}else if(!w.cyl&&!w.rocket)ejectShell(w);
+  SND.shot(w.id,w.quiet&&!w.mute);if(VR.on)vrPulse(VR.ctl,clamp(.35+w.kick*9,.35,1),clamp(25+w.kick*900,30,110));
+  if(w.pump){w.pumpT=0;w.pumpS=0;}else if(w.bolt){w.pumpT=0;w.pumpS=0;}else if(!w.cyl&&!w.rocket&&!w.gl&&!w.arrow&&w.rl!=='brk')ejectShell(w);
+  if(w.drum)w.drumA=(w.drumA||0)+1.0472;
   if(w.slide)w.slideK=1;if(w.cyl)w.hamK=1;
   aimRay(_o,_d);
   if(w.rocket){fireRocket();return;}
+  if(w.gl){fireShell();return;}
   _r.crossVectors(_d,camera.up).normalize();_u.crossVectors(_r,_d);
   for(let i=0;i<w.pellets;i++){
     const a=Math.random()*6.283,rr=Math.sqrt(Math.random())*curSpread;
     _n.copy(_d).addScaledVector(_r,Math.cos(a)*rr).addScaledVector(_u,Math.sin(a)*rr).normalize();
     const end=hitscan(w,_o,_n);
-    if(w.pellets===1||i%2===0){if(!w.quiet)addTracer(_m,end);mpTracer(_m,end);}
+    if(w.pellets===1||i%2===0){if(!w.quiet)addTracer(_m,end);if(!w.mute)mpTracer(_m,end);}
   }
   for(const q of pelH)dealBody(q.u,q.dmg,q.dir,q.n>2&&q.d<=w.hs?2:1,q.end);pelH.length=0; // pellets on a head count together: three of them kill, one alone does not
   const wisps=w.kick>.05?5:2;for(let i=0;i<wisps;i++){const v=rsphere(.4);smoke.add(_m.x,_m.y,_m.z,v.x+_d.x*2.4,v.y+.4,v.z+_d.z*2.4,rand(.25,.55),.05,w.kick>.05?.6:.32,.55,.55,.55,.16,0,3);}
@@ -88,6 +90,8 @@ const RLA={
   dry:{hand:[[0,0],[.12,1],[.54,1],[.66,0]],drop:[[.14,0],[.26,1],[.36,1],[.50,0]],rack:[[.58,0],[.70,1],[.86,1],[.98,0]],pull:[[.72,0],[.80,1],[.85,0]],ev:[[.13,'out'],[.49,'in'],[.55,'tap'],[.74,'rack']]},
   box:{hand:[[.14,0],[.24,1],[.60,1],[.70,0]],drop:[[.26,0],[.37,1],[.45,1],[.58,0]],rack:[[0,0],[.07,1],[.13,1],[.20,0],[.62,0],[.70,1],[.92,1],[1,0]],pull:[[.82,0],[.88,1],[.91,0]],cover:[[.05,0],[.14,1],[.70,1],[.77,0]],ev:[[.07,'cover'],[.26,'out'],[.57,'in'],[.75,'cover'],[.84,'rack']]},
   cyl:{open:[[.05,0],[.15,1],[.76,1],[.84,0]],up:[[.10,0],[.20,1],[.34,1],[.46,0]],hand:[[.04,0],[.12,1],[.30,1],[.40,2],[.52,2],[.60,1],[.68,1],[.86,0]],ev:[[.08,'cyl'],[.25,'cases'],[.58,'in'],[.80,'cyl']]},
+  brk:{hand:[[.04,0],[.12,0],[.26,1],[.36,2],[.46,2],[.60,1],[.70,1],[.80,0]],cover:[[.06,0],[.18,1],[.76,1],[.88,0]],ev:[[.08,'cyl'],[.20,'cases'],[.62,'in'],[.84,'cover']]},
+  xb:{hand:[[.04,0],[.16,0],[.60,0],[.74,1],[.86,1],[.98,0]],drop:NOKEY,rack:[[.02,0],[.14,1],[.46,1],[.58,0]],pull:[[.14,0],[.42,1],[.50,0]],ev:[[.15,'boltB'],[.42,'boltF'],[.80,'tap']]},
   rkt:{hand:[[.02,0],[.22,2],[.36,2],[.48,1],[.72,1],[.94,0]],rk:[[.44,1],[.70,0]],ev:[[.40,'pick'],[.68,'in'],[.74,'tap']]},
 };
 const DROPV=new V3(-.15,-.40,.03);let rlT=0,bumpK=0,boltK=0,handR=0;const _lh=new V3();
@@ -98,7 +102,7 @@ function reloadEv(w,e){
   if(VR.on)vrPulse(VR.ctl,.3,25);
 }
 function updateReload(w,dt){
-  const sp=dt/w.reload*(player.adrenT>0?1.5:1)*MOD.reload;_lh.set(0,0,0);let drop=0,pull=0,cover=0,open=0,up=0;w.rkOff=0;w.loadS=false;
+  const sp=dt/w.reload*(player.adrenT>0?1.5:1)*MOD.reload;_lh.set(0,0,0);const dv=w.dropV||DROPV;let drop=0,pull=0,cover=0,open=0,up=0;w.rkOff=0;w.loadS=false;
   if(w.reloading){
     if(w.rl==='shell'){ // one shell at a time; firing interrupts it
       if(w.first){w.rt+=sp*1.4;if(w.rt>=1){w.first=false;w.rt=0;w.rs=0;}}
@@ -111,7 +115,8 @@ function updateReload(w,dt){
       while(w.rs<A.ev.length&&t>A.ev[w.rs][0])reloadEv(w,A.ev[w.rs++][1]);
       const h=kf(t,A.hand);
       if(A.drop){drop=kf(t,A.drop);pull=kf(t,A.pull);const r=kf(t,A.rack),c=w.chP||w.magP;if(A.cover)cover=kf(t,A.cover);
-        if(w.magP)_lh.set(w.magP[0]*h+c[0]*r+DROPV.x*drop,w.magP[1]*h+c[1]*r+DROPV.y*drop,-w.magP[2]*h-c[2]*r+DROPV.z*drop+pull*.07);}
+        if(w.magP)_lh.set(w.magP[0]*h+c[0]*r+dv.x*drop,w.magP[1]*h+c[1]*r+dv.y*drop,-w.magP[2]*h-c[2]*r+dv.z*drop+pull*.07);}
+      else if(w.rl==='brk'){cover=kf(t,A.cover);const a=Math.min(1,h),b=Math.max(0,h-1);_lh.set(w.magP[0]*a-.10*b,w.magP[1]*a-.30*b,-w.magP[2]*a+.05*b);w.loader.visible=t>.40&&t<.62;}
       else if(w.cyl){open=kf(t,A.open);up=kf(t,A.up);const a=Math.min(1,h),b=Math.max(0,h-1);_lh.set(w.magP[0]*a-.10*b,w.magP[1]*a-.34*b,-w.magP[2]*a+.05*b);w.loader.visible=t>.40&&t<.60;}
       else if(w.rocket){const a=Math.min(1,h),b=Math.max(0,h-1),o=kf(t,A.rk);w.rkOff=o;_lh.set(w.magP[0]*a-.06*b-.03*o,w.magP[1]*a-.42*b-.05*o,-w.magP[2]*a-.30*o*(1-b));}
       if(t>=1){const n=Math.min(w.mag-w.ammo,w.reserve);w.ammo+=n;w.reserve-=n;w.reloading=false;}
@@ -120,8 +125,11 @@ function updateReload(w,dt){
   rlT=damp(rlT,w.reloading&&(w.rl==='shell'||w.rt<.86)?1:0,9,dt);bumpK=damp(bumpK,0,11,dt);
   // moving parts
   if(w.lh){const k=1-Math.exp(-34*dt);w.lh.position.lerp(_lh,k);}
-  if(w.magM){const p=w.magM.userData.p0;w.magM.position.set(p.x+DROPV.x*drop,p.y+DROPV.y*drop,p.z+DROPV.z*drop);if(w.belt)w.belt.visible=w.ammo>0||w.rt>.5;}
-  if(w.cover)w.cover.rotation.x=cover*1.15;
+  if(w.magM){const p=w.magM.userData.p0;w.magM.position.set(p.x+dv.x*drop,p.y+dv.y*drop,p.z+dv.z*drop);if(w.belt)w.belt.visible=w.ammo>0||w.rt>.5;}
+  if(w.cover)w.cover.rotation.x=cover*(w.covA||1.15);
+  if(w.covA&&!w.reloading)w.loader.visible=false;
+  if(w.arrow){const l=w.ammo>0,r=w.reloading?w.rt:0;w.strA.visible=l||r>.42;w.strB.visible=!w.strA.visible;w.arrow.visible=l||r>.80;} // crossbow: string, bolt
+  if(w.drum)w.drum.rotation.z=damp(w.drum.rotation.z,w.drumA||0,16,dt);
   if(w.crane){w.crane.rotation.z=open*1.45;w.cyl.rotation.z=damp(w.cyl.rotation.z,(w.shotN+(w.reloading?0:0))*-1.0472,18,dt);w.hamK=damp(w.hamK,0,9,dt);w.hammer.rotation.x=-w.hamK*.75;if(!w.reloading)w.loader.visible=false;}
   if(w.shell)w.shell.visible=w.loadS&&w.reloading;
   if(w.rocket){w.rocket.visible=w.ammo>0||(w.reloading&&w.rt>.47);w.rocket.position.z=-w.rkOff*.30;w.rocket.position.x=-w.rkOff*.03;w.rocket.position.y=.030-w.rkOff*.05;}
@@ -138,7 +146,10 @@ function updateWeapon(dt){
   w.cool-=dt;mouse.buf-=dt;w.idle=(w.idle||0)+dt;if(w.idle>.32&&!w.cyl)w.shotN=0;
   const ready=w.cool<=0&&switchTo<0&&switchT<.3&&sprintT<.5;
   if(w.reloading&&w.rl==='shell'&&!w.first&&w.ammo>0&&mouse.buf>0)w.reloading=false; // the pump gun can stop reloading to fire
-  const want=w.bq>0||(w.auto?mouse.l:mouse.buf>0);
+  let want=w.bq>0||(w.auto?mouse.l:mouse.buf>0);
+  if(w.spinUp){ // rotary: the barrels must be at speed; aiming keeps them turning
+    const on=(mouse.l||P.wantAds)&&switchTo<0&&!w.reloading&&(w.ammo>0||w.reserve>0),s0=w.spin||0;w.spin=clamp(s0+dt*(on?1:-1.4)/w.spinUp,0,1);if(on&&((s0*5)|0)!==((w.spin*5)|0))SND.click(.12+w.spin*.1,1400+w.spin*900);
+    w.barrels.rotation.z-=w.spin*w.spin*dt*30;want=want&&w.spin>=1;}
   if(want&&ready&&!w.reloading){
     if(w.ammo>0){if(w.burst&&!w.bq)w.bq=w.burst;shoot(w);if(w.bq){w.bq--;if(!w.bq||!w.ammo){w.bq=0;w.cool=w.gap;}}}
     else{w.bq=0;SND.gun('dry');w.cool=.3;mouse.buf=0;startReload(w);}}

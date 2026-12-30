@@ -11,7 +11,7 @@ let afOn=false; // the automatic fire is holding the trigger
 function touchAssist(dt){
   const k=aimHelp(),w=W[curW],live=game.state==='playing';
   if(live&&k>0&&aimT.u&&aimT.ang<.09&&!w.grenade&&(adsT>.5||mouse.l)){const q=1-Math.exp(-dt*k*(adsT>.5?5:2.6)*(1-aimT.ang/.09)),dy=angDiff(aimT.yaw,player.yaw),dp=aimT.pit-player.pitch;if(!aimT.on){player.yaw+=dy*q;player.pitch=clamp(player.pitch+dp*q,-1.5,1.5);}}
-  const af=live&&$('autofire').checked&&aimT.on&&!w.grenade&&!w.shield&&w.id!=='launcher'&&w.ammo>0&&aimT.dist<Math.min(w.range,w.id==='shotgun'?16:70);
+  const af=live&&$('autofire').checked&&aimT.on&&!w.grenade&&!w.shield&&!w.rocket&&!w.gl&&w.ammo>0&&aimT.dist<Math.min(w.range,w.pellets>1?w.fall[1]*.5:70);
   if(af){mouse.l=true;if(!w.auto&&w.cool<=0)mouse.buf=.1;afOn=true;}else if(afOn){afOn=false;if(!$('tb_fire').classList.contains('on'))mouse.l=false;}
 }
 function touchHud(w,s,g,gn){ // state of the buttons

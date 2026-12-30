@@ -5,24 +5,25 @@ const clsNeed=l=>2500+1500*(l-1);       // the same for the level of a class
 const lvlBonus=l=>100+10*l;             // credits for reaching level l
 // slot: 0 main, 1 side arm, 2 melee, 3 gear; lv: player level that opens the purchase; c: price when the weapon has no `cost`
 const WLV={rifle:{s:0,lv:1,c:0},pistol:{s:1,lv:1,c:0},knife:{s:2,lv:1,c:0},gren:{s:3,lv:1,c:0},smoke:{s:3,lv:2,c:300},smg:{s:0,lv:2,c:600},flash:{s:3,lv:3,c:400},shotgun:{s:0,lv:3,c:700},
-  carbine:{s:0,lv:4,c:900},shield:{s:1,lv:5,c:900},lmg:{s:0,lv:5,c:1200},magnum:{s:1,lv:7,c:1100},sniper:{s:0,lv:7,c:1400},launcher:{s:3,lv:10,c:2200}};
+  carbine:{s:0,lv:4,c:900},shield:{s:1,lv:5,c:900},lmg:{s:0,lv:5,c:1200},magnum:{s:1,lv:7,c:1100},sniper:{s:0,lv:7,c:1400},launcher:{s:3,lv:10,c:2200},
+  mpist:{s:1,lv:3},axe:{s:2,lv:5},bull:{s:0,lv:6},sawed:{s:1,lv:8},molo:{s:3,lv:9},pdw:{s:0,lv:9},dmr:{s:0,lv:11},xbow:{s:0,lv:13},auto12:{s:0,lv:15},glaunch:{s:3,lv:18},minig:{s:0,lv:22}};
 const SLOT_N=['Arma principale','Arma secondaria','Corpo a corpo','Equipaggiamento'];
 const wSlot=w=>WLV[w.id]?WLV[w.id].s:0,wLvl=w=>w.lvl||(WLV[w.id]||{lv:1}).lv,wCost=w=>w.cost??(WLV[w.id]||{c:1000}).c;
 const UPG=[['dmg','Danno','+4% danno'],['ctl','Controllo','−8% rinculo e dispersione'],['rel','Ricarica','+7% velocità di ricarica'],['mag','Capienza','+10% colpi nel caricatore']]; // effect of each level
-const upgFor=w=>w.melee?['dmg']:w.res0<=5?['mag']:w.pellets&&w.reload?['dmg','ctl','rel','mag']:['dmg'];
+const upgFor=w=>w.melee?['dmg']:w.res0<=5?['mag']:w.mag<3?['dmg','ctl','rel']:w.pellets&&w.reload?['dmg','ctl','rel','mag']:['dmg'];
 const upgCost=l=>[250,600,1200][l];
 const CLASSES={
-  assalto:{name:'Assalto',lv:1,desc:'Prima linea. Avanza, cambia posizione, non lascia respirare.',prim:['rifle','carbine','shotgun'],kit:['rifle','pistol','knife','gren'],
+  assalto:{name:'Assalto',lv:1,desc:'Prima linea. Avanza, cambia posizione, non lascia respirare.',prim:['rifle','carbine','shotgun','bull','auto12'],kit:['rifle','pistol','knife','gren'],
     perks:[['Passo svelto','+8% velocità'],['Mano ferma','−15% rinculo']],mod:{speed:1.08,recoil:.85},skill:'adren'},
-  supporto:{name:'Supporto',lv:1,desc:'Tiene in piedi la squadra e non resta mai a secco.',prim:['carbine','rifle','lmg'],kit:['carbine','pistol','knife','smoke'],
+  supporto:{name:'Supporto',lv:1,desc:'Tiene in piedi la squadra e non resta mai a secco.',prim:['carbine','rifle','lmg','pdw','dmr'],kit:['carbine','pistol','knife','smoke'],
     perks:[['Scorte','+40% munizioni'],['Ripresa','La salute torna il 60% più in fretta']],mod:{ammo:1.4,regen:1.6},skill:'cassa'},
-  ricognitore:{name:'Ricognitore',lv:2,desc:'Veloce e silenzioso: vede il nemico prima di essere visto.',prim:['smg','shotgun','carbine'],kit:['smg','pistol','knife','flash'],
+  ricognitore:{name:'Ricognitore',lv:2,desc:'Veloce e silenzioso: vede il nemico prima di essere visto.',prim:['smg','shotgun','carbine','bull','pdw','xbow'],kit:['smg','pistol','knife','flash'],
     perks:[['Leggero','+14% velocità'],['Mani rapide','+35% cambio arma, +15% ricarica']],mod:{speed:1.14,switch:1.35,reload:1.15},skill:'scan'},
-  pesante:{name:'Pesante',lv:4,desc:'Lento e corazzato. Dove si pianta, si passa solo da lì.',prim:['lmg','shotgun','rifle'],kit:['lmg','pistol','knife','gren'],
+  pesante:{name:'Pesante',lv:4,desc:'Lento e corazzato. Dove si pianta, si passa solo da lì.',prim:['lmg','shotgun','rifle','auto12','minig'],kit:['lmg','pistol','knife','gren'],
     perks:[['Costituzione','+35 salute'],['Piastre','−30% danni da esplosioni']],mod:{hp:135,blast:.7,speed:.93},skill:'corazza'},
-  geniere:{name:'Geniere',lv:6,desc:'Porta sul campo un’arma in più: quella che spara da sola.',prim:['shotgun','smg','rifle'],kit:['shotgun','pistol','knife','gren'],
+  geniere:{name:'Geniere',lv:6,desc:'Porta sul campo un’arma in più: quella che spara da sola.',prim:['shotgun','smg','rifle','bull','auto12'],kit:['shotgun','pistol','knife','gren'],
     perks:[['Tuta antischegge','−50% danni da esplosioni'],['Officina','Abilità pronta il 20% prima']],mod:{blast:.5,cool:.8},skill:'torretta'},
-  cecchino:{name:'Cecchino',lv:8,desc:'Un colpo, poi il silenzio. Colpisce da dove nessuno guarda.',prim:['sniper','carbine'],kit:['sniper','pistol','knife','smoke'],
+  cecchino:{name:'Cecchino',lv:8,desc:'Un colpo, poi il silenzio. Colpisce da dove nessuno guarda.',prim:['sniper','carbine','dmr','xbow'],kit:['sniper','pistol','knife','smoke'],
     perks:[['Respiro','+35% rapidità di mira'],['Tiro teso','+10% danno, −25% dispersione']],mod:{ads:1.35,dmg:1.1,spread:.75},skill:'ombra'},
 };
 const SKILLS={
