@@ -1,6 +1,6 @@
 # Ultimo Presidio
 
-Sparatutto in prima persona da browser (Three.js) per PC, telefono e Meta Quest. Campagna di 8 missioni, Sopravvivenza, Squadre contro, Dominio, Duello 1v1; online fino a 4 giocatori.
+Sparatutto in prima persona da browser (Three.js) per PC, telefono e Meta Quest. Tre campagne con 18 missioni, Sopravvivenza, Squadre contro, Dominio, Duello 1v1; online fino a 4 giocatori.
 
 Si gioca qui: https://ultimo-presidio.onrender.com
 

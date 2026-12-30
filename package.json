@@ -1,6 +1,6 @@
 {
   "name": "ultimo-presidio",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "description": "Ultimo Presidio: gioco e server lobby multiplayer",
   "main": "server/server.js",

@@ -1,5 +1,14 @@
 # Changelog — Ultimo Presidio
 
+## v1.5 — 2026-12-30
+- Corazze in armeria: cinque modelli, dal giubbotto leggero alla corazza pesante, con tre rinforzi ciascuno. Riducono i danni e danno scudo a ogni rientro. Si vedono addosso all'operatore e ai compagni. Nel duello non valgono.
+- L'armatura che si trova a terra ora si chiama "Piastre" e si somma alla corazza.
+- Undici armi nuove, per un totale di 25: fucile compatto, fucile da tiratore, PDW, fucile a pompa automatico, rotante, balestra silenziosa, pistola a raffica, canne mozze, ascia, lanciagranate a 6 colpi e bottiglie incendiarie.
+- Ogni arma ha una descrizione in armeria.
+- Due campagne nuove con 10 missioni: "Quartiere Vecchio" e "Caccia al Corvo". La prima missione di ogni campagna è subito aperta.
+- Nuovi obiettivi: bombe da disinnescare, ostaggi da liberare, fuggitivi da fermare, mezzi da scortare.
+- Corretto: chi viene scortato e aspetta non viene più spinto via.
+
 ## v1.4 — 2026-12-30
 - Account con nome utente e password, senza email. Se il nome esiste già il gioco chiede di cambiarlo.
 - Livello, crediti, armi, missioni, statistiche e record si salvano nell'account e si ritrovano su PC, telefono e visore. Creando l'account passano i progressi del dispositivo; accedendo si può scegliere di unirli.

@@ -78,7 +78,7 @@ Giro di costruzione:
 | `58-pickups.js` | Bonus e armi a terra, casse nei bunker |
 | `59-places.js` | Griglia delle zone calpestabili per modalità, missioni e bot |
 | `60-modes.js` | `MODES`: Sopravvivenza, Squadre contro, Dominio, Duello; `game.ob` |
-| `61-missions.js` | Dati delle otto missioni e testi dei dischi di intel |
+| `61-missions.js` | Dati: tre campagne (`CAMPAIGNS`), 18 missioni, testi dei dischi di intel |
 | `62-hud.js` | HUD, radar, icone |
 | `63-objectives.js` | Motore della campagna, radio, intel |
 | `64-flow.js` | `game`, avvio partita, morte, impostazioni, tasti, Guida |
@@ -138,7 +138,7 @@ Flusso di avvio: la scelta da soli sta in `game.sel={mode,map,mission}`, online 
 |---|---|
 | **Mappa** | `MAPS.id={id,name,desc,b,seed,spawn,pts,env,build()}`. `b` è il semilato dell'arena (41–58), terreno a y=0. `spawn[0]` partenza della squadra, `spawn[1]` base avversaria, poi altri 4 punti. `pts`: `A B C` (zone), `extract`, `hack1 hack2`, `bomb1 bomb2`, `boss`, `vip`. In `build()` si aggiunge a `world`, il caso si prende solo da `R()` (stessa mappa su ogni client), le cose animate hanno `userData.keep=true`. Collisioni solo AABB. Almeno 3 bunker: le casse arma usano i primi tre. Ogni parte che si rompe è un `piece(tipo,mesh,collider,o)` in `breakables`: l'indice è uguale su ogni client, quindi `build()` non deve creare pezzi diversi tra dispositivi. Vedi 6.9. Una mappa nuova aggiunge la sua tavolozza in `PAL_E` e `PAL_A` (51) e il colore in `MAPC` (85) |
 | **Modalità** | `MODES.id={name,desc,start,tick,onKill,onDeath,spawn,timeUp,noFoes,noTime,noCrates,mapFor}`. Le esegue solo il leader (o il giocatore da solo). `onKill(by,u)`: `by` 0 = nessuno. Fine con `endMatch({win,h3,h1,html,stars})` |
-| **Missione** | `{id,n,name,map,brief,objs,bonus:{k,v,t},xp,cr,steps}`. `steps[].k`: `reach hack collect hold destroy boss exit protect plant hunt clear escort survive kill`. `bonus.k`: `quiet time vip intel nodeath`. Obiettivi solo di vicinanza o di fuoco: non esiste un tasto "usa" |
+| **Missione** | `{id,c,n,d,name,map,brief,objs,bonus:{k,v,t},xp,cr,steps}`: `c` campagna, `n` numero nella campagna, `d` difficoltà se diversa da `n`. `steps[].k`: `reach hack collect hold destroy boss exit protect plant hunt clear escort survive kill defuse rescue chase convoy`. `bonus.k`: `quiet time vip intel nodeath`. Obiettivi solo di vicinanza o di fuoco: non esiste un tasto "usa" |
 | **Unità a terra** | `ET.kind` e `spawnSoldier(kind,{team,x,z,y,hpK,hold,name,owner})`. `team`: `'e'` nemici, `'a'` alleati. `n.K` è il tipo, `n.fl` lo stato visibile che viaggia in rete |
 | **Droni** | `DT.type` e `spawnDrone(type,{x,y,z,hpK})`. Comportamenti speciali: `D.upd`, `D.die`, `D.anim` |
 | **Danno** | `damageSoldier(n,dmg,dir,head,by)` (`head`: 0 no, 1 testa normale, 2 letale, 3 da troppo lontano, ne servono due), `damageDrone(d,dmg,dir,by)`, `explode(pos,raggio,danno,src,owner)`. Dal giocatore locale si passa da `dealSoldier`/`dealDrone`, che gestiscono l'ospite |
@@ -150,7 +150,7 @@ Flusso di avvio: la scelta da soli sta in `game.sel={mode,map,mission}`, online 
 | **Eventi di rete** | `NETH.nome(from,…)` ospite → leader, con `mpToHost`. `NETA.nome(…)` leader → ospiti, con `mpEv`, `mpAll`, `mpDirect`. Argomenti JSON; chi riceve li controlla |
 | **Ambiente** | `MAP.env` cambia solo ciò che differisce da `ENV0`: sole o luna, cielo (`night`), nebbia, colori, meteo. `applyEnv(env)` lo applica. Meteo (`WTH`): nessuno, `rain`, `snow`, `dust`. Audio d'ambiente (`AMBS`): `wind, snow, desert, city, borgo, rain` |
 
-Le mappe: `deposito` (Deposito 7, scalo container al tramonto), `citta` (Porto Vecchio, notte di pioggia), `artico` (Base Artica, alba fredda), `deserto` (Raffineria, mezzogiorno), `strade` (Quartiere Vecchio, centro storico di pomeriggio, la più piccola; nessuna missione).
+Le mappe: `deposito` (Deposito 7, scalo container al tramonto), `citta` (Porto Vecchio, notte di pioggia), `artico` (Base Artica, alba fredda), `deserto` (Raffineria, mezzogiorno), `strade` (Quartiere Vecchio, centro storico di pomeriggio, la più piccola).
 
 ## 6. Sistemi di gioco
 
@@ -203,7 +203,7 @@ Valori: vita, danno, intervallo di fuoco (più alto = più lento), numero, dispe
 | `DIFF` (Sopravvivenza) | .7 / .45 / 1.35 / .75 / 1.5 | .95 / .72 / 1.05 / 1 / 1.15 | 1.2 / .92 / .88 / 1.2 / .9 |
 | `DIFF_T` (Squadre contro, Dominio) | .9 / .75 / 1.15 / 1 / 1.1 | 1.2 / 1.7 / .8 / 1 / .65 | 1.5 / 2.1 / .7 / 1 / .55 |
 
-In campagna (`campDiff`) si usa `DIFF` con il danno moltiplicato per 0,65 + 0,04 × numero della missione.
+In campagna (`campDiff`) si usa `DIFF` con il danno moltiplicato per 0,65 + 0,04 × difficoltà della missione (`d`, altrimenti `n`).
 
 La dispersione moltiplica l'errore di mira di `aimDir` (in metri sul bersaglio), uguale per soldati, droni, torrette, boss e bot alleati: cresce con distanza, movimento di entrambi e colpi subiti, e deriva da un colpo all'altro. In `DIFF_T`, `bb` è la dispersione tra bot. A normale un Fante colpisce chi sta fermo circa il 54% delle volte a 8 m, 39% a 15 m, 23% a 25 m.
 
@@ -212,7 +212,7 @@ La dispersione moltiplica l'errore di mira di `aimDir` (in metri sul bersaglio),
 | Id | Nome | Regole |
 |---|---|---|
 | `coop` | Sopravvivenza | Ondate senza fine. Boss ogni 5 ondate: Titano (5, 15…), Falcone (10, 20…), con eccezioni se è attivo un solo tipo di nemici. Ogni ondata pari porta un evento: rifornimento, caposquadra o centralina. Tra le ondate tornano bunker e casse |
-| `camp` | Campagna | 8 missioni a passi. Chi cade torna al punto di controllo e usa una riserva |
+| `camp` | Campagna | 3 campagne, 18 missioni a passi. Chi cade torna al punto di controllo e usa una riserva |
 | `tdm` | Squadre contro | A 50 eliminazioni. La squadra è di 5 con i bot alleati; i nemici sono 4, 5 o 6 |
 | `dom` | Dominio | Zone A, B, C. 0,5 punti al secondo per zona; si vince a 250 |
 | `duel` | Duello 1v1 | Solo online, 2 giocatori, niente nemici |
@@ -221,9 +221,11 @@ La dispersione moltiplica l'errore di mira di `aimDir` (in metri sul bersaglio),
 - **Nemici** (droni e soldati, solo droni, solo soldati): vale dove la modalità non ha `noFoes`, cioè in Sopravvivenza.
 - **Riserve della campagna**: 9 facile, 6 normale, 5 difficile, più 2 per ogni compagno. Finite le riserve, la caduta successiva chiude la missione. I passi hanno un tempo limite solo dove c'è `lim`.
 - **Stelle**: una per la vittoria, una se non si superano le riserve, una per l'obiettivo facoltativo.
-- **Sblocco**: una missione si apre dopo aver vinto la precedente. I dischi di intel sono 3 per mappa.
+- **Sblocco** (`missionOpen`): la prima missione di ogni campagna è sempre aperta, le altre dopo aver vinto la precedente. I dischi di intel sono 3 per mappa.
 
 ### 6.5 Missioni
+
+Campagna **ORACOLO** (`oracolo`):
 
 | Id | Nome | Mappa |
 |---|---|---|
@@ -235,6 +237,37 @@ La dispersione moltiplica l'errore di mira di `aimDir` (in metri sul bersaglio),
 | m6 | Cuore freddo | Base Artica |
 | m7 | Sete | Raffineria |
 | m8 | ORACOLO | Raffineria |
+
+Campagna **Quartiere Vecchio** (`assedio`):
+
+| Id | Nome | Mappa | Idea |
+|---|---|---|---|
+| s1 | La bottega di Nina | Quartiere Vecchio | libera tre persone e portale al riparo |
+| s2 | Conto alla rovescia | Quartiere Vecchio | bombe a tempo e l'uomo che le piazza |
+| s3 | Il furgone di Ferranti | Quartiere Vecchio | evacuazione con un furgone |
+| s4 | Acqua alta | Porto Vecchio | sabotaggio notturno e appello alla radio |
+| s5 | Liberazione | Quartiere Vecchio | riprendi le piazze, Titano e capitano Rovere |
+
+Campagna **Caccia al Corvo** (`corvo`):
+
+| Id | Nome | Mappa | Idea |
+|---|---|---|---|
+| c1 | Il contabile | Quartiere Vecchio | eliminazioni silenziose, poi inseguimento |
+| c2 | Merce fragile | Deposito 7 | ruba il camion |
+| c3 | Il Fantasma | Base Artica | duello con un cecchino |
+| c4 | Pressione critica | Raffineria | salva i tecnici, disinnesca le cariche |
+| c5 | L'ultima nave | Porto Vecchio | chiudi il porto e prendi il Corvo |
+
+Passi introdotti nella v1.5 (tutti di vicinanza o di fuoco):
+
+| Passo | Regola | Fallisce se |
+|---|---|---|
+| `defuse` | `cd`: secondi di ogni bomba; stai vicino per disinnescarla | ne esplode una |
+| `rescue` | ostaggi in `at`: liberali, ti seguono fino a `to` | uno viene ucciso |
+| `chase` | il fuggitivo percorre `way` fino all'uscita | esce dalla mappa |
+| `convoy` | il mezzo percorre `way` solo se sei vicino e la strada è libera | il mezzo è distrutto |
+
+`park` lascia il mezzo fermo durante un passo. Unità: `mezzo`, `civile`, `tecnico`, `fuggitivo` (65-props).
 
 ### 6.6 Nemici
 
@@ -489,6 +522,7 @@ Con la scheda nascosta il browser non dà fotogrammi: usare `step`. `__hud` espo
 ## 13. Limiti noti e cose non verificate
 
 - Visore e telefoni veri: non provati. Le prove sono state fatte in Chrome su computer.
+- La durata delle missioni nuove non è stata misurata con persone: il pilota automatico impiega 1,5–4,5 minuti.
 - I nemici non evitano il fuoco a terra.
 - L'audio non è mai stato ascoltato da chi l'ha scritto.
 - Il bilanciamento non è stato provato con persone vere.

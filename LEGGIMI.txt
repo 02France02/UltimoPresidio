@@ -1,4 +1,4 @@
-ULTIMO PRESIDIO - versione 1.0
+ULTIMO PRESIDIO - versione 1.5
 ==============================
 
 Sei Falco, l'ultimo operatore del Presidio. Corvo Nero ha rubato ORACOLO,
@@ -87,7 +87,8 @@ VISORE (Meta Quest)
 
 
 MODALITÀ
-  Campagna ........ 8 missioni su 4 mappe (la quinta, Quartiere Vecchio, è per le altre modalità), da soli o in squadra.
+  Campagna ........ 3 campagne, 18 missioni, da soli o in squadra.
+                    La prima missione di ogni campagna è subito aperta.
                     Se cadi torni al punto di controllo e usi una riserva.
                     Ogni missione vale fino a 3 stelle.
   Sopravvivenza ... ondate senza fine; ogni 5 ondate arriva un boss.
@@ -105,15 +106,17 @@ CLASSI (scegli in "Classi")
   Geniere ...... dal livello 6. Regge le esplosioni. Abilità: Torretta.
   Cecchino ..... dal livello 8. Mira rapida. Abilità: Occultamento.
 
-  Giocando guadagni esperienza e crediti. In "Armeria" compri armi, accessori
-  e potenziamenti. Non ci sono soldi veri. Con un account i progressi
+  Giocando guadagni esperienza e crediti. In "Armeria" compri armi, corazze,
+  accessori e potenziamenti. Non ci sono soldi veri. Con un account i progressi
   sono al sicuro; senza, restano nel browser e si perdono se cancelli i dati.
 
 
 SUL CAMPO
   La salute torna da sola dopo 2 secondi senza colpi.
   Se cadi rientri dopo 2 secondi.
-  Raccogli medikit, scudo, adrenalina, armatura e munizioni.
+  Raccogli medikit, scudo, adrenalina, piastre e munizioni.
+  La corazza comprata riduce i danni e ti ridà scudo a ogni rientro
+  (non nel duello).
   I bunker riparano; dopo tre esplosioni crollano.
   I barili rossi esplodono.
   Lo scudo balistico alzato copre davanti; abbassato copre la schiena.
