@@ -1,7 +1,7 @@
 /* ================================================================== THE OTHER PLAYERS: body, weapon in hand, animation */
 // r (in MP.remotes) = what the network says of a player; r.u = a unit without a brain, moved by the soldiers' own animation (infAnim, soldierDeath).
 // State bits of a player on the network (mpState): 1 shield up, 2 shield broken, 4 alive, 8 owns the shield, 16 aiming, 32 reloading, 64 throwing or launching, 128 knife swing, 256-1792 body armour (index in VID + 1)
-const TPG=[0,.016,.3],TPLH={pistol:[.012,-.045,.012],shield:[.012,-.045,.012],magnum:[.012,-.045,.012],smg:[0,.012,.22],launcher:[0,.005,.24],knife:[.26,-.12,.02],gren:[.26,-.12,.02],flash:[.26,-.12,.02],smoke:[.26,-.12,.02]}; // left hand, in the space of the grip (the others: TPG, under the fore-end)
+const TPG=[0,.016,.3],TPLH={pistol:[.012,-.045,.012],shield:[.012,-.045,.012],magnum:[.012,-.045,.012],smg:[0,.012,.22],launcher:[0,.005,.24],knife:[.26,-.12,.02],gren:[.26,-.12,.02],flash:[.26,-.12,.02],smoke:[.26,-.12,.02],molo:[.26,-.12,.02],axe:[.26,-.12,.02],mpist:[0,-.02,.11],sawed:[0,0,.13],bull:[0,.012,.18],pdw:[0,-.02,.13],xbow:[0,-.02,.21],glaunch:[0,-.01,.24],minig:[.02,.17,.11]}; // left hand, in the space of the grip (the others: TPG, under the fore-end)
 const tpGeo=[];
 function tpGun(i){ // weapon in the hands of somebody else: the parts of the real model in one mesh, without hands and attachments
   if(tpGeo[i])return tpGeo[i];const w=W[i],l=[];
@@ -39,9 +39,9 @@ function poseRemote(r,dt){
   o.position.copy(r.pos);u.yaw=o.rotation.y=r.yaw+Math.PI;
   wearVest(s,VID[(f>>8&7)-1]||'');const up=(f&1)&&(f&8),run=Math.hypot(r.vel.x,r.vel.z)>5.4;r.plate.visible=!!(f&8);
   if(up)s.kind='scudato';else{s.kind='giocatore';s.b.ext.position.set(0,.02,-.24);s.b.ext.rotation.set(0,Math.PI,0);} // carried on the back when it is not raised
-  if(f&64){r.shT=time;if(w.rocket)s.fk=Math.max(s.fk,.8);}
+  if(f&64){r.shT=time;if(w.rocket||w.gl)s.fk=Math.max(s.fk,.8);}
   if(f&128&&r.sl<=0)r.sl=1;r.sl=Math.max(0,r.sl-dt/.34);s.sl=r.sl;
   u.low=run?0:.5; // weapon low while running, half way when walking, at the shoulder to aim and just after a shot
-  u.fl=(r.crouch>.5?1:0)|(f&16||up||time-r.shT<.7?2:0)|(f&32?4:0)|(f&64&&!w.rocket?8:0)|(f&2?32:0)|((Math.round((clamp(r.pitch,-.95,.95)+1)*31.5)&63)<<8);
+  u.fl=(r.crouch>.5?1:0)|(f&16||up||time-r.shT<.7?2:0)|(f&32?4:0)|(f&64&&!w.rocket&&!w.gl?8:0)|(f&2?32:0)|((Math.round((clamp(r.pitch,-.95,.95)+1)*31.5)&63)<<8);
   infAnim(u,dt);
 }

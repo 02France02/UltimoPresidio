@@ -1,9 +1,9 @@
 /* ================================================================== PICKUPS */
 const pickups=[];let pkId=0;
 const PKC={ // radar colour of the pickups (weapons not listed: yellow)
-  med:'#5fe08a',ammo:'#ffd24a',shield:'#46c8ff',adren:'#ffa020',armor:'#fff2a0',wshotgun:'#ff9a3a',wshield:'#7ab8ff',wgren:'#7aff8a',wrifle:'#ffe27a',wpistol:'#ffe27a',wknife:'#ffe27a',wsmg:'#ffd24a',wcarbine:'#ffd24a',wsniper:'#d0b0ff',wlmg:'#ff9a3a',wmagnum:'#ffd24a',wlauncher:'#ff6a4a',wflash:'#e8f4ff',wsmoke:'#b8c4c8'};
+  med:'#5fe08a',ammo:'#ffd24a',shield:'#46c8ff',adren:'#ffa020',armor:'#fff2a0',wshotgun:'#ff9a3a',wshield:'#7ab8ff',wgren:'#7aff8a',wrifle:'#ffe27a',wpistol:'#ffe27a',wknife:'#ffe27a',wsmg:'#ffd24a',wcarbine:'#ffd24a',wsniper:'#d0b0ff',wlmg:'#ff9a3a',wmagnum:'#ffd24a',wlauncher:'#ff6a4a',wflash:'#e8f4ff',wsmoke:'#b8c4c8',wdmr:'#d0b0ff',wxbow:'#d0b0ff',wminig:'#ff9a3a',wauto12:'#ff9a3a',wsawed:'#ff9a3a',wglaunch:'#ff6a4a',wmolo:'#ff8a3a'};
 const KIND_OF=W.map(w=>'w'+w.id),WK={};KIND_OF.forEach((k,i)=>{WK[k]=i;}); // pickup kind of a weapon <-> index in W
-const DROPW=['wshotgun','wshield','wgren','wsmg','wcarbine','wmagnum','wlmg','wsniper','wflash','wsmoke','wgren']; // weapons that enemies may drop
+const DROPW=['wshotgun','wshield','wgren','wsmg','wcarbine','wmagnum','wlmg','wsniper','wflash','wsmoke','wgren','wbull','wpdw','wmpist','wdmr','wauto12','wsawed','wmolo']; // weapons that enemies may drop
 const wBeam=M.beam.clone();wBeam.opacity=.05; // thin enough to see the weapon inside
 const pkGeo={},pkg=(t,...a)=>pkGeo[t+a]||(pkGeo[t+a]=t==='CYZ'?CYZ(...a):new THREE[t](...a)); // shapes of the pickups: made once
 function spawnPickup(kind,x,z,keep,exact){
@@ -26,7 +26,7 @@ function spawnPickup(kind,x,z,keep,exact){
     mk(pkg('CYZ',.008,.12,6),M.steel,0,.15,.2);
     mk(bx(.1,.1,.02),M.steel,0,.15,-.17);
   }else if(kind[0]==='w'){fh=.62; // the weapon itself turns above a low case with a coloured strip, under a light column
-    mk(bx(.72,.12,.3),M.frame,0,.06,0,g);mk(bx(.74,.025,.32),kind==='wshotgun'||kind==='wlmg'||kind==='wlauncher'?M.glowO:kind==='wshield'||kind==='wsniper'||kind==='wflash'?M.glowB:kind==='wgren'||kind==='wsmoke'?M.glowG:M.glowY,0,.125,0,g);
+    mk(bx(.72,.12,.3),M.frame,0,.06,0,g);mk(bx(.74,.025,.32),['wshotgun','wlmg','wlauncher','wauto12','wminig','wsawed','wglaunch','wmolo'].includes(kind)?M.glowO:['wshield','wsniper','wflash','wdmr','wxbow'].includes(kind)?M.glowB:kind==='wgren'||kind==='wsmoke'?M.glowG:M.glowY,0,.125,0,g);
     const w=W[WK[kind]],c=w.g.clone();c.visible=true;c.position.set(0,0,0);c.rotation.set(0,0,.12);w.g.children.forEach((q,i)=>{if(q===w.rh||q===w.lh)c.children[i].visible=false;else if(w.hideAds&&w.hideAds.includes(q))c.children[i].visible=true;});
     c.traverse(o=>{if(o.name==='mflash')o.visible=false;if(o.isMesh){o.frustumCulled=true;o.castShadow=!TOUCH&&!o.material.transparent;}});
     const p=new THREE.Group();p.add(c);p.scale.setScalar(w.grenade?2.4:w.cls==='pistola'||w.melee?1.7:1.2);c.position.z=w.grenade||w.melee?0:.16;fl.add(p);
@@ -51,9 +51,9 @@ function pickupApply(k,wst){
   else if(k==='armor'){player.armor=Math.min(3,player.armor+1);player.shield=Math.min(shieldMax(),player.shield+25);feed(ARM_NAME[player.armor]);
     banner(ARM_NAME[player.armor],'−'+Math.round(armCut()*100)+'% danni · scudo massimo '+shieldMax(),2.4);SND.armor();}
   else if(k[0]==='w'){const i=WK[k],w=W[i];
-    if(inv.includes(i)){w.reserve=Math.min(w.resMax,w.reserve+w.mag*2);feed('Munizioni · '+w.short);}
+    if(inv.includes(i)){w.reserve=Math.min(w.resMax,w.reserve+(w.pack||w.mag)*2);feed('Munizioni · '+w.short);}
     else{inv[freeSlot()]=i;initWeapon(i,wst);feed(w.name);hudWeapon();}}
-  else{for(const w of ownedW())if(w.reserve<w.resMax)w.reserve=Math.min(w.resMax,w.reserve+Math.ceil(w.mag*(w.key==='shotgun'?2:w.mag>60?.8:w.mag===1?1:2)));feed('Munizioni');}
+  else{for(const w of ownedW())if(w.reserve<w.resMax)w.reserve=Math.min(w.resMax,w.reserve+Math.ceil(w.pack||w.mag*(w.key==='shotgun'?2:w.mag>60?.8:w.mag===1?1:2)));feed('Munizioni');}
   SND.pickup();
 }
 const enc=v=>isFinite(v)?v:-1,dec=v=>v<0?Infinity:v; // Infinity does not survive JSON
@@ -87,7 +87,7 @@ function updatePickups(dt){
     if(!isGuest()&&(take||p.t>p.life)){scene.remove(p.g);pickups.splice(i,1);}}
 }
 // after each wave: supplies inside two bunkers, plus armor every even wave
-const MAPW=[['wshotgun','wlmg','wsniper'],['wshield','wlauncher'],['wgren','wflash','wsmoke']]; // what may appear in each of the three bunkers
+const MAPW=[['wshotgun','wlmg','wsniper','wdmr','wauto12','wminig'],['wshield','wlauncher','wglaunch','wxbow'],['wgren','wflash','wsmoke','wmolo']]; // what may appear in each of the three bunkers
 function placeMapWeapons(){ // one weapon crate per bunker (host / single player; re-created every wave if missing)
   MAPW.forEach((l,bi)=>{
     if(pickups.some(p=>p.spot===bi))return;let b=bunkers[bi];if(!b||b.down)b=bunkers.find(x=>!x.down);if(!b)return;

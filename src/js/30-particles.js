@@ -121,7 +121,7 @@ const rings=[0,1,2].map(()=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1)
 function addRing(x,y,z,r){const q=rings[ringI++%rings.length];q.m.position.set(x,y+.03,z);q.r=r;q.t=0;q.m.visible=true;}
 
 /* Lasting fires, for the maps: addFire(x,y,z,scale) in build() (or during a match); returns {off()}. Flames, glow on the ground, smoke; the nearest one also gives light. All gone when the map changes. */
-const FIRES=[],FIRE_MAX=24;
+const FIRES=[],FIRE_MAX=42;
 const fireM=(()=>{const p=[],w=[];for(let k=0;k<3;k++)for(const [x,y] of [[-.5,0],[.5,0],[.5,1],[-.5,0],[.5,1],[-.5,1]]){p.push(x,y,0);w.push(k);}
   const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('part',new THREE.Float32BufferAttribute(w,1));g.setAttribute('iF',new THREE.InstancedBufferAttribute(new Float32Array(FIRE_MAX*4),4));g.instanceCount=0;
   const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{uTime:{value:0},uNz:{value:T.wet},uG:{value:GR}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,

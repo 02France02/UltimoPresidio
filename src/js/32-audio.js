@@ -71,6 +71,15 @@ const SHOTS={
   pistol:{len:.55,crack:[1.0,.008],body:[1.2,4800,820,.040],thump:[.75,215,78,.044],tail:[.30,.14],drive:1.5,vol:.68,mech:[.030,3300,.10]},
   magnum:{len:1.2,crack:[1.3,.013],body:[1.8,5600,380,.085],thump:[1.4,150,40,.110],tail:[.70,.33],drive:2.1,vol:1.0},
   launcher:{len:1.5,crack:[.35,.030],body:[1.8,2100,260,.260],thump:[1.5,96,30,.180],tail:[.80,.45],drive:1.6,vol:1.0},
+  bull:{len:.65,crack:[1.0,.008],body:[1.35,5800,620,.048],thump:[.85,180,60,.050],tail:[.42,.17],drive:1.65,vol:.72,mech:[.036,2900,.13]},
+  dmr:{len:1.15,crack:[1.3,.012],body:[1.7,6400,420,.080],thump:[1.2,145,42,.090],tail:[.75,.33],drive:2.0,vol:.95,mech:[.050,2300,.11]},
+  pdw:{len:.42,crack:[.85,.005],body:[1.0,5000,980,.026],thump:[.5,250,105,.028],tail:[.20,.10],drive:1.4,vol:.54,mech:[.024,3900,.15]},
+  auto12:{len:1.0,crack:[.8,.015],body:[2.0,3600,280,.095],thump:[1.5,125,40,.105],tail:[.60,.26],drive:2.2,vol:.95,mech:[.060,1700,.14]},
+  minig:{len:.5,crack:[.75,.008],body:[1.4,4600,460,.050],thump:[1.0,150,52,.052],tail:[.34,.15],drive:1.8,vol:.62},
+  xbow:{len:.4,crack:[.30,.004],body:[.7,1700,420,.030],thump:[.8,150,72,.050],tail:[.05,.05],drive:1.1,vol:.5,mech:[.012,1300,.35]},
+  mpist:{len:.42,crack:[.95,.006],body:[1.05,4700,900,.030],thump:[.6,235,92,.034],tail:[.22,.11],drive:1.45,vol:.58,mech:[.026,3600,.12]},
+  sawed:{len:1.35,crack:[1.0,.018],body:[2.4,4200,220,.130],thump:[1.8,112,33,.140],tail:[.85,.36],drive:2.5,vol:1.1},
+  glaunch:{len:.7,crack:[.20,.010],body:[1.2,1100,240,.075],thump:[1.6,150,52,.100],tail:[.25,.16],drive:1.4,vol:.85,mech:[.090,1500,.18]},
   quiet:{len:.32,crack:[.22,.006],body:[.9,2300,600,.038],thump:[.55,170,80,.030],tail:[.08,.06],drive:1.1,vol:.46,mech:[.022,2900,.20]},
 };
 const FOLEY={ // little mechanical sounds: hits [time, Hz, decay, gain, noise share]; slide [from s, to s, Hz, gain]

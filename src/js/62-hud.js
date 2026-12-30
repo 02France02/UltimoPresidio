@@ -14,6 +14,17 @@ const WICON={ // weapon silhouettes, box 64x24, muzzle to the right
   launcher:'M2 6.500L8 5H22V3H29V5H52L59 2.500L63 7.500L59 12.500L52 10.500H37L36 17.500H31.500L32 10.500H25L23.500 16.500H19L20 10.500H8L2 9Z',
   flash:'M28 2H38L41 7L38.500 8L37 5H36V7H38V21H26V7H28ZM29 10.500V13H35V10.500ZM29 15V17.500H35V15Z',
   smoke:'M25 2H35L38 7L35.500 8L34 5H33V7H35V21H23V7H25ZM41 9A3.500 3.500 0 1 0 46 6A4 4 0 1 1 51 11A3.500 3.500 0 1 1 45.500 14A3.500 3.500 0 0 1 41 9Z',
+  bull:'M3 8L6 6H22L24 3.500H34L35 6H45L48 8H57V7H61V10.500H48L44 12H40L38 14L36 12.500L32 19H27.500L29 13H21L23 22H16L14.500 13H3Z',
+  dmr:'M0 9L9 7.500L12 6H20V4H22V2H34V4H32V6H46V7.500H60V6.500H64V10H46V12H34L35 18.500H28.500L28 12.500H22L20 19H15L17 12.500H12L1 16.500Z',
+  pdw:'M9 8L12 6V3.500H44V6L47 8H54V10.500H47L43 13L41 20H36.500L36 14H31L27.500 21H22.500L24 13.500L17 14L15 17.500H9Z',
+  auto12:'M1 7.500H11L13 5.500H46V7H60V11H46V12.500H38.500A6 6 0 1 1 28 13H22L20 19.500H15L17 13H12V10H4.500V16.500H1Z',
+  minig:'M8 11L12 8H18L20 3H34L36 8V7H60V9H62V10.500H60V12H62V13.500H60V15.500H37L35 17.500H30V22H20V16.500L17.500 21H13L15 15.500H10ZM22 5L21 8H33L32 5Z',
+  xbow:'M1 9L12 8L14 6.500H20V4H34V6.500H36V8H48L50 1.500L53 2L52 8.500L60 9.500V11H52L53 18.500L50 19L48 11.500H38L37 17.500H33L32.500 12H23L21 18.500H16.500L18 12H13L2 16.500Z',
+  mpist:'M13 5.500H44V7H53V11H44V12L43 18.500H38.500L38 12.500H32L31 15H27L26 22.500H18.500L19.500 12L13 11Z',
+  sawed:'M12 8L15 5.500H26L27 5H57V10.500H44L42 12.500H30L28.500 15H24L23 13.500L17 22L10 19.500L15 13Z',
+  axe:'M3 13.500L4 10.500H44V8L41 3Q50 0 58 3L55 8V10.500H58V14H54L52 20L48 14H4Z',
+  glaunch:'M1 6.500H12L14 5H23V3.500H36V5.500H38V6.500H56V12H42L41 18.500H36.500L37 15.500H36V16.500H23V15L21 20.500H16L18 14H13V9.500H4.500V16H1Z',
+  molo:'M29 1.500L33 3L38 1.500L36.500 5H35V8.500Q38.500 10 38.500 13V22.500H26.500V13Q26.500 10 30 8.500V5ZM29 14.500V18.500H36V14.500Z',
 };
 const GICON={ // glyphs, box 24x24
   heal:'M9 3H15V9H21V15H15V21H9V15H3V9H9Z',skull:'M12 2A9 9 0 0 0 3 11Q3 15 6.500 17V21H17.500V17Q21 15 21 11A9 9 0 0 0 12 2ZM8.500 9A2.200 2.200 0 1 1 8.490 9ZM15.500 9A2.200 2.200 0 1 1 15.490 9ZM11 15H13L12 13Z',
@@ -24,7 +35,7 @@ const GICON={ // glyphs, box 24x24
   box:'M3 7L12 3L21 7V17L12 21L3 17ZM11 11.500V18L5 15.300V9ZM13 11.500V18L19 15.300V9Z',flame:'M13 1Q14 7 18 10Q21 14 18 18.500Q16 22 12 22.500Q6 22 5 16Q5 11 9 8Q9 11 11 12Q13 7 13 1Z',medal:'M7 1H17L14.500 8.500A7 7 0 1 1 9.500 8.500Z',
   flag:'M5 2H7V3.500H20L16.500 8.500L20 13.500H7V22.500H5Z',chev:'M12 3L22 12V17L12 8L2 17V12ZM12 11L22 20V22L12 16L2 22V20Z',
 };
-const SQ=/^(gren|flash|smoke)$/,wSvg=id=>'<svg viewBox="'+(SQ.test(id)?'20 0 26':'0 0 64')+' 24"><path fill-rule="evenodd" d="'+(WICON[id]||WICON.rifle)+'"/></svg>';   // weapon icon as markup
+const SQ=/^(gren|flash|smoke|molo)$/,wSvg=id=>'<svg viewBox="'+(SQ.test(id)?'20 0 26':'0 0 64')+' 24"><path fill-rule="evenodd" d="'+(WICON[id]||WICON.rifle)+'"/></svg>';   // weapon icon as markup
 const gSvg=k=>'<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="'+(GICON[k]||GICON.star)+'"/></svg>';
 const _p2={};function drawIcon(c,d,x,y,w,vb,col){const p=_p2[d]||(_p2[d]=new Path2D(d));c.save();c.translate(x,y);c.scale(w/vb,w/vb);c.fillStyle=col;c.fill(p,'evenodd');c.restore();} // same icon on a canvas
 const skGlyph=k=>{k=String(k||'');for(const [r,g] of [[/cur|med|heal|soin|ripr/,'heal'],[/torr|turr|sentin/,'turret'],[/scud|shield|armor|corazz|barr/,'shield'],[/ombra|occult|mimet|invis|cloak/,'ghost'],[/scan|radar|sonar|uav|vist|occhi/,'eye'],[/scatt|dash|corsa|sprint|adren/,'run'],[/riforn|cass|ammo|suppl|muniz/,'box'],[/foc|mira|aim|conc|fiato/,'target'],[/furia|rage|fire|fuoc|incend/,'flame']])if(r.test(k))return g;return 'bolt';}; // ability id -> glyph
@@ -69,7 +80,7 @@ NETA.kf=(by,k,v,foe,head)=>{if(by!==MP.id)kfAdd(k,v,!!foe,!!head);};
 // ---- weapon block
 function slotLabel(i){return inv[i]>=0?W[inv[i]].short:'—';}
 function updateSlotLabels(){document.querySelectorAll('#slots span').forEach((s,i)=>{const h=(KB['w'+(i+1)][0]?keyName(KB['w'+(i+1)][0]):'')+(inv[i]>=0?wSvg(W[inv[i]].id):' —');if(s._h!==h){s._h=h;s.innerHTML=h;}});setTxt('skk',keyName(KB.skill[0]||KB.skill[1]));setTxt('grk',keyName(KB.gren[0]||KB.gren[1]));}
-const XH={rifle:'rifle',carbine:'rifle',smg:'smg',lmg:'lmg',shotgun:'shotgun',sniper:'sniper',launcher:'launcher'},xhair=w=>'x-'+(w.melee?'melee':w.grenade?'throw':XH[w.id]||'pistol');
+const XH={rifle:'rifle',carbine:'rifle',smg:'smg',lmg:'lmg',shotgun:'shotgun',sniper:'sniper',launcher:'launcher',bull:'rifle',dmr:'rifle',pdw:'smg',mpist:'smg',auto12:'shotgun',sawed:'shotgun',minig:'lmg',glaunch:'launcher'},xhair=w=>'x-'+(w.melee?'melee':w.grenade?'throw':XH[w.id]||'pistol');
 const throwSlot=()=>{const g=IDX.gren;return inv.includes(g)?W[g]:W[inv.find(i=>i>=0&&W[i].grenade)]||null;}; // grenades carried (frag first)
 function hudWeapon(){
   const slot=inv.indexOf(curW),w=W[curW];setTxt('wname',w.name);setHtml('wic',wSvg(w.id));
@@ -178,7 +189,7 @@ function hudDamage(dt){
 }
 const gw={d:99,a:0}; // nearest live grenade (g.k: 1 flash, 2 and 4 smoke, 3 rocket)
 function hudGrenades(){
-  gw.d=99;for(const g of grenades){if(g.k===1||g.k===2||g.k===4||(g.k===3&&g.owner===me()))continue;const p=g.m.position,d=Math.hypot(p.x-player.pos.x,p.z-player.pos.z);if(d<8&&d<gw.d&&Math.abs(p.y-player.pos.y)<4){gw.d=d;const tx=p.x-player.pos.x,tz=p.z-player.pos.z,s=Math.sin(player.yaw),c=Math.cos(player.yaw);gw.a=Math.atan2(tx*c-tz*s,-tx*s-tz*c);}}
+  gw.d=99;for(const g of grenades){if(g.k===1||g.k===2||g.k===4||g.k===7||((g.k===3||g.k>4)&&g.owner===me()))continue;const p=g.m.position,d=Math.hypot(p.x-player.pos.x,p.z-player.pos.z);if(d<8&&d<gw.d&&Math.abs(p.y-player.pos.y)<4){gw.d=d;const tx=p.x-player.pos.x,tz=p.z-player.pos.z,s=Math.sin(player.yaw),c=Math.cos(player.yaw);gw.a=Math.atan2(tx*c-tz*s,-tx*s-tz*c);}}
   const on=gw.d<8;setCss('gwarn','opacity',on?(Math.sin(time*18)>-.3?1:.55):0);if(on&&!VR.on){const r=Math.min(vpW,vpH)*.27;$('gwarn').style.transform='translate('+Math.round(Math.sin(gw.a)*r)+'px,'+Math.round(-Math.cos(gw.a)*r)+'px)';setTxt('gwd',Math.round(gw.d)+' m');}
 }
 // blood at the edges when health is low: one picture made at start
