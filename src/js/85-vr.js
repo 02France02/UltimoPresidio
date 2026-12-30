@@ -214,7 +214,7 @@ const SELS={foes:[['both','Droni e soldati'],['drones','Solo droni'],['soldiers'
 const vrName=()=>{let n=null;try{n=localStorage.getItem('up_name');}catch(_){}return n||'Giocatore VR';};
 // registries of the other files (missions, classes, profile): the menu works without them too
 const vrMis=()=>typeof MISSIONS==='undefined'?[]:MISSIONS,vrDone=id=>typeof PROF==='undefined'?0:+(PROF.done||{})[id]||0,vrCls=()=>typeof CLASSES==='undefined'?[]:Object.entries(CLASSES).map(([id,c])=>Object.assign({id},c));
-const misOpenV=i=>i===0||vrDone(vrMis()[i-1].id)>0,lvlV=()=>typeof PROF==='undefined'?1:PROF.lvl||1,mapOf=id=>MAPS[id]||Object.values(MAPS)[0];
+const misOpenV=i=>missionOpen(vrMis(),i),lvlV=()=>typeof PROF==='undefined'?1:PROF.lvl||1,mapOf=id=>MAPS[id]||Object.values(MAPS)[0];
 const vrModes=mp=>Object.keys(MODES).filter(k=>mp?(k!=='camp'||vrMis().length):k!=='duel'&&k!=='camp');
 const MAPC={deposito:['#c9762c','#4a2410'],citta:['#3c5f9a','#1a1440'],artico:['#8fc3d8','#34586e'],deserto:['#d9a951','#7a4a1c'],strade:['#7fb2d9','#b8683c']};
 const UO='#ffb866',UGR='#aebac2',UL='#ffe2ba';
@@ -244,7 +244,7 @@ function uiDrawMp(){
     const S=vrUI.mp||(vrUI.mp={mode:'coop',map:game.sel.map,mission:vrMis().length?vrMis()[0].id:null}),ms=vrModes(true),camp=S.mode==='camp',maps=Object.keys(MAPS),mis=vrMis();if(!MODES[S.mode])S.mode='coop';if(!MAPS[S.map])S.map=maps[0];
     uiText('CREA UNA STANZA',60,150,26,UO,'left',true);
     uiPick(60,166,500,'Modalità',MODES[S.mode].name||S.mode,()=>{S.mode=uiSwap(ms,S.mode,-1);},()=>{S.mode=uiSwap(ms,S.mode,1);});
-    if(camp){const o=mis.filter((m,i)=>misOpenV(i)).map(m=>m.id);uiPick(60,272,500,'Missione',(mis.find(m=>m.id===S.mission)||mis[0]).name,()=>{S.mission=uiSwap(o,S.mission,-1);},()=>{S.mission=uiSwap(o,S.mission,1);});}
+    if(camp){const o=mis.filter((m,i)=>misOpenV(i)).map(m=>m.id);uiPick(60,272,500,'Missione',(m=>campOf(m).name+' '+m.n+': '+m.name)(mis.find(m=>m.id===S.mission)||mis[0]),()=>{S.mission=uiSwap(o,S.mission,-1);},()=>{S.mission=uiSwap(o,S.mission,1);});}
     else uiPick(60,272,500,'Mappa',MAPS[S.map].name,()=>{S.map=uiSwap(maps,S.map,-1);},()=>{S.map=uiSwap(maps,S.map,1);});
     uiSel(60,378,500,'Difficoltà','diff');uiSel(60,484,500,'Durata','dur');
     uiBtn(60,610,500,92,'CREA STANZA',()=>mpGo({t:'create',name:vrName(),dur:+$('dur').value,mode:S.mode,map:camp?(mis.find(m=>m.id===S.mission)||mis[0]).map:S.map,mission:camp?S.mission:null,foes:$('foes').value,diff:$('diff').value}),{prim:1,fs:38});
@@ -277,13 +277,14 @@ const UIS={ // screens
     it.forEach((q,i)=>uiBtn(660,60+i*100,560,88,q[0],()=>uiOpen(q[2]),{al:'left',ic:q[1],sub:q[3],fs:34}));uiBtn(660,60+it.length*100,560,72,'Esci dalla VR',vrLeave,{fs:28});
   },
   camp(){
-    uiHead('CAMPAGNA','main');const l=vrMis();uiText(l.reduce((a,m)=>a+vrDone(m.id),0)+' / '+l.length*3,960,68,34,UL,'right',true);drawIcon(uiCx,GICON.star,970,48,38,24,UO);
-    l.slice(0,8).forEach((m,i)=>{const x=60+(i%4)*294,y=140+((i/4)|0)*312,op=misOpenV(i),k=MAPC[m.map]||['#667','#223'];
-      uiBtn(x,y,278,296,'',()=>{vrUI.mis=i;uiOpen('brief');},{off:!op,draw:(c,hv)=>{const g=c.createLinearGradient(0,y,0,y+150);g.addColorStop(0,op?k[0]:'#2a3238');g.addColorStop(1,op?k[1]:'#151a1e');c.fillStyle=g;c.fillRect(x+6,y+6,252,146);vTxt(c,i+1,x+24,y+72,96,op?'rgba(255,255,255,.92)':'rgba(255,255,255,.25)','left',true);
-        const col=hv?'#14110c':op?'#fff':'#77828a';vWrap(c,op?m.name:'Bloccata',x+20,y+182,240,29,32,2,col,'left',true);vTxt(c,op?mapOf(m.map).name:'Completa la '+i,x+20,y+(op?244:218),22,hv?'#3a2c18':UGR,'left',false,240);if(op)uiStars(x+20,y+258,vrDone(m.id),26);}});});
+    uiHead('CAMPAGNA','main');const all=vrMis(),c=vrUI.camp||(vrUI.camp=(all.find(m=>m.id===game.sel.mission)||all[0]).c),l=all.filter(m=>m.c===c);uiText(l.reduce((a,m)=>a+vrDone(m.id),0)+' / '+l.length*3,960,68,34,UL,'right',true);drawIcon(uiCx,GICON.star,970,48,38,24,UO);
+    CAMPAIGNS.forEach((q,i)=>uiBtn(60+i*392,118,376,60,q.name,()=>{vrUI.camp=q.id;uiDraw();},{sel:q.id===c,fs:28}));
+    l.slice(0,8).forEach((m,j)=>{const x=60+(j%4)*294,y=192+((j/4)|0)*300,i=all.indexOf(m),op=misOpenV(i),k=MAPC[m.map]||['#667','#223'];
+      uiBtn(x,y,278,290,'',()=>{vrUI.mis=i;uiOpen('brief');},{off:!op,draw:(c,hv)=>{const g=c.createLinearGradient(0,y,0,y+150);g.addColorStop(0,op?k[0]:'#2a3238');g.addColorStop(1,op?k[1]:'#151a1e');c.fillStyle=g;c.fillRect(x+6,y+6,252,146);vTxt(c,m.n,x+24,y+72,96,op?'rgba(255,255,255,.92)':'rgba(255,255,255,.25)','left',true);
+        const col=hv?'#14110c':op?'#fff':'#77828a';vWrap(c,op?m.name:'Bloccata',x+20,y+182,240,29,32,2,col,'left',true);vTxt(c,op?mapOf(m.map).name:'Completa la '+(m.n-1),x+20,y+(op?244:218),22,hv?'#3a2c18':UGR,'left',false,240);if(op)uiStars(x+20,y+258,vrDone(m.id),26);}});});
   },
   brief(){
-    const m=vrMis()[vrUI.mis||0];if(!m){vrUI.screen='main';UIS.main();return;}uiHead((m.n||vrUI.mis+1)+'. '+String(m.name).toUpperCase(),'camp');uiStars(60,122,vrDone(m.id),34);uiText(mapOf(m.map).name,190,140,28,UGR);
+    const m=vrMis()[vrUI.mis||0];if(!m){vrUI.screen='main';UIS.main();return;}vrUI.camp=m.c;uiHead(m.n+'. '+String(m.name).toUpperCase(),'camp');uiStars(60,122,vrDone(m.id),34);uiText(mapOf(m.map).name,190,140,28,UGR);
     const n=vWrap(uiCx,m.brief||'',60,196,1160,30,39,5,'#e8eef2');let y=196+n*39+22;uiText('OBIETTIVI',60,y,26,UO,'left',true);y+=42;
     (m.objs||[]).slice(0,6).forEach(o=>{uiCx.fillStyle=UO;uiCx.fillRect(62,y-5,10,10);uiText(o,90,y,28,'#fff','left',false,620);y+=40;});if(m.bonus&&m.bonus.t){drawIcon(uiCx,GICON.star,56,y-12,24,24,UO);uiText(m.bonus.t,90,y,26,UL,'left',false,620);}
     uiSel(760,Math.min(430,196+n*39+10),460,'Difficoltà','diff');uiText((m.xp||0)+' XP · '+(m.cr||0)+' crediti',760,590,28,UL);uiBtn(760,630,460,104,'INIZIA MISSIONE',()=>vrPlay({mode:'camp',map:m.map,mission:m.id}),{prim:1,fs:40});
@@ -336,7 +337,7 @@ const UIS={ // screens
     uiText(String(E.h3||'').toUpperCase(),640,86,32,UO,'center',true,1100);uiText(E.h1||'',640,158,76,E.win===false?'#ff9284':'#fff','center',true,1160);if(E.stars)uiStars(640-114,206,E.stars,72);
     let y=E.stars?326:250;(E.lines||[]).map(pl).filter(Boolean).slice(0,4).forEach(t=>{uiText(t,640,y,31,'#e8eef2','center',false,1100);y+=44;});
     if(E.xp||E.cr){uiCx.fillStyle='rgba(255,184,102,.12)';uiCx.fillRect(290,498,700,86);uiText('+'+(E.xp||0)+' XP',465,541,46,UO,'center',true);uiText('+'+(E.cr||0)+' crediti',800,541,40,UL,'center',true);}
-    const l=vrMis(),ni=game.mode==='camp'&&E.win&&!MP.on?l.findIndex(m=>m.id===game.mission)+1:0;if(ni&&l[ni]){uiBtn(60,624,370,104,'RIPETI',()=>{uiClose();startGame();},{fs:32});uiBtn(450,624,440,104,'PROSSIMA MISSIONE',()=>{quitToMenu();vrUI.mis=ni;uiOpen('brief');},{prim:1,fs:34});uiBtn(910,624,310,104,'MENU',vrQuit,{fs:32});return;}
+    const l=vrMis(),nx=game.mode==='camp'&&E.win&&!MP.on&&nextMission(game.mission),ni=nx?l.indexOf(nx):0;if(ni&&l[ni]){uiBtn(60,624,370,104,'RIPETI',()=>{uiClose();startGame();},{fs:32});uiBtn(450,624,440,104,'PROSSIMA MISSIONE',()=>{quitToMenu();vrUI.mis=ni;uiOpen('brief');},{prim:1,fs:34});uiBtn(910,624,310,104,'MENU',vrQuit,{fs:32});return;}
     if(!MP.on)uiBtn(180,624,440,104,'GIOCA ANCORA',()=>{uiClose();startGame();},{fs:36});uiBtn(MP.on?420:660,624,440,104,'TORNA AL MENU',vrQuit,{prim:1,fs:36});
   },
 };

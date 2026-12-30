@@ -69,6 +69,13 @@ const PK={
   pod:{box:[1.5,1.9,1.5],make(){const g=parts('pod',()=>{const l=[['frame',new THREE.CylinderGeometry(.78,.86,.2,8),0,.1,0],['olive',new THREE.CylinderGeometry(.66,.74,1.3,8),0,.85,0],['shell',new THREE.CylinderGeometry(.4,.68,.4,8),0,1.7,0],['steel',CYY(.05,.5,8),0,2.05,0],['hazard',new THREE.CylinderGeometry(.735,.745,.14,8),0,.36,0],['orange',new THREE.CylinderGeometry(.685,.69,.05,8),0,1.32,0]];
         for(let i=0;i<4;i++){const a=i*Math.PI/2+.4;l.push(['frame',B(.1,1.1,.3),Math.cos(a)*.78,.62,Math.sin(a)*.78,0,-a,0]);}return l;});g.a=0;return g;},
     upd(g,st,v,dt){g.a+=dt*(st?0:15);while(g.a>1){g.a--;smoke.add(g.position.x+rand(-.2,.2),2.3,g.position.z+rand(-.2,.2),rand(.1,.6),rand(1.6,2.6),rand(-.2,.3),rand(2.2,3.8),.45,2.6,.8,.3,.05,.75,-.1,.35);}}},
+  bomba:{box:[1.3,.95,.8],make(){const g=parts('bomba',()=>{const l=[['frame',B(1.3,.1,.8),0,.05,0],['olive',B(1.16,.42,.66),0,.31,0],['hazard',B(1.18,.08,.68),0,.2,0],['shell',B(.62,.3,.1),0,.72,.2,-.25],['steel',B(.04,.2,.04),-.26,.6,.12],['steel',B(.04,.2,.04),.26,.6,.12]];
+      for(let i=0;i<5;i++)l.push(['tnt',CYZ(.075,.6,12),-.4+i*.2,.6,-.12],['off',CYZ(.077,.05,12),-.4+i*.2,.6,.02],['orange',B(.012,.012,.3),-.4+i*.2,.68,.05]);for(const s of[-1,1])l.push(['steel',B(.03,.1,.3),s*.62,.42,0]);return l;});
+      const c=document.createElement('canvas');c.width=128;c.height=56;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;g.sc={c,t};const m=new THREE.Mesh(new THREE.PlaneGeometry(.54,.236),new THREE.MeshBasicMaterial({map:t,color:new THREE.Color(1.9,1.9,1.9)}));m.position.set(0,.735,.2535);m.rotation.x=-.25;g.add(m);g.own=[m.geometry,m.material,t];g.k='';return g;},
+    upd(g,st,v){const k=st+'|'+v;if(k===g.k)return;g.k=k;const x=g.sc.c.getContext('2d'),col=st===2?'#5dff9a':st===1?'#ffb866':'#ff4a34';x.fillStyle='#120605';x.fillRect(0,0,128,56);x.fillStyle=col;x.font='bold 42px monospace';x.textAlign='center';x.fillText(st===2?'OK':fmtT(v),64,43);g.sc.t.needsUpdate=true;
+      const d=Math.hypot(g.position.x-player.pos.x,g.position.z-player.pos.z);if(st<2&&d<26)SND.beep(d+(v<15?0:6));}},
+  ost:{make(){return new THREE.Group();},upd(g,st,v,dt){if(!g.fig){const p=g.fig=st?vipFigure():townFigure();vipPose(p,1,0,0);g.add(p.g);g.own=[p.mesh.skeleton];}vipPose(g.fig,1,0,dt);}}, // a prisoner on the knees
+  van:{box:[2.1,2.3,4.5],make:()=>vanModel().g},
   flare:{make(){const g=parts('flare',()=>[['steel',CYY(.035,.3,8),0,.05,0,0,0,1.45],['green',SPH(.05,8),.17,.07,0]]);g.a=0;return g;},upd(g,st,v,dt){g.a+=dt*18;while(g.a>1){g.a--;smoke.add(g.position.x+rand(-.2,.2),.2,g.position.z+rand(-.2,.2),rand(.2,.9),rand(1.8,3.2),rand(-.3,.3),rand(2.8,4.8),.45,3.2,.07,.5,.14,.8,-.15,.3);if(Math.random()<.35)fire.add(g.position.x+.17,.12,g.position.z,rand(-1,1),rand(1,2.4),rand(-1,1),.35,.09,.02,.8,6,1.6,1,5,1);}}},
   cage:{make(){const g=parts('cage',()=>{const l=[];for(const a of[-1,1])for(const b of[-1,1])l.push(['frame',B(.22,.16,.22),a*1.2,.08,b*1.2],['shell',B(.12,2.3,.12),a*1.2,1.2,b*1.2],['red',B(.05,1.9,.02),a*1.2,1.25,b*1.2+b*.065]);
       l.push(['frame',B(2.6,.1,.12),0,2.38,1.2],['frame',B(2.6,.1,.12),0,2.38,-1.2],['frame',B(.12,.1,2.6),1.2,2.38,0],['frame',B(.12,.1,2.6),-1.2,2.38,0]);
@@ -107,8 +114,29 @@ ET.antenna={label:'Impianto',score:150,hp:1000,speed:0,range:[0,1],dmg:0,bspd:1,
   build:buildAntenna,anim:antAnim,
   upd(n,dt){antAnim(n,dt);const p=n.obj.position;if(n.hp<n.maxHp*.5&&Math.random()<dt*9)smoke.add(p.x+rand(-.3,.3),1.2,p.z+rand(-.3,.3),0,rand(1,1.8),0,rand(1.2,2.4),.3,1.6,.08,.08,.08,.55,-.3,.6);},
   die(n){const p=n.obj.position;if(!n.boomed){n.boomed=true;n.obj.visible=false;if(!isGuest())explode(new V3(p.x,1.2,p.z),5.5,45,n,0);spawnDebris(new V3(p.x,1.6,p.z),1.4,3,1.4,16,M.frame);}n.dying+=1/60;if(n.dying>2&&!isGuest())removeSoldier(n);}};
+// mezzo: the van of the convoys (front towards +z). It goes round the walls, through what is light, and is solid for the player
+const vanParts=()=>{const l=[['frame',B(1.9,.22,4.3),0,.5,0],['olive',B(2.05,1.35,2.75),0,1.32,-.75],['olive',B(2.0,.62,1.55),0,.94,1.4],['olive',B(1.9,.62,.95),0,1.52,1.06],['off',B(1.7,.44,.05),0,1.55,1.555,-.14],['frame',B(2.1,.08,2.85),0,2.02,-.75],['frame',B(2.1,.26,.2),0,.56,2.24],['steel',B(1.5,.3,.05),0,.92,2.2],['hazard',B(2.08,.13,.04),0,.6,2.35],['hazard',B(2.0,.13,.04),0,.62,-2.15],['frame',B(.05,1.1,.05),0,1.32,-2.14]];
+  for(const s of[-1,1]){l.push(['off',B(.04,.36,.6),s*.955,1.56,1.02],['orange',B(.26,.14,.04),s*.72,.96,2.19],['red',B(.16,.2,.04),s*.86,.95,-2.14],['shell',B(.05,.5,2.5),s*1.045,1.0,-.75],['frame',B(.06,.08,2.4),s*1.04,1.72,-.75],['steel',B(.05,.16,.22),s*1.08,1.5,1.42],['frame',B(.4,.4,1.0),s*.86,.72,1.45],['frame',B(.4,.4,1.0),s*.86,.72,-1.35]);for(let i=0;i<4;i++)l.push(['frame',B(.03,.5,.06),s*1.075,1.0,-1.8+i*.7]);l.push(['orange',B(.2,.08,.2),s*.6,2.1,.2]);}
+  l.push(['steel',B(1.5,.05,.05),0,2.12,-.3],['steel',B(1.5,.05,.05),0,2.12,-1.3],['shell',B(1.2,.16,.7),0,2.16,-.8]);return l;};
+function vanModel(){const g=parts('van',vanParts),wh=[];for(const x of[-.9,.9])for(const z of[1.45,-1.35]){const w=parts('vanw',()=>[['off',CYZ(.4,.26,18),0,0,0,0,Math.PI/2],['steel',CYZ(.2,.28,8),0,0,0,0,Math.PI/2],['frame',B(.29,.3,.06)]]);w.position.set(x,.4,z);g.add(w);wh.push(w);}return {g,wh,hk:0,hd:1};}
+const vanAnim=(n,dt)=>{const p=n.obj.position,sn=Math.sin(n.yaw),cs=Math.cos(n.yaw);for(const w of n.s.wh)w.rotation.x+=(n.vel.x*sn+n.vel.z*cs)*dt/.4;
+  if(!n.alive||!player.alive||player.pos.y>2)return;const x=player.pos.x-p.x,z=player.pos.z-p.z,f=x*sn+z*cs,l=x*cs-z*sn,a=1.45-Math.abs(l),b=2.65-Math.abs(f);if(a<=0||b<=0)return; // inside the box: out by the shortest way
+  const u=a<b?Math.sign(l||1)*a:0,v=a<b?0:Math.sign(f||1)*b;player.pos.x+=cs*u+sn*v;player.pos.z+=-sn*u+cs*v;};
+ET.mezzo={label:'Furgone',noTag:true,score:0,hp:2600,speed:2.7,range:[0,1],dmg:0,bspd:1,burst:[0,0],burstDt:1,cd:[9,9],acc:1,sight:0,still:true,metal:true,r:1.3,h:2.2,hit:[[.8,1.1,1],[1.6,1,1]],
+  build:vanModel,anim:vanAnim,init(n){n.soft=new Set();n.crush=c=>n.soft.has(c);n.sfT=n.stk=0;},
+  upd(n,dt){const p=n.obj.position,g=n.goal,go=n.go&&g;let v=0;
+    if(go){if(n.gx!==g[0]||n.gz!==g[1]||!n.path){const r=navPath(p.x,p.z,g[0],g[1],1.3);if(r){n.path=r;n.pi=0;n.gx=g[0];n.gz=g[1];}}
+      if((n.sfT-=dt)<=0){n.sfT=.2;n.soft.clear();for(const b of breakables)if(b.alive&&b.minR<5){for(const c of b.cols)n.soft.add(c);if(b.pos.y<2.5&&Math.hypot(b.pos.x-p.x,b.pos.z-p.z)<1.7+b.rad*.6)wkBreak(b);}for(const b of barrels.slice())if(!b.dead){n.soft.add(b.collider);if(Math.hypot(b.pos.x-p.x,b.pos.z-p.z)<2){removeBarrel(b);barrelFx(b);}}}
+      if(n.path){while(n.pi<n.path.length-2&&Math.hypot(n.path[n.pi]-p.x,n.path[n.pi+1]-p.z)<1.5)n.pi+=2;
+        const a=angDiff(Math.atan2(n.path[n.pi]-p.x,n.path[n.pi+1]-p.z),n.yaw);n.yaw+=clamp(a,-1.5*dt,1.5*dt);v=n.K.speed*clamp(1.15-Math.abs(a)*1.1,.12,1);}
+      const m=Math.hypot(p.x-n.px,p.z-n.pz);if(m>.5){n.px=p.x;n.pz=p.z;n.stk=0;}else if((n.stk+=dt)>5&&n.path){n.stk=0;p.x=n.path[n.pi];p.z=n.path[n.pi+1];n.path=null;}} // wedged: put back on its way
+    else n.stk=0;
+    walkStep(n,dt,Math.sin(n.yaw)*v,Math.cos(n.yaw)*v,5);n.obj.rotation.y=n.yaw;vanAnim(n,dt);
+    if(n.hp<n.maxHp*.5&&Math.random()<dt*9)smoke.add(p.x+Math.sin(n.yaw)*1.7,1.3,p.z+Math.cos(n.yaw)*1.7,0,rand(1,1.8),0,rand(1.2,2.4),.3,1.6,.08,.08,.08,.55,-.3,.6);},
+  die(n){ET.antenna.die(n);}};
 // vip: the doctor. Unarmed, she walks along the paths when somebody of the squad is close, crouches when she is waiting
 const vipFigure=()=>{const s=mkSoldier('civile','a');s.g.scale.setScalar(.94);return s;}; // body in 51-soldier-look.js
+const townFigure=()=>{const s=mkSoldier('paesano','a');s.g.scale.setScalar(.96);return s;};
 function vipPose(s,kneel,w,dt,amp=0){s.cr=damp(s.cr,kneel?1:0,dt?7:1e3,dt||1);s.br+=dt;const c=s.cr,b=s.b,sn=Math.sin(w)*amp,cs=Math.cos(w)*amp;let y=0;
   for(const i of[0,1]){const S=i?-1:1,t=lerp(-S*sn-amp*.1,i?-1.42:.12,c),k=lerp(Math.max(0,S*cs)*1.5+amp*.25+.04,i?1.45:1.62,c),q=i?'L':'R';b['th'+q].rotation.set(t,0,(i?1:-1)*.03);b['sh'+q].rotation.x=k;b['ft'+q].rotation.x=clamp(-(t+k)+Math.max(0,S*cs)*.6+(i?0:1.9*c),-1.6,1.1);
     y=Math.max(y,TH*Math.cos(t)+Math.max(SHN*Math.cos(t+k)+.085,.07));
@@ -122,3 +150,10 @@ ET.vip={label:'Dott.ssa Sarti',score:0,hp:480,speed:4,range:[0,1],dmg:0,bspd:1,b
     n.vel.x=damp(n.vel.x,v?_mn.x*v:0,9,dt);n.vel.z=damp(n.vel.z,v?_mn.z*v:0,9,dt);p.x+=n.vel.x*dt;p.z+=n.vel.z*dt;p.y=0;
     n.fl=!v?1:0;n.obj.rotation.y=n.yaw;n.K.anim(n,dt);},
   die(n,dt){n.dying+=dt;n.obj.rotation.x=-1.5*Math.min(1,n.dying/.6);if(n.dying>5)removeSoldier(n);}};
+ET.civile={...ET.vip,label:'Civile',hp:420,speed:4.6,build:()=>townFigure()};ET.tecnico={...ET.vip,label:'Tecnico',hp:420,speed:4.6};
+// fuggitivo: the target of a chase. The mission sets where he goes (goal) and when he runs; standing still he shoots like a rifleman
+infantry('fuggitivo',{label:'Fuggitivo',noTag:true,desc:'Corre verso la via di fuga e si ferma a sparare: tagliagli la strada',score:400,hp:520,speed:5.1,range:[8,22],dmg:6,burst:[3,5],burstDt:.1,cd:[.7,1.4],mag:24,rl:2,
+  build:team=>mkSoldier('fuggitivo',team),
+  upd(n,dt){if(!n.run||!n.goal){n.hold=true;soldierAI(n,dt);return;}
+    const p=n.obj.position,ok=mnDir(p.x,p.z,n.goal[0],n.goal[1],_mn),v=n.K.speed*(ok?1:.6),x=ok?_mn.x:n.goal[0]-p.x,z=ok?_mn.z:n.goal[1]-p.z,l=Math.hypot(x,z)||1;walkStep(n,dt,x/l*v,z/l*v,9);
+    n.yaw+=angDiff(Math.atan2(n.vel.x,n.vel.z),n.yaw)*Math.min(1,dt*10);n.obj.rotation.y=n.yaw;n.cr=n.burst=0;n.fl=0;animUnit(n,dt);}});

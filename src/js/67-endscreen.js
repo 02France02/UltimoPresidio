@@ -33,6 +33,6 @@ function finishMatch(r){ // every player: r comes from endMatch() of the host
     endScreen('Tempo scaduto',my>opp?'HAI VINTO':my<opp?'HAI PERSO':'PAREGGIO','Eliminazioni: tu '+my+', avversario '+opp+'<br>Cadute: '+(game.deaths||0),{...r,win:my>opp?true:my<opp?false:null});return;}
   endScreen(r.h3||'',r.h1||'',r.html||((game.mode==='coop'?'Ondata raggiunta: '+(r.w||1)+'<br>':'')+'Nemici abbattuti: '+(r.k||0)+'<br>Punteggio'+(MP.on?' squadra':'')+': '+(r.s||0)+(game.best?' (record '+Math.max(game.best,r.s||0)+')':'')+'<br>Cadute: '+(game.deaths||0)),r);
 }
-const nextMission=id=>{const l=missions(),i=l.findIndex(m=>m.id===id);return i>=0?l[i+1]||null:null;};
+const nextMission=id=>{const l=missions(),i=l.findIndex(m=>m.id===id),n=l[i+1];return i>=0&&n&&n.c===l[i].c?n:null;}; // of the same campaign
 $('endnext').onclick=()=>{const n=nextMission(game.mission);quitToMenu();if(n){menuPick=n.id;nav('camp');}};
 $('endmenu').onclick=()=>quitToMenu();

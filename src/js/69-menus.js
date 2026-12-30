@@ -30,16 +30,18 @@ function barsOf(w){ // 0..1 from the numbers actually in use (upgrades and attac
 }
 
 // ---------------------------------------------------------------- screens
-const missionOpen=(l,i)=>i===0||!!PROF.done[l[i-1].id];
+const starsOf=c=>missions().reduce((a,m)=>a+(!c||m.c===c?PROF.done[m.id]||0:0),0);
+// index of the mission to propose: the next to do in this campaign (in none: in the one played last), then in the others
+function nextIn(c){const l=missions(),k=c||(l.find(m=>m.id===game.sel.mission)||l[0]).c,f=t=>l.findIndex((m,i)=>t(m)&&missionOpen(l,i)&&!PROF.done[m.id]);
+  const i=f(m=>m.c===k);return i>=0?i:c?l.findIndex(m=>m.c===c):Math.max(0,f(()=>true));}
 const SCREENS={
   camp(){
     const l=missions();if(!l.length)return '<div class="pn void"><h4>La campagna non è disponibile</h4><p>In questa versione non ci sono missioni. Puoi giocare le altre modalità.</p>'+btn('nav:play','Vai a Gioca','btn')+'</div>';
-    let i=l.findIndex(m=>m.id===menuPick);if(i<0||!missionOpen(l,i)){i=l.findIndex((m,k)=>missionOpen(l,k)&&!PROF.done[m.id]);if(i<0)i=l.length-1;}
-    const m=l[i];menuPick=m.id;menuMap(m.map);
-    const tot=l.reduce((a,x)=>a+(PROF.done[x.id]||0),0);
-    return '<div class="col scroll"><div class="lh"><b>'+tot+' di '+l.length*3+'</b> stelle</div><div class="ml">'+l.map((x,k)=>{const op=missionOpen(l,k);
-      return btn('mis:'+x.id,'<em>'+(k+1)+'</em><span><b>'+esc(op?x.name:'Bloccata')+'</b><small>'+esc(op?mapName(x.map):'Completa la missione '+k)+'</small></span>'+(op?stars(PROF.done[x.id]||0):''),k===i?'on':'',!op);}).join('')+'</div></div>'
-      +'<div class="col pn det"><div class="scroll"><small class="kick">Missione '+(i+1)+', '+esc(mapName(m.map))+'</small><h3>'+esc(m.name)+'</h3><p>'+esc(m.brief)+'</p>'
+    let i=l.findIndex(m=>m.id===menuPick);if(i<0||!missionOpen(l,i))i=nextIn();
+    const m=l[i],C=campOf(m),own=l.filter(x=>x.c===m.c);menuPick=m.id;menuMap(m.map);
+    return '<div class="col scroll"><div class="seg cps" role="group" aria-label="Campagna"><div>'+CAMPAIGNS.map(c=>'<button data-a="cmp:'+c.id+'" aria-pressed="'+(c===C)+'">'+esc(c.name)+'<small>'+starsOf(c.id)+' di '+l.filter(x=>x.c===c.id).length*3+' stelle</small></button>').join('')+'</div></div><p class="cpd">'+esc(C.desc)+'</p><div class="ml">'+own.map(x=>{const op=missionOpen(l,l.indexOf(x));
+      return btn('mis:'+x.id,'<em>'+x.n+'</em><span><b>'+esc(op?x.name:'Bloccata')+'</b><small>'+esc(op?mapName(x.map):'Completa la missione '+(x.n-1))+'</small></span>'+(op?stars(PROF.done[x.id]||0):''),x===m?'on':'',!op);}).join('')+'</div></div>'
+      +'<div class="col pn det"><div class="scroll"><small class="kick">Missione '+m.n+', '+esc(mapName(m.map))+'</small><h3>'+esc(m.name)+'</h3><p>'+esc(m.brief)+'</p>'
       +'<div class="brf"><div><h4>Obiettivi</h4><ol>'+(m.objs||[]).map(o=>'<li>'+esc(o)+'</li>').join('')+'</ol>'+(m.bonus&&m.bonus.t?'<p class="bon">Facoltativo: '+esc(m.bonus.t)+'</p>':'')+'</div><canvas class="plan" width="220" height="220" data-pts="mis"></canvas></div>'
       +seg('diff','Difficoltà')+'</div><div class="act"><span class="rew">+'+fmtN(m.xp)+' XP<br>+'+fmtN(m.cr)+' crediti</span>'+btn('go','Inizia missione','btn')+'</div></div>';
   },
@@ -99,7 +101,7 @@ const lookOf=c=>{const k={pesante:'corazzato',geniere:'assalto',cecchino:'cecchi
 const ACT={
   nav:s=>nav(s),
   opt(id,v){$(id).value=v;$(id).dispatchEvent(new Event('change'));$('mp'+id).value=v;drawScr();},
-  mode(k){game.sel.mode=k;drawScr();},map(k){game.sel.map=k;drawScr();},mis(k){menuPick=k;drawScr();},
+  mode(k){game.sel.mode=k;drawScr();},map(k){game.sel.map=k;drawScr();},mis(k){menuPick=k;drawScr();},cmp(c){menuPick=missions()[nextIn(c)].id;drawScr();const b=$('s_gen').querySelector('.col.scroll');if(b)b.scrollTop=0;},
   go(){if(scr==='camp'){const m=missions().find(x=>x.id===menuPick);if(!m)return;game.sel={mode:'camp',map:m.map,mission:m.id};}else game.sel.mission=null;playNow();},
   wsel(i){armSel=+i;drawScr();},
   buy(){const w=W[armSel],c=wCost(w);if(PROF.own.includes(w.id)||PROF.lvl<wLvl(w)||PROF.cr<c)return;PROF.cr-=c;PROF.own.push(w.id);bought(w.name+' è tuo');},
@@ -125,9 +127,9 @@ function nav(s){
 function drawScr(){
   $('mlvl').textContent=PROF.lvl;$('mname').textContent=myName();$('mxpb').style.width=(PROF.lvl>=LVL_MAX?100:PROF.xp/lvlNeed(PROF.lvl)*100)+'%';$('mcrn').textContent=fmtN(PROF.cr);
   if(scr==='home'){
-    const l=missions(),nx=l.find((m,i)=>missionOpen(l,i)&&!PROF.done[m.id]),S=game.sel,C=CLASSES[PROF.cls],mi=S.mode==='camp'&&l.find(m=>m.id===S.mission);
+    const l=missions(),nx=l.length&&l[nextIn()],S=game.sel,C=CLASSES[PROF.cls],mi=S.mode==='camp'&&l.find(m=>m.id===S.mission);
     if(!MODES[S.mode]||S.mode==='duel'||(S.mode==='camp'&&!mi))S.mode='coop';if(!MAPS[S.map])S.map='deposito';
-    $('h_camp').textContent=!l.length?'In arrivo':nx?'Missione '+(l.indexOf(nx)+1)+': '+nx.name:'Completata, '+l.reduce((a,m)=>a+(PROF.done[m.id]||0),0)+' stelle';
+    $('h_camp').textContent=!nx?'In arrivo':PROF.done[nx.id]?'Completate, '+starsOf()+' stelle':campOf(nx).name+', missione '+nx.n+': '+nx.name;
     $('h_play').textContent=soloModes().map(k=>MODES[k].name).join(', ');
     $('h_arm').textContent=PROF.own.filter(k=>IDX[k]!==undefined).length+' armi su '+W.length;$('h_cls').textContent=C.name+' in uso';
     $('h_sel').textContent=(mi?mi.name:MODES[S.mode].name)+', '+mapName(S.map)+', '+optText('diff').toLowerCase();
@@ -164,8 +166,8 @@ addEventListener('keydown',e=>{
 
 // ---------------------------------------------------------------- multiplayer room: choices from the registries
 function mpSync(){
-  const fill=(id,l)=>{const v=$(id).value;$(id).innerHTML=l.map(([k,t,off])=>'<option value="'+esc(k)+'"'+(off?' disabled':'')+'>'+esc(t)+'</option>').join('');if(l.some(x=>x[0]===v&&!x[2]))$(id).value=v;};
-  const ms=missions();fill('mpmode',Object.keys(MODES).filter(k=>k!=='camp'||ms.length).map(k=>[k,MODES[k].name]));fill('mpmap',Object.values(MAPS).map(m=>[m.id,m.name]));fill('mpmis',ms.map((m,i)=>[m.id,(i+1)+'. '+m.name+(missionOpen(ms,i)?'':' (bloccata)'),!missionOpen(ms,i)]));
+  const fill=(id,l)=>{const v=$(id).value;const opt=([k,t,off])=>'<option value="'+esc(k)+'"'+(off?' disabled':'')+'>'+esc(t)+'</option>',gr=[...new Set(l.map(x=>x[3]))];$(id).innerHTML=gr[0]?gr.map(g=>'<optgroup label="'+esc(g)+'">'+l.filter(x=>x[3]===g).map(opt).join('')+'</optgroup>').join(''):l.map(opt).join('');if(l.some(x=>x[0]===v&&!x[2]))$(id).value=v;};
+  const ms=missions();fill('mpmode',Object.keys(MODES).filter(k=>k!=='camp'||ms.length).map(k=>[k,MODES[k].name]));fill('mpmap',Object.values(MAPS).map(m=>[m.id,m.name]));fill('mpmis',ms.map((m,i)=>[m.id,m.n+'. '+m.name+(missionOpen(ms,i)?'':' (bloccata)'),!missionOpen(ms,i),campOf(m).name]));
   const k=$('mpmode').value,m=MODES[k]||MODES.coop,c=k==='camp';show('r_mpmis',c);show('r_mpmap',!c);show('r_mpfoes',!m.noFoes&&!c);show('r_mpdiff',k!=='duel');$('mpdesc').textContent=m.desc;
 }
 $('mpmode').addEventListener('change',mpSync);$('mpbtn').addEventListener('click',mpSync);
