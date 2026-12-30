@@ -170,6 +170,7 @@
   #mprof b{display:grid;place-items:center;min-width:44px;height:44px;padding:0 6px;background:var(--acc);color:#15110a;font-size:26px;font-weight:700}
   #mprof em{display:block;font-size:19px;font-weight:600;line-height:1.1;max-width:180px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   #mprof:hover em{color:var(--acc)}
+  .ov #accbtn{height:40px;padding:0 16px;border:1px solid var(--acc);color:var(--acc);font:600 17px var(--fc);font-stretch:78%}.ov #accbtn:hover{background:var(--acc);color:#15110a}#menu:not([data-scr=home]) #accbtn{display:none}
   .xpb{display:block;height:5px;background:rgba(255,255,255,.22);min-width:120px;margin-top:6px}.xpb i{display:block;height:100%;background:var(--acc)}
   #mcr{font-size:17px;color:var(--mut);white-space:nowrap}#mcr b{font-size:26px;color:#fff;font-weight:700;margin-right:2px;vertical-align:-2px}
   #mload{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--pan);padding:8px 18px;font:600 16px var(--fc)}
@@ -264,6 +265,8 @@
   .kit b{display:block;font-size:19px;font-weight:600;line-height:1.1}.kit .wi{position:absolute;right:6px;bottom:5px;width:62px;height:30px}
   .pick{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.ov .pick button{min-height:44px;padding:6px 14px;background:rgba(255,255,255,.14);font-weight:600}.ov .pick .on{background:var(--acc);color:#15110a}.pick small{display:block;font-weight:400}.pick .lk{color:#a3abb2}
   /* profile */
+  .acc{display:flex;align-items:center;gap:14px;padding-bottom:14px;margin-bottom:6px;border-bottom:1px solid var(--line)}.acc span{flex:1;min-width:0}.acc b{display:block;font-size:22px;line-height:1.1;overflow-wrap:anywhere}
+  .ov .inp:read-only{border-color:transparent;color:var(--mut)}#accmsg{color:var(--bad)!important;min-height:22px;margin:8px 0 0!important}#accf .rowb{margin-top:8px}
   .plv{display:flex;gap:16px;align-items:center;margin:16px 0 18px}.plv>b{font-size:66px;line-height:.8;font-weight:700;color:var(--acc)}.plv span{flex:1}.plv small{display:block;margin-top:6px}
   .sts{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;margin:0}.sts div{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)}.sts dt{color:var(--mut)}.sts dd{margin:0;font-weight:600}
   .mds{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:3px 22px}.mds>div{display:flex;gap:12px;align-items:center;padding:7px 0;color:#929ba2}.mds em{min-width:34px;text-align:right;font-size:26px;font-weight:600}.mds b{display:block;font-size:17px;font-weight:600;line-height:1.15}.mds .on{color:#fff}.mds .on em{color:var(--acc)}
@@ -348,6 +351,10 @@
   #s_home{overflow-x:hidden;overflow-y:auto;scrollbar-width:thin}#s_home footer{position:sticky;bottom:0;z-index:1}
   body.touch #s_home,body.touch #s_home *{touch-action:pan-y}
   /* small phone in landscape with the bars of the browser showing: 230-340 points are left */
+  @media (max-height:400px){ /* account window: the fields side by side, so that the buttons are always in sight */
+    #accm{padding:8px}#accm .pn{width:min(760px,100%);padding:12px 18px}#accf{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;align-items:center}#accf h4,#accf #accmsg,#accf .rowb{grid-column:1/-1;margin:0!important}
+    #accf .fld{gap:10px}.ov #accf .inp{width:62%;height:40px}#accf p{font-size:13px;margin:0}#accf .btn{min-height:44px;font-size:17px;padding:8px 16px}
+  }
   @media (max-height:340px){
     #mtop,.shead,.ov #mprof{height:44px}body .ov .logo{font-size:36px}
     #s_home{grid-template-columns:minmax(0,56%) minmax(0,1fr);gap:0 18px}.hl{align-self:start}.ov .hn button{min-height:44px;padding:3px 4px}.hn b{font-size:18px}
@@ -481,6 +488,7 @@
   <header id="mtop">
     <button id="mback" class="hidden" data-a="nav:home"><i></i>Indietro</button>
     <h2 id="mtitle"></h2>
+    <button id="accbtn" class="hidden" data-a="acc">Accedi</button>
     <button id="mprof" data-a="nav:prof" aria-label="Profilo"><b id="mlvl">1</b><span><em id="mname"></em><i class="xpb"><i id="mxpb"></i></i></span></button>
     <div id="mcr"><b id="mcrn">0</b> crediti</div>
   </header>
@@ -500,7 +508,7 @@
     <footer>
       <button id="setbtn">Impostazioni</button><button id="openkeys">Comandi</button><button id="legbtn">Guida</button>
       <button class="tonly" id="fsbtn">Schermo intero</button><button class="hidden" id="vrbtn">Entra in VR</button>
-      <span id="best"></span><span class="ver">v1.3.1</span>
+      <span id="best"></span><span class="ver">v1.4</span>
     </footer>
   </section>
   <section id="s_gen" class="hidden"></section>
@@ -569,6 +577,16 @@
   <div id="invlink"></div><div id="invcount"></div>
   <div class="rowb"><button class="btn" id="invcopy">Copia link</button><button class="btn sec hidden" id="invshare">Condividi</button><button class="btn sec" id="invclose">Chiudi</button></div>
   <p id="invmsg" role="status"></p></div></div>
+<div id="accm" class="ov dlg hidden"><div class="pn">
+  <form id="accf"><h4 id="acct">Accedi</h4>
+    <label class="fld">Nome utente<input class="inp" id="accu" name="username" maxlength="16" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <label class="fld">Password<input class="inp" id="accp" name="password" type="password" maxlength="128" autocomplete="current-password" required></label>
+    <label class="fld">Mostra password<input id="accshow" type="checkbox"></label>
+    <p id="accnote" class="hidden">Almeno 6 caratteri. Annotala: se la perdi non si può recuperare. I progressi di questo dispositivo passano nell'account.</p>
+    <p id="accmsg" role="alert"></p>
+    <div class="rowb"><button class="btn" id="accgo" type="submit">Accedi</button><button class="btn sec" id="accsw" type="button">Crea un account</button><button class="btn sec" id="accclose" type="button">Chiudi</button></div></form>
+  <div id="accask" class="hidden"><h4>Unire i progressi?</h4><p id="accasktxt"></p>
+    <div class="rowb"><button class="btn" id="accyes">Unisci</button><button class="btn sec" id="accno">No, tieni separati</button></div></div></div></div>
 <div id="quitm" class="ov dlg hidden"><div class="pn"><h4>Abbandonare la partita?</h4><p id="quittxt"></p>
   <div class="rowb"><button class="btn dng" id="quityes">Abbandona</button><button class="btn sec" id="quitno">Continua a giocare</button></div></div></div>
 <div id="setm" class="ov sheet hidden">
@@ -7068,8 +7086,7 @@ const MEDALS={ // id -> name, how to get it, XP
   gigante:['Gigante abbattuto','Elimina un boss',500],obiettivo:['Obiettivo','Completa un obiettivo',0],vittoria:['Vittoria','Vinci una partita',0]};
 
 // ---- save file (localStorage.up_prof). Everything read is checked: a broken or hand-edited value falls back to its default
-const PROF=(()=>{
-  let o=null,raw=null;try{raw=localStorage.getItem('up_prof');o=JSON.parse(raw);}catch(e){try{localStorage.setItem('up_prof_bad',raw);}catch(_){}} // unreadable: keep a copy, start again
+function profClean(o){
   if(!o||typeof o!=='object'||Array.isArray(o))o={}; // when the format changes: convert here from o.v to PROF_V
   const ob=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},n=(v,a,b,d)=>Number.isFinite(v)?clamp(Math.floor(v),a,b):d,pick=(v,keys,f)=>{const r={};for(const k in ob(v))if(keys(k)){const q=f(v[k]);if(q)r[k]=q;}return r;};
   const isW=k=>Object.hasOwn(IDX,k),isC=k=>Object.hasOwn(CLASSES,k),word=v=>typeof v==='string'&&/^[a-z0-9_]{1,20}$/i.test(v)?v:'';
@@ -7077,9 +7094,10 @@ const PROF=(()=>{
     upg:pick(o.upg,isW,u=>pick(u,k=>UPG.some(q=>q[0]===k),v=>n(v,0,UPG_MAX,0))),att:pick(o.att,isW,a=>pick(a,word,word)),attOwn:Array.isArray(o.attOwn)?o.attOwn.filter(v=>typeof v==='string'&&v.length<48).slice(0,400):[],
     cls:isC(o.cls)?o.cls:'assalto',clsXp:pick(o.clsXp,isC,v=>n(v,0,1e6,0)),kits:pick(o.kits,isC,k=>Array.isArray(k)&&k.length===4?k.map(v=>isW(v)?v:null):0),
     done:pick(o.done,word,v=>n(v,0,3,0)),stats:pick(o.stats,word,v=>n(v,0,1e9,0)),wk:pick(o.wk,isW,v=>n(v,0,1e9,0)),med:pick(o.med,k=>Object.hasOwn(MEDALS,k),v=>n(v,0,1e9,0))};
-})();
+}
+const PROF=(()=>{let o=null,raw=null;try{raw=localStorage.getItem('up_prof');o=JSON.parse(raw);}catch(e){try{localStorage.setItem('up_prof_bad',raw);}catch(_){}}return profClean(o);})(); // unreadable: keep a copy, start again
 let savT=0,savOff=false;
-function profSave(){savT=time;try{localStorage.setItem('up_prof',JSON.stringify(PROF));}catch(e){if(!savOff){savOff=true;feed('Memoria del browser non disponibile: i progressi non si salvano');}}}
+function profSave(){savT=time;try{localStorage.setItem('up_prof',JSON.stringify(PROF));}catch(e){if(!savOff){savOff=true;feed('Memoria del browser non disponibile: i progressi non si salvano');}}accDirty();}
 addEventListener('pagehide',()=>{if(savT!==time)profSave();});
 const stat=(k,n=1)=>{PROF.stats[k]=(PROF.stats[k]||0)+n;};
 const clsOpen=c=>PROF.lvl>=CLASSES[c].lv;
@@ -7381,7 +7399,7 @@ const SCREENS={
   },
   prof(){
     const s=PROF.stats,mx=PROF.lvl>=LVL_MAX,row=(t,v)=>'<div><dt>'+t+'</dt><dd>'+v+'</dd></div>';let nx='';for(let l=PROF.lvl+1;l<=LVL_MAX&&!nx;l++){const u=unlocksAt(l);if(u.length)nx='Livello '+l+': '+u.join(', ');}
-    return '<div class="col pn"><div class="scroll"><label class="fld">Nome in codice<input class="inp" id="pname" maxlength="16" autocomplete="off" value="'+esc(myName())+'"></label>'
+    return '<div class="col pn"><div class="scroll">'+accCard()
       +'<div class="plv"><b>'+PROF.lvl+'</b><span>'+(mx?'Livello massimo':fmtN(PROF.xp)+' di '+fmtN(lvlNeed(PROF.lvl))+' XP')+'<i class="xpb"><i style="width:'+(mx?100:PROF.xp/lvlNeed(PROF.lvl)*100)+'%"></i></i>'+(nx?'<small>'+esc(nx)+'</small>':'')+'</span></div>'
       +'<dl class="sts">'+row('Partite',fmtN(s.games))+row('Vittorie',fmtN(s.wins))+row('Eliminazioni',fmtN(s.kills))+row('Alla testa',fmtN(s.heads))+row('Cadute',fmtN(s.falls))+row('Rapporto',((s.kills||0)/Math.max(1,s.falls||0)).toFixed(1).replace('.',','))+row('Serie migliore',fmtN(s.serie))+row('Record punti',fmtN(Math.max(game.best,s.best||0)))+row('Minuti in campo',fmtN(s.minutes))+row('Abilità usate',fmtN(s.skills))+'</dl></div></div>'
       +'<div class="col pn"><div class="scroll"><h4>Medaglie</h4><div class="mds">'+Object.entries(MEDALS).map(([k,m])=>'<div class="'+(PROF.med[k]?'on':'')+'"><em>'+fmtN(PROF.med[k])+'</em><span><b>'+m[0]+'</b><small>'+m[1]+'</small></span></div>').join('')+'</div></div></div>';
@@ -7452,7 +7470,7 @@ let kbNav=false;addEventListener('keydown',()=>{kbNav=true;},true);addEventListe
 const isOpen=id=>!$(id).classList.contains('hidden');
 addEventListener('keydown',e=>{
   if(game.state==='playing'||game.state==='down'||capture)return;
-  if(e.code==='Escape'){for(const [id,b] of [['invm','invclose'],['quitm','quitno'],['setm','setclose'],['legm','legclose'],['keysm','kclose'],['mpm','mpleave']])if(isOpen(id)){$(b).click();return;}
+  if(e.code==='Escape'){for(const [id,b] of [['accm','accclose'],['invm','invclose'],['quitm','quitno'],['setm','setclose'],['legm','legclose'],['keysm','kclose'],['mpm','mpleave']])if(isOpen(id)){$(b).click();return;}
     if(game.state==='menu'&&scr!=='home')nav('home');return;}
   if(!/^Arrow(Up|Down|Left|Right)$/.test(e.code)||/^(INPUT|SELECT)$/.test(e.target.tagName))return; // arrows walk through the buttons
   const top=[...document.querySelectorAll('.ov:not(.hidden)')].pop();if(!top)return;e.preventDefault();
@@ -7624,6 +7642,93 @@ if(TOUCH){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame();if(AC&&!VR.on){if(document.hidden)AC.suspend();else AC.resume();}}); // no rain and wind from a game that is no longer on the screen
 }
 
+/* ================================================================== ACCOUNT: name and password, the progress is kept by the server */
+// up_acc={user,rev,dirty,out}: who is signed in here. up_prof is then the local copy of that account; what was earned without an account waits in up_prof_guest
+let ACC=null,accOn=false,accT=0,accBusy=false,accNew=false,accS='';
+try{const a=JSON.parse(lsGet('up_acc')||'null');if(a&&typeof a.user==='string')ACC={user:a.user,rev:+a.rev||0,dirty:!!a.dirty,out:!!a.out};}catch(_){}
+const accIn=()=>!!ACC&&!ACC.out;
+const lsDel=k=>{try{localStorage.removeItem(k);}catch(_){}};
+const accKeep=()=>{if(ACC)lsSet('up_acc',JSON.stringify(ACC));else lsDel('up_acc');};
+const accData=()=>({...PROF,stats:{...PROF.stats,best:Math.max(game.best,PROF.stats.best||0)}});
+if(ACC&&!ACC.dirty)accS=JSON.stringify(accData());
+async function api(what,body,keep){
+  try{const r=await fetch('/api/'+what,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body||{}),keepalive:!!keep,signal:AbortSignal.timeout(25000)});
+    return {...await r.json(),st:r.status};}catch(e){return {st:0,error:'Il server non risponde. Riprova tra poco'};}
+}
+// The best of the two: no device can take away what another one earned. Credits too, so after a real conflict a purchase may come for free
+function profMerge(a,b){
+  a=profClean(a);b=profClean(b);
+  const m=(x,y,k)=>typeof x==='number'&&typeof y==='number'?Math.max(x,y):Array.isArray(x)?(k==='own'||k==='attOwn'?[...new Set(x.concat(y))]:x):x&&y&&typeof x==='object'?Object.fromEntries([...new Set([...Object.keys(x),...Object.keys(y)])].map(q=>[q,m(x[q],y[q],q)])):x??y;
+  const r=m(a,b);if(a.lvl!==b.lvl)r.xp=(a.lvl>b.lvl?a:b).xp;return r;
+}
+function profLoad(o){
+  Object.assign(PROF,profClean(o));grant();if(!clsOpen(PROF.cls))PROF.cls='assalto';
+  game.best=PROF.stats.best||0;lsSet('up_best',game.best);lsSet('up_prof',JSON.stringify(PROF));
+  opKey=showKey='';if(game.state==='menu'){tuneAll();clsSel=PROF.cls;kitSlot=-1;mpSync();drawScr();}
+}
+// ---- to the server: at most every 10 seconds, and when the page goes away
+function accDirty(){
+  if(!ACC||JSON.stringify(accData())===accS)return;
+  if(!ACC.dirty){ACC.dirty=true;accKeep();}
+  if(!accT&&!accBusy)accT=setTimeout(accPush,10000);
+}
+async function accPush(keep){
+  clearTimeout(accT);accT=0;if(!accIn()||!ACC.dirty||accBusy)return;
+  const who=ACC,data=accData();accBusy=true;who.dirty=false; // in up_acc it stays marked until the answer: if the page dies now, the next start sends it again
+  const r=await api('save',{rev:who.rev,data},keep===true);accBusy=false;if(ACC!==who)return;
+  if(r.st===200){who.rev=r.rev;accS=JSON.stringify(data);}
+  else{who.dirty=true;if(r.st===409){who.rev=r.rev;profLoad(profMerge(accData(),r.data));}else if(r.st===401)accLost();}
+  accKeep();if(who.dirty&&!who.out)accT=setTimeout(accPush,r.st===200?10000:r.st===409?200:30000);
+  if(scr==='prof'&&game.state==='menu')drawScr();
+}
+for(const ev of ['pagehide','visibilitychange'])addEventListener(ev,()=>{if(ev==='pagehide'||document.hidden){accDirty();accPush(true);}});
+function accLost(){ACC.out=true;accKeep();feed('Accesso scaduto: entra di nuovo per salvare i progressi');accUI();}
+// ---- the account answers: its progress becomes the one of this device, plus what this device had not sent yet
+function accEnter(r){
+  const late=ACC&&ACC.user===r.user&&(ACC.dirty||accBusy);if(!ACC)lsSet('up_prof_guest',JSON.stringify(accData()));
+  ACC={user:r.user,rev:r.rev,dirty:false,out:false};accKeep();lsSet('up_name',r.user);
+  profLoad(late?profMerge(accData(),r.data):r.data);accS=late?'':JSON.stringify(accData());accDirty();accPush();accUI();
+}
+async function accBoot(){
+  if(location.protocol==='file:')return; // opened with a double click: no server
+  const r=await api('me');accOn=r.st>0&&!r.off;
+  if(r.st===200&&!r.off){if(r.user)accEnter(r);else if(accIn())accLost();}
+  else if(ACC&&!r.off)setTimeout(accBoot,30000);
+  accUI();
+}
+function accUI(){
+  const on=accIn();show('accbtn',accOn&&!on);$('mpname').readOnly=on;if(on)$('mpname').value=ACC.user;
+  if(game.state==='menu')drawScr();
+}
+const accCard=()=>accIn()?'<div class="acc"><span><b>'+esc(ACC.user)+'</b><small>'+(ACC.dirty?'Progressi in attesa di essere salvati':'Progressi salvati nel tuo account')+'</small></span>'+btn('accout','Esci','btn sec')+'</div>'
+  :(accOn?'<div class="acc"><span><b>Nessun account</b><small>I progressi restano solo su questo dispositivo</small></span>'+btn('acc','Accedi','btn')+'</div>':'')+'<label class="fld">Nome in codice<input class="inp" id="pname" maxlength="16" autocomplete="off" value="'+esc(myName())+'"></label>';
+// ---- the window
+function accMode(n){
+  accNew=n;$('acct').textContent=n?'Crea account':'Accedi';$('accgo').textContent=n?'Crea account':'Accedi';$('accsw').textContent=n?'Ho già un account':'Crea un account';
+  $('accp').autocomplete=n?'new-password':'current-password';show('accnote',n);$('accmsg').textContent='';
+}
+ACT.acc=()=>{accMode(false);show('accf',true);show('accask',false);$('accu').value=ACC?ACC.user:'';$('accp').value='';$('accshow').checked=false;$('accp').type='password';show('accm',true);if(!TOUCH)$(ACC?'accp':'accu').focus();};
+ACT.accout=async()=>{
+  const say=t=>{const e=document.querySelector('.acc small');if(e)e.textContent=t;};say('Salvo i progressi');
+  accDirty();while(accBusy)await new Promise(r=>setTimeout(r,100));await accPush();
+  if(!ACC)return;if(ACC.dirty&&!ACC.out)return say('Progressi non ancora salvati: controlla la connessione e riprova');
+  const r=await api('logout');if(r.st!==200)return say(r.error);
+  clearTimeout(accT);accT=0;ACC=null;accKeep();lsDel('up_name');let g=null;try{g=JSON.parse(lsGet('up_prof_guest')||'null');}catch(_){}lsDel('up_prof_guest');profLoad(g);$('mpname').value='';accUI();
+};
+$('accsw').onclick=()=>accMode(!accNew);$('accclose').onclick=()=>show('accm',false);
+$('accshow').onchange=()=>{$('accp').type=$('accshow').checked?'text':'password';};
+$('accf').onsubmit=async e=>{
+  e.preventDefault();if($('accgo').disabled)return;const mk=accNew;$('accgo').disabled=true;$('accmsg').textContent='';
+  const r=await api(mk?'register':'login',{user:$('accu').value,pass:$('accp').value,data:mk?accData():undefined});$('accgo').disabled=false;
+  if(!r.user){$('accmsg').textContent=r.error||'Il server non risponde. Riprova tra poco';return;}
+  const fresh=!ACC;$('accp').value='';accEnter(r);if(mk)lsDel('up_prof_guest'); // a new account starts from the progress of this device
+  let g=null;if(fresh&&!mk)try{g=profClean(JSON.parse(lsGet('up_prof_guest')));}catch(_){}
+  if(!g||(g.lvl===1&&!g.xp&&!g.stats.games)){show('accm',false);return;}
+  $('accasktxt').textContent='Su questo dispositivo ci sono progressi fatti senza account (livello '+g.lvl+'). Il tuo account è al livello '+PROF.lvl+'. Vuoi unirli?';
+  $('accyes').onclick=()=>{profLoad(profMerge(accData(),g));lsDel('up_prof_guest');accDirty();accPush();show('accm',false);};
+  show('accf',false);show('accask',true);
+};
+$('accno').onclick=()=>show('accm',false);
 /* ================================================================== THE OTHER PLAYERS: body, weapon in hand, animation */
 // r (in MP.remotes) = what the network says of a player; r.u = a unit without a brain, moved by the soldiers' own animation (infAnim, soldierDeath).
 // State bits of a player on the network (mpState): 1 shield up, 2 shield broken, 4 alive, 8 owns the shield, 16 aiming, 32 reloading, 64 throwing or launching, 128 knife swing
@@ -8098,7 +8203,7 @@ async function enterVR(){
     s.addEventListener('visibilitychange',()=>{if(s.visibilityState!=='visible'&&(game.state==='playing'||game.state==='down'))uiOpen('pause');}); // Meta button, headset taken off
     vrUI.wait=3;VR.face=game.state==='menu'?null:player.yaw; // the pose of the head is known after a couple of frames: vrPlace()
     camera.add(shieldG);
-    for(const id of ['menu','pause','keysm','legm','mpm','invm','quitm','setm'])show(id,false);
+    for(const id of ['menu','pause','keysm','legm','mpm','invm','quitm','setm','accm'])show(id,false);
     if(game.state==='menu')uiOpen('main'); // the menu appears in the headset: set things up, then start
     else if(game.state==='paused')uiOpen('pause');
     else if(game.state==='dead')uiOpen('end');
@@ -8398,11 +8503,12 @@ $('best').textContent=game.best?'Record: '+game.best:'';
 drawCompass();drawRadar(); // loads the fonts of the canvases now, not in the first fight
 vm.visible=false;game.state='menu';mpSync();nav('home');
 show('loading',false);show('menu',$('mpm').classList.contains('hidden')); // with an invite the room panel is already open
+accBoot();
 window.__booted=true;
 window.__game={mpSnap,mpDrop,remoteShot,tpGun,NETH,NETA,get MAP(){return MAP;},MAPS,MODES,ET,DT,MOD,loadMap,world,solids,damageSoldier,damageDrone,endMatch,timers,award,loadout,ENV0,game,player,drones,W,camera,renderer,scene,keys,mouse,startGame,spawnDrone,explode,get fps(){return fpsA;},get curW(){return curW;},switchWeapon,bunkers,breakables,pickups,spawnPickup,hurt,supplyDrop,colliders,npcs,spawnSoldier,bunkerHit,KB,bolts,MP,step,mpOnMsg,duel,spawnAt,duelTick,dealPlayer,pdHit,VR,vrC,vrInput,vrHud,vrCamera,aimRay,vrEnd,rig,vrUI,uiOpen,uiClose,uiDraw,vrUiUpdate,uiMesh,vrNextSlot,quitToMenu,takeWeapon,equipSwap,get swapId(){return game.swapId;},inv,IDX,grenades,spawnGrenade,placeMapWeapons,piece,wkHurt,wkSet,WRK,wkBlast,wkFull,TL,get shieldUp(){return player.shieldUp;},weaponIcon,applyAtt,ATT,attFits,composer,smokeBlocks,quickGrenade,SND,shotBuffer,foleyBuffer,vm,initAudio,get adsT(){return adsT;},navDir,updateWeather,setAmbience,sun,hemi,THREE,segBlocked,chest,DIFF,waveQueue,protos,coverPoints,navPath,COV,lobs,lob,UM,smoke,fire,mpSnapshot,mpApplySnap,updateFoeFx,mpHandleEvents,foesAlive,PAL_E};
 renderer.setAnimationLoop(frame); // drives both the page and WebXR sessions
 // profile and menus
-Object.assign(window.__game,{PROF,pauseGame,profSave,CLASSES,SKILLS,useSkill,skillTick,applyClass,gainXp,matchReward,nav,drawScr,crates,turrets,kitOf,lvlNeed,pickTarget,TGT,scr:()=>scr,composer,mpSnapshot});
+Object.assign(window.__game,{PROF,profMerge,accPush,acc:()=>ACC,pauseGame,profSave,CLASSES,SKILLS,useSkill,skillTick,applyClass,gainXp,matchReward,nav,drawScr,crates,turrets,kitOf,lvlNeed,pickTarget,TGT,scr:()=>scr,composer,mpSnapshot});
 // test access for the missions and team modes (see window.__game in 95-boot.js)
 Object.assign(window.__game,{composer,smoke,MISSIONS,CP,CE,TM,DZ,IT,props,mnDir,mnLen,mnSpot,mnNear,place,radio,foesAlive,stepStart});
 // Graphics handles for the tests and for posing the camera by hand

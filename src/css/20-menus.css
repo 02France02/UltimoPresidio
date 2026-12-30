@@ -41,6 +41,7 @@
   #mprof b{display:grid;place-items:center;min-width:44px;height:44px;padding:0 6px;background:var(--acc);color:#15110a;font-size:26px;font-weight:700}
   #mprof em{display:block;font-size:19px;font-weight:600;line-height:1.1;max-width:180px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   #mprof:hover em{color:var(--acc)}
+  .ov #accbtn{height:40px;padding:0 16px;border:1px solid var(--acc);color:var(--acc);font:600 17px var(--fc);font-stretch:78%}.ov #accbtn:hover{background:var(--acc);color:#15110a}#menu:not([data-scr=home]) #accbtn{display:none}
   .xpb{display:block;height:5px;background:rgba(255,255,255,.22);min-width:120px;margin-top:6px}.xpb i{display:block;height:100%;background:var(--acc)}
   #mcr{font-size:17px;color:var(--mut);white-space:nowrap}#mcr b{font-size:26px;color:#fff;font-weight:700;margin-right:2px;vertical-align:-2px}
   #mload{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--pan);padding:8px 18px;font:600 16px var(--fc)}
@@ -135,6 +136,8 @@
   .kit b{display:block;font-size:19px;font-weight:600;line-height:1.1}.kit .wi{position:absolute;right:6px;bottom:5px;width:62px;height:30px}
   .pick{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.ov .pick button{min-height:44px;padding:6px 14px;background:rgba(255,255,255,.14);font-weight:600}.ov .pick .on{background:var(--acc);color:#15110a}.pick small{display:block;font-weight:400}.pick .lk{color:#a3abb2}
   /* profile */
+  .acc{display:flex;align-items:center;gap:14px;padding-bottom:14px;margin-bottom:6px;border-bottom:1px solid var(--line)}.acc span{flex:1;min-width:0}.acc b{display:block;font-size:22px;line-height:1.1;overflow-wrap:anywhere}
+  .ov .inp:read-only{border-color:transparent;color:var(--mut)}#accmsg{color:var(--bad)!important;min-height:22px;margin:8px 0 0!important}#accf .rowb{margin-top:8px}
   .plv{display:flex;gap:16px;align-items:center;margin:16px 0 18px}.plv>b{font-size:66px;line-height:.8;font-weight:700;color:var(--acc)}.plv span{flex:1}.plv small{display:block;margin-top:6px}
   .sts{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;margin:0}.sts div{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)}.sts dt{color:var(--mut)}.sts dd{margin:0;font-weight:600}
   .mds{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:3px 22px}.mds>div{display:flex;gap:12px;align-items:center;padding:7px 0;color:#929ba2}.mds em{min-width:34px;text-align:right;font-size:26px;font-weight:600}.mds b{display:block;font-size:17px;font-weight:600;line-height:1.15}.mds .on{color:#fff}.mds .on em{color:var(--acc)}
@@ -219,6 +222,10 @@
   #s_home{overflow-x:hidden;overflow-y:auto;scrollbar-width:thin}#s_home footer{position:sticky;bottom:0;z-index:1}
   body.touch #s_home,body.touch #s_home *{touch-action:pan-y}
   /* small phone in landscape with the bars of the browser showing: 230-340 points are left */
+  @media (max-height:400px){ /* account window: the fields side by side, so that the buttons are always in sight */
+    #accm{padding:8px}#accm .pn{width:min(760px,100%);padding:12px 18px}#accf{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;align-items:center}#accf h4,#accf #accmsg,#accf .rowb{grid-column:1/-1;margin:0!important}
+    #accf .fld{gap:10px}.ov #accf .inp{width:62%;height:40px}#accf p{font-size:13px;margin:0}#accf .btn{min-height:44px;font-size:17px;padding:8px 16px}
+  }
   @media (max-height:340px){
     #mtop,.shead,.ov #mprof{height:44px}body .ov .logo{font-size:36px}
     #s_home{grid-template-columns:minmax(0,56%) minmax(0,1fr);gap:0 18px}.hl{align-self:start}.ov .hn button{min-height:44px;padding:3px 4px}.hn b{font-size:18px}

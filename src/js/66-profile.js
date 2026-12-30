@@ -40,8 +40,7 @@ const MEDALS={ // id -> name, how to get it, XP
   gigante:['Gigante abbattuto','Elimina un boss',500],obiettivo:['Obiettivo','Completa un obiettivo',0],vittoria:['Vittoria','Vinci una partita',0]};
 
 // ---- save file (localStorage.up_prof). Everything read is checked: a broken or hand-edited value falls back to its default
-const PROF=(()=>{
-  let o=null,raw=null;try{raw=localStorage.getItem('up_prof');o=JSON.parse(raw);}catch(e){try{localStorage.setItem('up_prof_bad',raw);}catch(_){}} // unreadable: keep a copy, start again
+function profClean(o){
   if(!o||typeof o!=='object'||Array.isArray(o))o={}; // when the format changes: convert here from o.v to PROF_V
   const ob=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},n=(v,a,b,d)=>Number.isFinite(v)?clamp(Math.floor(v),a,b):d,pick=(v,keys,f)=>{const r={};for(const k in ob(v))if(keys(k)){const q=f(v[k]);if(q)r[k]=q;}return r;};
   const isW=k=>Object.hasOwn(IDX,k),isC=k=>Object.hasOwn(CLASSES,k),word=v=>typeof v==='string'&&/^[a-z0-9_]{1,20}$/i.test(v)?v:'';
@@ -49,9 +48,10 @@ const PROF=(()=>{
     upg:pick(o.upg,isW,u=>pick(u,k=>UPG.some(q=>q[0]===k),v=>n(v,0,UPG_MAX,0))),att:pick(o.att,isW,a=>pick(a,word,word)),attOwn:Array.isArray(o.attOwn)?o.attOwn.filter(v=>typeof v==='string'&&v.length<48).slice(0,400):[],
     cls:isC(o.cls)?o.cls:'assalto',clsXp:pick(o.clsXp,isC,v=>n(v,0,1e6,0)),kits:pick(o.kits,isC,k=>Array.isArray(k)&&k.length===4?k.map(v=>isW(v)?v:null):0),
     done:pick(o.done,word,v=>n(v,0,3,0)),stats:pick(o.stats,word,v=>n(v,0,1e9,0)),wk:pick(o.wk,isW,v=>n(v,0,1e9,0)),med:pick(o.med,k=>Object.hasOwn(MEDALS,k),v=>n(v,0,1e9,0))};
-})();
+}
+const PROF=(()=>{let o=null,raw=null;try{raw=localStorage.getItem('up_prof');o=JSON.parse(raw);}catch(e){try{localStorage.setItem('up_prof_bad',raw);}catch(_){}}return profClean(o);})(); // unreadable: keep a copy, start again
 let savT=0,savOff=false;
-function profSave(){savT=time;try{localStorage.setItem('up_prof',JSON.stringify(PROF));}catch(e){if(!savOff){savOff=true;feed('Memoria del browser non disponibile: i progressi non si salvano');}}}
+function profSave(){savT=time;try{localStorage.setItem('up_prof',JSON.stringify(PROF));}catch(e){if(!savOff){savOff=true;feed('Memoria del browser non disponibile: i progressi non si salvano');}}accDirty();}
 addEventListener('pagehide',()=>{if(savT!==time)profSave();});
 const stat=(k,n=1)=>{PROF.stats[k]=(PROF.stats[k]||0)+n;};
 const clsOpen=c=>PROF.lvl>=CLASSES[c].lv;

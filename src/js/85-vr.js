@@ -158,7 +158,7 @@ async function enterVR(){
     s.addEventListener('visibilitychange',()=>{if(s.visibilityState!=='visible'&&(game.state==='playing'||game.state==='down'))uiOpen('pause');}); // Meta button, headset taken off
     vrUI.wait=3;VR.face=game.state==='menu'?null:player.yaw; // the pose of the head is known after a couple of frames: vrPlace()
     camera.add(shieldG);
-    for(const id of ['menu','pause','keysm','legm','mpm','invm','quitm','setm'])show(id,false);
+    for(const id of ['menu','pause','keysm','legm','mpm','invm','quitm','setm','accm'])show(id,false);
     if(game.state==='menu')uiOpen('main'); // the menu appears in the headset: set things up, then start
     else if(game.state==='paused')uiOpen('pause');
     else if(game.state==='dead')uiOpen('end');

@@ -82,7 +82,7 @@ const SCREENS={
   },
   prof(){
     const s=PROF.stats,mx=PROF.lvl>=LVL_MAX,row=(t,v)=>'<div><dt>'+t+'</dt><dd>'+v+'</dd></div>';let nx='';for(let l=PROF.lvl+1;l<=LVL_MAX&&!nx;l++){const u=unlocksAt(l);if(u.length)nx='Livello '+l+': '+u.join(', ');}
-    return '<div class="col pn"><div class="scroll"><label class="fld">Nome in codice<input class="inp" id="pname" maxlength="16" autocomplete="off" value="'+esc(myName())+'"></label>'
+    return '<div class="col pn"><div class="scroll">'+accCard()
       +'<div class="plv"><b>'+PROF.lvl+'</b><span>'+(mx?'Livello massimo':fmtN(PROF.xp)+' di '+fmtN(lvlNeed(PROF.lvl))+' XP')+'<i class="xpb"><i style="width:'+(mx?100:PROF.xp/lvlNeed(PROF.lvl)*100)+'%"></i></i>'+(nx?'<small>'+esc(nx)+'</small>':'')+'</span></div>'
       +'<dl class="sts">'+row('Partite',fmtN(s.games))+row('Vittorie',fmtN(s.wins))+row('Eliminazioni',fmtN(s.kills))+row('Alla testa',fmtN(s.heads))+row('Cadute',fmtN(s.falls))+row('Rapporto',((s.kills||0)/Math.max(1,s.falls||0)).toFixed(1).replace('.',','))+row('Serie migliore',fmtN(s.serie))+row('Record punti',fmtN(Math.max(game.best,s.best||0)))+row('Minuti in campo',fmtN(s.minutes))+row('Abilità usate',fmtN(s.skills))+'</dl></div></div>'
       +'<div class="col pn"><div class="scroll"><h4>Medaglie</h4><div class="mds">'+Object.entries(MEDALS).map(([k,m])=>'<div class="'+(PROF.med[k]?'on':'')+'"><em>'+fmtN(PROF.med[k])+'</em><span><b>'+m[0]+'</b><small>'+m[1]+'</small></span></div>').join('')+'</div></div></div>';
@@ -153,7 +153,7 @@ let kbNav=false;addEventListener('keydown',()=>{kbNav=true;},true);addEventListe
 const isOpen=id=>!$(id).classList.contains('hidden');
 addEventListener('keydown',e=>{
   if(game.state==='playing'||game.state==='down'||capture)return;
-  if(e.code==='Escape'){for(const [id,b] of [['invm','invclose'],['quitm','quitno'],['setm','setclose'],['legm','legclose'],['keysm','kclose'],['mpm','mpleave']])if(isOpen(id)){$(b).click();return;}
+  if(e.code==='Escape'){for(const [id,b] of [['accm','accclose'],['invm','invclose'],['quitm','quitno'],['setm','setclose'],['legm','legclose'],['keysm','kclose'],['mpm','mpleave']])if(isOpen(id)){$(b).click();return;}
     if(game.state==='menu'&&scr!=='home')nav('home');return;}
   if(!/^Arrow(Up|Down|Left|Right)$/.test(e.code)||/^(INPUT|SELECT)$/.test(e.target.tagName))return; // arrows walk through the buttons
   const top=[...document.querySelectorAll('.ov:not(.hidden)')].pop();if(!top)return;e.preventDefault();

@@ -4,7 +4,17 @@ const assert = require('assert');
 const WebSocket = require('ws');
 const { start, rooms } = require('./server');
 
-const srv = start(0);
+// Archivio account in memoria, con gli stessi metodi di quello su Postgres
+function memStore() {
+  const A = new Map(), S = new Map();
+  return {
+    add: async (key, name, pass, data) => !A.has(key) && !!A.set(key, { key, name, pass, data, rev: 1 }), get: async k => A.get(k) && { ...A.get(k) },
+    save: async (k, rev, data) => { const a = A.get(k); if (a.rev !== rev) return false; a.data = data; a.rev++; return true; },
+    addSession: async (id, k) => { S.set(id, k); }, session: async id => A.get(S.get(id)) && { ...A.get(S.get(id)) }, delSession: async id => { S.delete(id); }, A, S,
+  };
+}
+const store = memStore();
+const srv = start(0, store);
 const port = () => srv.address().port;
 
 function client() {
@@ -18,6 +28,38 @@ function client() {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const send = (ws, o) => ws.send(JSON.stringify(o));
 const last = (ws, t) => [...ws.inbox].reverse().find(m => m.t === t);
+
+async function testAccounts() {
+  const api = async (what, body, cookie, head) => {
+    const r = await fetch('http://127.0.0.1:' + port() + '/api/' + what, { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body || {}), headers: { ...(cookie ? { cookie } : {}), ...head } });
+    return { st: r.status, set: r.headers.get('set-cookie'), cookie: (r.headers.get('set-cookie') || '').split(';')[0], ...await r.json() };
+  };
+  const reg = await api('register', { user: 'Falco_1', pass: 'segreta', data: { lvl: 3 } });
+  assert(reg.st === 201 && reg.user === 'Falco_1' && reg.data.lvl === 3 && /HttpOnly; SameSite=Strict/.test(reg.set), 'registrazione');
+  assert(!JSON.stringify([...store.A.values()]).includes('segreta') && !store.S.has(reg.cookie.slice(5)), 'password e sessione non sono in chiaro');
+  assert.strictEqual((await api('register', { user: 'fALCO_1', pass: 'altra123' })).error, 'Questo nome esiste già. Scegline un altro', 'nome già preso, anche con altre maiuscole');
+  const two = await Promise.all([1, 2].map(() => api('register', { user: 'Gemello', pass: 'segreta' })));
+  assert.deepStrictEqual(two.map(r => r.st).sort(), [201, 409], 'due registrazioni insieme: ne passa una');
+  for (const [user, pass] of [['ab', 'segreta'], ['con spazio', 'segreta'], ['<b>ciao', 'segreta'], ['Corto', '12345'], [{}, []]]) assert.strictEqual((await api('register', { user, pass })).st, 400, 'nome o password non validi');
+  assert.strictEqual((await api('login', { user: 'Falco_1', pass: 'sbagliata' })).st, 401, 'password sbagliata');
+  assert.strictEqual((await api('login', { user: 'Nessuno', pass: 'segreta' })).error, 'Nome o password sbagliati');
+  const log = await api('login', { user: 'falco_1', pass: 'segreta' });
+  assert(log.st === 200 && log.user === 'Falco_1' && log.data.lvl === 3 && log.cookie !== reg.cookie, 'accesso da un secondo dispositivo');
+  assert.strictEqual((await api('save', { rev: 1, data: { lvl: 4 } }, reg.cookie)).rev, 2, 'salvataggio');
+  const old = await api('save', { rev: 1, data: { lvl: 1 } }, log.cookie);
+  assert(old.st === 409 && old.rev === 2 && old.data.lvl === 4, 'un dispositivo rimasto indietro non sovrascrive');
+  assert.strictEqual((await api('me', {}, log.cookie)).data.lvl, 4, 'i progressi seguono il giocatore');
+  assert.strictEqual((await api('save', { rev: 2, data: { lvl: 9 } })).st, 401, 'senza accesso non si salva');
+  assert.strictEqual((await api('save', { rev: 2, data: [] }, reg.cookie)).st, 400);
+  assert.strictEqual((await api('save', { rev: 2, data: { x: 'x'.repeat(70000) } }, reg.cookie)).st, 413, 'oltre 64 KB si rifiuta');
+  assert.strictEqual((await api('login', 'non json')).st, 400);
+  assert.strictEqual((await api('me', {}, reg.cookie, { origin: 'https://altro.example' })).st, 403, 'altri siti esclusi');
+  await api('logout', {}, log.cookie);
+  assert.strictEqual((await api('me', {}, log.cookie)).user, null, 'uscita');
+  assert.strictEqual((await api('me', {}, reg.cookie)).user, 'Falco_1', 'gli altri dispositivi restano collegati');
+  for (let i = 0; i < 10; i++) await api('login', { user: 'Gemello', pass: 'prova' + i });
+  assert.strictEqual((await api('login', { user: 'Gemello', pass: 'segreta' })).st, 429, 'dopo 10 errori il nome si blocca per 10 minuti');
+}
 
 (async () => {
   const a = await client(), b = await client(), c = await client();
@@ -126,6 +168,11 @@ const last = (ws, t) => [...ws.inbox].reverse().find(m => m.t === t);
   const page = await fetch('http://127.0.0.1:' + port() + '/');
   assert(page.ok && (await page.text()).includes('Ultimo Presidio'), 'serve index.html');
   assert.strictEqual((await fetch('http://127.0.0.1:' + port() + '/server/server.js')).status, 404, 'non espone altri file');
+
+  await testAccounts();
+  const off = start(0, null); await sleep(50);
+  assert.deepStrictEqual(await (await fetch('http://127.0.0.1:' + off.address().port + '/api/me', { method: 'POST', body: '{}' })).json(), { off: true }, 'senza database gli account sono spenti');
+  off.closeAllConnections(); off.close();
 
   console.log('TUTTI I TEST OK (' + rooms.size + ' stanze rimaste)');
   srv.closeAllConnections(); srv.close();

@@ -21,6 +21,13 @@ PRIMI PASSI
   Sul computer, clicca nella finestra per catturare il mouse.
 
 
+ACCOUNT (facoltativo)
+  "Accedi" in alto nel menu, poi "Crea un account": nome utente e password,
+  niente email. Ritrovi livello, crediti e armi su ogni dispositivo.
+  Annota la password: se la perdi non si può recuperare.
+  Nel visore accedi dalla pagina, prima di premere "Entra in VR".
+
+
 MANCINI
   Impostazioni > Mancino: arma, pulsanti e joystick passano dall'altro lato.
   Su computer: I J K L per muoverti, clic destro spara, clic sinistro mira.
@@ -99,8 +106,8 @@ CLASSI (scegli in "Classi")
   Cecchino ..... dal livello 8. Mira rapida. Abilità: Occultamento.
 
   Giocando guadagni esperienza e crediti. In "Armeria" compri armi, accessori
-  e potenziamenti. Non ci sono soldi veri. I progressi restano nel browser:
-  se cancelli i dati del sito, li perdi.
+  e potenziamenti. Non ci sono soldi veri. Con un account i progressi
+  sono al sicuro; senza, restano nel browser e si perdono se cancelli i dati.
 
 
 SUL CAMPO

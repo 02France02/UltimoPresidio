@@ -1,5 +1,10 @@
 # Changelog — Ultimo Presidio
 
+## v1.4 — 2026-12-30
+- Account con nome utente e password, senza email. Se il nome esiste già il gioco chiede di cambiarlo.
+- Livello, crediti, armi, missioni, statistiche e record si salvano nell'account e si ritrovano su PC, telefono e visore. Creando l'account passano i progressi del dispositivo; accedendo si può scegliere di unirli.
+- Senza rete i progressi restano nel dispositivo e partono appena possibile. Senza account si gioca come prima.
+
 ## v1.3.1 — 2026-12-30
 - Telefoni piccoli in orizzontale: Impostazioni, Comandi, Guida, Schermo intero ed Entra in VR sono sempre visibili anche con la barra del browser aperta. Menu, HUD e pulsanti si adattano all'altezza.
 - Con il telefono in verticale c'è un pulsante che apre lo schermo intero in orizzontale.

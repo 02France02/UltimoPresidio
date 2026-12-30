@@ -5,6 +5,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
+const { accounts, pgStore } = require('./accounts');
 
 const ROOT = path.join(__dirname, '..');
 const MAX_PLAYERS = 4;
@@ -96,7 +97,10 @@ function handle(ws, m) {
   }
 }
 
-function start(port) {
+function start(port, store = process.env.DATABASE_URL ? pgStore(process.env.DATABASE_URL) : null) {
+  const allowed = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+  const okOrigin = req => { const o = req.headers.origin; if (!o) return true; try { return new URL(o).host === req.headers.host || allowed.includes(o); } catch (e) { return false; } };
+  const api = accounts(store, okOrigin);
   const server = http.createServer((req, res) => {
     const url = req.url.split('?')[0];
     if (url === '/health') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
@@ -107,16 +111,13 @@ function start(port) {
         res.end(d);
       });
     }
+    if (url.startsWith('/api/')) return api(req, res, url.slice(5));
     res.writeHead(404); res.end('non trovato');
   });
 
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MSG });
-  const allowed = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
   server.on('upgrade', (req, socket, head) => {
-    let ok = req.url.split('?')[0] === '/ws';
-    const o = req.headers.origin;
-    if (ok && o) { try { ok = new URL(o).host === req.headers.host || allowed.includes(o); } catch (e) { ok = false; } }
-    if (!ok) { socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); return socket.destroy(); }
+    if (req.url.split('?')[0] !== '/ws' || !okOrigin(req)) { socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); return socket.destroy(); }
     wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws));
   });
 

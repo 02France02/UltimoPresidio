@@ -26,6 +26,16 @@
   <div id="invlink"></div><div id="invcount"></div>
   <div class="rowb"><button class="btn" id="invcopy">Copia link</button><button class="btn sec hidden" id="invshare">Condividi</button><button class="btn sec" id="invclose">Chiudi</button></div>
   <p id="invmsg" role="status"></p></div></div>
+<div id="accm" class="ov dlg hidden"><div class="pn">
+  <form id="accf"><h4 id="acct">Accedi</h4>
+    <label class="fld">Nome utente<input class="inp" id="accu" name="username" maxlength="16" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <label class="fld">Password<input class="inp" id="accp" name="password" type="password" maxlength="128" autocomplete="current-password" required></label>
+    <label class="fld">Mostra password<input id="accshow" type="checkbox"></label>
+    <p id="accnote" class="hidden">Almeno 6 caratteri. Annotala: se la perdi non si può recuperare. I progressi di questo dispositivo passano nell'account.</p>
+    <p id="accmsg" role="alert"></p>
+    <div class="rowb"><button class="btn" id="accgo" type="submit">Accedi</button><button class="btn sec" id="accsw" type="button">Crea un account</button><button class="btn sec" id="accclose" type="button">Chiudi</button></div></form>
+  <div id="accask" class="hidden"><h4>Unire i progressi?</h4><p id="accasktxt"></p>
+    <div class="rowb"><button class="btn" id="accyes">Unisci</button><button class="btn sec" id="accno">No, tieni separati</button></div></div></div></div>
 <div id="quitm" class="ov dlg hidden"><div class="pn"><h4>Abbandonare la partita?</h4><p id="quittxt"></p>
   <div class="rowb"><button class="btn dng" id="quityes">Abbandona</button><button class="btn sec" id="quitno">Continua a giocare</button></div></div></div>
 <div id="setm" class="ov sheet hidden">

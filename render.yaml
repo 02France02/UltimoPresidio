@@ -7,3 +7,6 @@ services:
     buildCommand: npm install
     startCommand: node server/server.js
     healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL   # Postgres degli account (segreto: si scrive solo su Render)
+        sync: false

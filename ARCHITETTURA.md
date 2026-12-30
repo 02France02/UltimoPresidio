@@ -1,12 +1,12 @@
 # Architettura — Ultimo Presidio
 
-> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v1.3.1**.
+> Documento vivo: va aggiornato a ogni modifica. Versione descritta: **v1.4**.
 > Se questo testo e il codice non dicono la stessa cosa, ha ragione il codice.
 
 ## 1. Panoramica e costruzione
 
 Sparatutto in prima persona da browser (Three.js 0.160). Gira su PC, telefono (touch), Meta Quest (WebXR) e online fino a 4 giocatori.
-Tutto è generato dal codice: nessun file immagine, modello o audio. L'unica dipendenza del gioco è Three.js, scaricato da jsdelivr (`importmap`). La dipendenza del server è `ws`.
+Tutto è generato dal codice: nessun file immagine, modello o audio. L'unica dipendenza del gioco è Three.js, scaricato da jsdelivr (`importmap`). Le dipendenze del server sono `ws` e `pg` (Postgres, per gli account).
 
 Storia: la compagnia militare **Corvo Nero** ha rubato **ORACOLO**, l'IA che comanda i droni. Il **Presidio** (operatore *Falco*, comandante *Vega*, tecnico *Bit*) la insegue in quattro mappe.
 Scelta dell'utente sull'audio: niente musica e niente ronzii continui. Solo ambiente discreto, spari ed effetti.
@@ -24,8 +24,9 @@ Giro di costruzione:
 | `index.html` | Il gioco costruito (HTML, CSS e un solo modulo JS) |
 | `build.js` | Unisce `src/` dentro `src/page.html` |
 | `server/server.js` | Serve `index.html` e gestisce le stanze (WebSocket `/ws`) |
+| `server/accounts.js` | Account e progressi (`/api/*`), archivio Postgres |
 | `server/test.js` | Test automatici del server |
-| `package.json`, `package-lock.json` | Script `start`, `build`, `test`; dipendenza `ws` |
+| `package.json`, `package-lock.json` | Script `start`, `build`, `test`; dipendenze `ws` e `pg` |
 | `render.yaml` | Deploy su Render |
 | `README.md`, `LEGGIMI.txt` | Presentazione e istruzioni per chi gioca |
 | `ARCHITETTURA.md`, `CHANGELOG.md` | Questo documento e lo storico |
@@ -85,6 +86,7 @@ Giro di costruzione:
 | `68-markers.js` | Indicatori degli obiettivi |
 | `69-menus.js` | Menu principale: Campagna, Gioca, Armeria, Classi, Profilo, stanza online |
 | `70-touch.js` | Comandi touch, aiuto alla mira, fuoco automatico, disposizione pulsanti |
+| `71-account.js` | Account: accesso, invio e unione dei progressi |
 | `78-avatars.js` | Gli altri giocatori: corpo, arma, animazione |
 | `80-mp.js` | Rete lato client, lobby, rientro, abbandono |
 | `85-vr.js` | Visore: rig, controller, pannello al polso, menu nel visore |
@@ -369,7 +371,7 @@ Con *Mano dell'arma: sinistra* i comandi si specchiano (ricarica Y, salto X, arm
 Cooperativo online o uno contro uno, anche tra PC, telefono e visore. Hosting: **Render** (Web Service Node con WebSocket).
 
 ### 9.1 Server (`server/server.js`)
-- HTTP: `/` e `/index.html` servono **solo** il gioco, `/health` per Render; tutto il resto 404.
+- HTTP: `/` e `/index.html` servono **solo** il gioco, `/health` per Render, `/api/*` per gli account (9.3); tutto il resto 404.
 - WebSocket su `/ws` (controllo `Origin`, o `ALLOWED_ORIGINS`), messaggi JSON max 32 KB, 240 msg/s per connessione (oltre, il collegamento viene chiuso). Un messaggio costruito male viene scartato senza fermare il server.
 - Stanza: codice di 4 lettere, massimo 4 giocatori, stato `lobby` → `playing` → `ended`. Si può entrare anche a partita iniziata: il server manda subito `start` al nuovo arrivato, che si allinea con gli snapshot del leader.
 - Il **leader** (id 1) avvia. Se il leader esce la stanza si chiude (la simulazione è nel suo browser, non si può sostituire). Le stanze scadono dopo 6 ore.
@@ -404,11 +406,32 @@ Server → client: `joined`, `players`, `start`, `msg`, `closed` (`reason`: `hos
 - **Morte**: ognuno rientra da solo dopo 2 s. La partita finisce allo scadere del tempo, per le regole della modalità o se il leader esce.
 - **Inviti**: il link `…/?room=CODICE` apre la stanza con il codice già scritto.
 
+### 9.3 Account (`server/accounts.js`, `71-account.js`)
+
+Nome utente e password, senza email. L'account è facoltativo: senza, tutto resta nel browser come prima.
+
+| `POST /api/…` | Effetto |
+|---|---|
+| `register {user,pass,data}` | crea l'account con i progressi del dispositivo; 409 se il nome esiste già (maiuscole e minuscole non contano) |
+| `login {user,pass}` | `{user,rev,data}` e cookie di sessione |
+| `me` | chi è collegato, con i suoi progressi; `{off:true}` se manca il database |
+| `save {rev,data}` | salva se `rev` è quella corrente, altrimenti 409 con i dati attuali |
+| `logout` | chiude la sessione di questo dispositivo |
+
+- **Database**: Postgres indicato da `DATABASE_URL`. Tabelle `accounts` e `sessions`, create da sole. Senza la variabile gli account sono spenti e il gioco nasconde "Accedi". Il disco di Render si svuota a ogni deploy: non va usato per i dati.
+- **Sicurezza**: password con `scrypt` e sale; nel database c'è solo l'impronta della sessione. Cookie `HttpOnly`, `SameSite=Strict`, `Secure` in https, valido un anno. Controllo `Origin`. Limiti ogni 10 minuti: 40 accessi o registrazioni per indirizzo, 10 password sbagliate per nome. Corpo massimo 64 KB.
+- **Salvataggio**: `profSave()` → `accDirty()` → invio al massimo ogni 10 s, e quando la pagina si chiude o va in secondo piano. Finché il server non conferma, `up_acc.dirty` resta segnato e l'invio riparte al prossimo avvio.
+- **Più dispositivi**: con una `rev` vecchia il gioco unisce le due copie (`profMerge`: il meglio di entrambe) e riprova. Dopo un conflitto vero un acquisto può risultare gratis: accettato.
+- **Progressi senza account**: all'accesso vanno in `up_prof_guest` e il gioco chiede se unirli; all'uscita tornano. Tasti, impostazioni e pulsanti restano per dispositivo.
+- **Limiti**: nessun recupero né cambio della password. Il server si fida dei progressi inviati dal browser (non ci sono classifiche). Il nome di un account non è riservato nelle stanze: chi gioca senza account può scriverne uno uguale. Nel visore si accede dalla pagina, prima di "Entra in VR".
+
 ## 10. Persistenza e parametri
 
 | Chiave `localStorage` | Contenuto |
 |---|---|
 | `up_prof` | profilo (`up_prof_bad`: copia di un profilo illeggibile) |
+| `up_acc` | account collegato: nome, revisione, da inviare, scaduto |
+| `up_prof_guest` | progressi fatti senza account, messi da parte durante l'accesso |
 | `up_sel` | ultima modalità, mappa e missione da soli |
 | `up_best` | record |
 | `up_name` | nome del giocatore |
@@ -424,7 +447,7 @@ Parametri URL: `?nolock` (senza cattura del mouse, per le prove), `?touch` (coma
 ## 11. Come si prova
 
 - `npm run build`: segnala gli errori di sintassi con file e riga.
-- `npm test`: esegue `server/test.js` (stanze, permessi, limiti, messaggi malformati).
+- `npm test`: esegue `server/test.js` (stanze, permessi, limiti, messaggi malformati, account con archivio in memoria).
 - Il client non ha test automatici nel repository. Si apre il gioco con `?nolock` e si pilota `window.__game`:
 
 ```js
@@ -442,7 +465,8 @@ Con la scheda nascosta il browser non dà fotogrammi: usare `step`. `__hud` espo
 2. Su Render: *New → Blueprint* sul repository (usa `render.yaml`), oppure *New → Web Service* con build `npm install` e start `node server/server.js`.
 3. Indirizzo: https://ultimo-presidio.onrender.com (regione Francoforte; il WebSocket usa `wss://` sullo stesso indirizzo). Ogni push su `main` rifà il deploy.
 4. Render non costruisce `index.html`: va committato già aggiornato.
-5. Piano gratuito: il servizio si addormenta quando non c'è traffico e il primo accesso è lento.
+5. Account: creare un database Postgres (Neon, piano gratuito, regione Francoforte) e mettere la stringa di connessione in *Environment* → `DATABASE_URL`. È un segreto: mai nel repository. Il Postgres gratuito di Render scade dopo 30 giorni, quindi non va bene.
+6. Piano gratuito: il servizio si addormenta quando non c'è traffico e il primo accesso è lento.
 
 ## 13. Limiti noti e cose non verificate
 
