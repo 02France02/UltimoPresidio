@@ -8,7 +8,7 @@ const mpToHost=ev=>{if(isGuest())MP.out.push(ev);};            // guest -> host,
 const mpEv=ev=>{if(MP.host)MP.ev.push(ev);};                    // host -> everybody, rides on the next snapshot
 const mpDirect=(id,ev)=>mpSend({t:'msg',to:id,data:{k:'e',e:[ev]}});
 const mpAll=ev=>mpSend({t:'msg',to:'all',data:{k:'e',e:[ev]}});
-function mpTracer(a,b){const ev=['tr',r2(a.x),r2(a.y),r2(a.z),r2(b.x),r2(b.y),r2(b.z),MP.id];if(isGuest())MP.out.push(ev);else mpEv(ev);}
+function mpTracer(a,b){const ev=['tr',r2(a.x),r2(a.y),r2(a.z),r2(b.x),r2(b.y),r2(b.z),MP.id,W[curW].quiet?1:0];if(isGuest())MP.out.push(ev);else mpEv(ev);}
 const dealDrone=(d,dmg,dir)=>{game.hitHead=game.hitArm=false;if(isGuest())mpToHost(['h','d',d.id,dmg,r2(dir.x),r2(dir.y),r2(dir.z)]);else damageDrone(d,dmg,dir,me());};
 const dealSoldier=(n,dmg,dir,head)=>{const hp=n.hp;game.hitHead=!!head;game.hitArm=false;if(isGuest())mpToHost(['h','n',n.id,dmg,r2(dir.x),r2(dir.y),r2(dir.z),head||0]);else{damageSoldier(n,dmg,dir,head,me());if(n.alive&&hp-n.hp<dmg*.5)game.hitArm=true;}}; // hitHead / hitArm: which hit mark the HUD shows (armour took most of it)
 const dealBarrel=(b,dmg)=>{if(isGuest())mpToHost(['h','b',b.idx,dmg]);else damageBarrel(b,dmg,me());};
@@ -153,7 +153,7 @@ function mpHandleEvents(from,list){
       case 'pv':if(duel()){if(e[1]===MP.id&&num(e,2,7))pdHit(e[2],e[3],e[4],e[5],e[6],e[7],from,e[8]);else if(num(e,2,7))mpDirect(e[1],['pd',e[2],e[3],e[4],e[5],e[6],e[7],from,e[8]]);}break;
       case 'kl':if(duel())duelKill(e[1]===MP.id?e[1]:0,from);break;
       case 'dn':{const r=MP.remotes.get(from);if(r){r.alive=false;const m=MODES[game.mode];if(m.onDeath)m.onDeath(from);}break;}
-      case 'tr':if(MP.host)e[7]=from;if(e[7]!==MP.id&&num(e,1,6)){const q=MP.remotes.get(e[7]);if(q)remoteShot(q);addTracer(new V3(e[1],e[2],e[3]),new V3(e[4],e[5],e[6]));
+      case 'tr':if(MP.host)e[7]=from;if(e[7]!==MP.id&&num(e,1,6)){const q=MP.remotes.get(e[7]);if(q){remoteShot(q);if(MP.host)shotNoise(q.id,q.pos.x,q.pos.z,!!e[8]);}addTracer(new V3(e[1],e[2],e[3]),new V3(e[4],e[5],e[6]));
         const dx=e[1]-player.pos.x,dz=e[3]-player.pos.z,dist=Math.hypot(dx,dz);SND.npcShot(dist,clamp((dx*Math.cos(player.yaw)-dz*Math.sin(player.yaw))/Math.max(4,dist),-1,1));
         if(MP.host)mpEv(e);}break;
       case 'b':explodeFx(new V3(e[1],e[2],e[3]),e[4],e[5],e[6]);break;

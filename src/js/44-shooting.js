@@ -16,7 +16,7 @@ function shoot(w){
   spreadBloom=Math.min(.03,spreadBloom+w.bloom);
   if(w.fl){w.muzzle.add(mFlash);mFlash.visible=true;T.mflash.offset.x=((Math.random()*4)|0)*.25;mFlash.rotation.z=Math.random()*6.28;mFlash.scale.setScalar(w.fl*rand(.75,1.25)*(1-ads*.35));flashT=.042;}
   muzzleWorld(w,_m);aimRay(_o,_d);muzzleLight.position.copy(_m).addScaledVector(_d,1.6);muzzleLight.intensity=24*w.fl;if(w.fl)flashT=.042;
-  SND.shot(w.id,w.quiet&&!w.mute);if(VR.on)vrPulse(VR.ctl,clamp(.35+w.kick*9,.35,1),clamp(25+w.kick*900,30,110));
+  SND.shot(w.id,w.quiet&&!w.mute);if(!isGuest())shotNoise(me(),player.pos.x,player.pos.z,w.quiet||w.mute);if(VR.on)vrPulse(VR.ctl,clamp(.35+w.kick*9,.35,1),clamp(25+w.kick*900,30,110));
   if(w.pump){w.pumpT=0;w.pumpS=0;}else if(w.bolt){w.pumpT=0;w.pumpS=0;}else if(!w.cyl&&!w.rocket&&!w.gl&&!w.arrow&&w.rl!=='brk')ejectShell(w);
   if(w.drum)w.drumA=(w.drumA||0)+1.0472;
   if(w.slide)w.slideK=1;if(w.cyl)w.hamK=1;

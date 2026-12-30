@@ -15,7 +15,7 @@ function touchAssist(dt){
   if(af){mouse.l=true;if(!w.auto&&w.cool<=0)mouse.buf=.1;afOn=true;}else if(afOn){afOn=false;if(!$('tb_fire').classList.contains('on'))mouse.l=false;}
 }
 function touchHud(w,s,g,gn){ // state of the buttons
-  setCls('tb_take','hidden',!(game.swapId||TEDIT));setCls('tb_reload','hot',!w.melee&&!w.grenade&&!w.reloading&&w.ammo<=w.mag*.2&&w.reserve>0);setCls('tb_crouch','sl',player.sprinting||player.slideT>0);
+  setCls('tb_take','hidden',!(game.swapId||game.use||TEDIT));setCls('tb_reload','hot',!w.melee&&!w.grenade&&!w.reloading&&w.ammo<=w.mag*.2&&w.reserve>0);setCls('tb_crouch','sl',player.sprinting||player.slideT>0);
   const b=$('tb_gren').firstChild,h=wSvg(g?g.id:'gren');if(b._h!==h){b._h=h;b.innerHTML=h;}setTxt('tgn',gn);setCls('tb_gren','no',!gn);setCls('jbase','run',tj.sprint);
   setCls('tb_skill','hidden',!(s||TEDIT));if(!s)return;
   const cd=Math.max(0,+s.cd||0),wait=cd>0&&!s.on,e=$('tb_skill').children[1],q=gSvg(skGlyph(s.id+' '+s.name));if(e._h!==q){e._h=q;e.innerHTML=q;}
@@ -52,7 +52,7 @@ if(TOUCH){
   bind($('tb_reload'),()=>startReload(W[curW]));
   bind($('tb_gren'),b=>{b.classList.add('on');quickGrenade();},b=>b.classList.remove('on'),true);
   bind($('tb_skill'),b=>{b.classList.add('on');useSkill();},b=>b.classList.remove('on'),true);
-  bind($('tb_take'),()=>takeWeapon());
+  bind($('tb_take'),()=>useKey());
   bind($('tb_pause'),()=>pauseGame());
   document.querySelectorAll('.wb').forEach(b=>bind(b,()=>switchWeapon(+b.dataset.w)));
   // layout editor: drag every button where you like, pick a size, it is saved on the phone

@@ -53,7 +53,7 @@ const SCREENS={
     return '<div class="col scroll"><div class="seg cps" role="group" aria-label="Campagna"><div>'+CAMPAIGNS.map(c=>'<button data-a="cmp:'+c.id+'" aria-pressed="'+(c===C)+'">'+esc(c.name)+'<small>'+starsOf(c.id)+' di '+l.filter(x=>x.c===c.id).length*3+' stelle</small></button>').join('')+'</div></div><p class="cpd">'+esc(C.desc)+'</p><div class="ml">'+own.map(x=>{const op=missionOpen(l,l.indexOf(x));
       return btn('mis:'+x.id,'<em>'+x.n+'</em><span><b>'+esc(op?x.name:'Bloccata')+'</b><small>'+esc(op?mapName(x.map):'Completa la missione '+(x.n-1))+'</small></span>'+(op?stars(PROF.done[x.id]||0):''),x===m?'on':'',!op);}).join('')+'</div></div>'
       +'<div class="col pn det"><div class="scroll"><small class="kick">Missione '+m.n+', '+esc(mapName(m.map))+'</small><h3>'+esc(m.name)+'</h3><p>'+esc(m.brief)+'</p>'
-      +'<div class="brf"><div><h4>Obiettivi</h4><ol>'+(m.objs||[]).map(o=>'<li>'+esc(o)+'</li>').join('')+'</ol>'+(m.bonus&&m.bonus.t?'<p class="bon">Facoltativo: '+esc(m.bonus.t)+'</p>':'')+'</div><canvas class="plan" width="220" height="220" data-pts="mis"></canvas></div>'
+      +'<div class="brf"><div><h4>Obiettivi</h4><ol>'+(m.objs||[]).map(o=>'<li>'+esc(o)+'</li>').join('')+'</ol>'+(m.plan?'<h4>Idee per il piano</h4><ul class="pln">'+m.plan.map(o=>'<li>'+esc(o)+'</li>').join('')+'</ul>':'')+(m.bonus&&m.bonus.t?'<p class="bon">Facoltativo: '+esc(m.bonus.t)+'</p>':'')+'</div><canvas class="plan" width="220" height="220" data-pts="mis"></canvas></div>'
       +seg('diff','Difficoltà')+'</div><div class="act"><span class="rew">+'+fmtN(m.xp)+' XP<br>+'+fmtN(m.cr)+' crediti</span>'+btn('go','Inizia missione','btn')+'</div></div>';
   },
   play(){

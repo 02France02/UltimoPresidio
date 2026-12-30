@@ -1,6 +1,6 @@
 /* ================================================================== OBJECTIVE MARKERS: page elements on PC and phone (edge arrow when out of view), sprites in the headset */
-const MK_COL={go:'#ffd27a',hold:'#ffd27a',hack:'#5fe0ff',bomb:'#ff8a5a',kill:'#ff5a4a',item:'#7aff9a',exit:'#7aff9a'},MK_ST=['#f0f0f0','#5ab4ff','#ff5a4a'];
-const MK_GL={go:'M12 21L3 11H8.500V3H15.500V11H21Z',hold:'M12 2L20 5V12Q19 18.500 12 22Q5 18.500 4 12V5Z',hack:'M2 4H22V17H14V19H17V21H7V19H10V17H2ZM4.500 6.500V14.500H19.500V6.500Z',bomb:'M10 7A7.500 7.500 0 1 0 15 9L17 6.500Q19 5 21 7L22.500 5.500Q19 1.500 15.500 5L13.500 7.500Z',kill:GICON.skull,item:'M12 2L21 12L12 22L3 12Z',exit:'M3 3H13V6H6V18H13V21H3ZM15 6L22 12L15 18V14H9V10H15Z'};
+const MK_COL={go:'#ffd27a',hold:'#ffd27a',hack:'#5fe0ff',bomb:'#ff8a5a',kill:'#ff5a4a',item:'#7aff9a',exit:'#7aff9a',idea:'#6fe3ff',eye:'#f4f4f4'},MK_ST=['#f0f0f0','#5ab4ff','#ff5a4a'];
+const MK_GL={go:'M12 21L3 11H8.500V3H15.500V11H21Z',eye:GICON.eye,idea:'M12 2A7 7 0 0 0 8 14.500V17H16V14.500A7 7 0 0 0 12 2ZM8.500 18.500H15.500V20H8.500ZM10 21H14V22.500H10Z',hold:'M12 2L20 5V12Q19 18.500 12 22Q5 18.500 4 12V5Z',hack:'M2 4H22V17H14V19H17V21H7V19H10V17H2ZM4.500 6.500V14.500H19.500V6.500Z',bomb:'M10 7A7.500 7.500 0 1 0 15 9L17 6.500Q19 5 21 7L22.500 5.500Q19 1.500 15.500 5L13.500 7.500Z',kill:GICON.skull,item:'M12 2L21 12L12 22L3 12Z',exit:'M3 3H13V6H6V18H13V21H3ZM15 6L22 12L15 18V14H9V10H15Z'};
 const marks=new Map(); // id -> {el,sp,...}
 const _mv=new V3(),MKS={k:1},mkPos=[]; // k: same scale steps as --hz in the css
 function mkDom(kind){

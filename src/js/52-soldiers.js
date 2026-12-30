@@ -71,7 +71,7 @@ function acquire(n){ // choose whom to fight: the nearest, preferring those in s
   const p=n.obj.position;let best=null,bs=1e9;_se.set(p.x,p.y+1.5,p.z);
   const test=(ref,q,h,ex)=>{let d=Math.hypot(q.x-p.x,q.z-p.z);if(d-6>bs||(ex===60&&d>4))return; // 60: cloaked, seen only from very close
     if(d>5&&d<60&&segBlocked(_se,_st.set(q.x,q.y+h,q.z)))d+=14;d+=ex-(ref===n.tg?4:0);if(d<bs){bs=d;best=ref;}};
-  if(n.team==='e'||duel()){if(player.alive&&n.owner!==me())test(player,player.pos,1.3,player.cloak?60:0);if(MP.on)for(const r of MP.remotes.values())if(r.alive&&r.id!==n.owner)test(r,r.pos,1.3,time<r.cloakU?60:0);} // 1v1: the turret looks for the opponent of its owner
+  if(n.team==='e'||duel()){if(player.alive&&n.owner!==me())test(player,player.pos,1.3,player.cloak||TC.lost?60:0);if(MP.on)for(const r of MP.remotes.values())if(r.alive&&r.id!==n.owner)test(r,r.pos,1.3,time<r.cloakU||TC.lost?60:0);} // 1v1: the turret looks for the opponent of its owner
   if(n.team!=='e')for(const d of drones)if(d.alive)test(d,d.obj.position,0,8);
   for(const q of npcs)if(q.alive&&q.team!==n.team)test(q,q.obj.position,1.2,0);
   n.tg=best;

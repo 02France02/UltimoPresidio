@@ -37,32 +37,17 @@ const nearAny=(x,z)=>{let d=player.alive?Math.hypot(player.pos.x-x,player.pos.z-
 const nPl=()=>(player.alive?1:0)+[...MP.remotes.values()].filter(r=>r.alive).length;
 
 function groupSpawn(S,g){const [k,c,at,rad,o={}]=g,p=place(at||'B'),mk=S.s.mark,marked=mk&&(mk===k||mk.includes&&mk.includes(k)),n=marked?c:scl(c);
-  for(let i=0;i<n;i++){if(!marked&&foesAlive()>9)break;const s=mnSpot(p[0],p[1],marked?0:1.5,rad||8,clearOf(S.s.quiet?SEE+3:S.i?15:20));if(S.s.quiet&&!marked&&nearAny(s[0],s[1]).d<SEE)continue; // no room far enough from the players: better one sentry less
+  for(let i=0;i<n;i++){if(!marked&&foesAlive()>9)break;const s=k==='telecamera'?p:o.way?place(o.way[0]):mnSpot(p[0],p[1],marked?0:1.5,rad||8,clearOf(S.s.quiet?SEE+3:S.i?15:20));if(S.s.quiet&&!marked&&k!=='telecamera'&&nearAny(s[0],s[1]).d<SEE*.8)continue; // no room far enough from the players: better one sentry less
     const u=foe(k,Object.assign({x:s[0],z:s[1]},o));
     u.goal=p;u.gr=rad||8;if(marked||S.s.k==='clear'){u.mk=1;S.u.push(u);}
-    if(S.s.quiet&&u.K){u.sl=1;u.h0=u.hp;u.hp=u.maxHp=Math.min(u.hp,32);u.p0=s;u.p1=mnSpot(s[0],s[1],3,8);{const q=nearAny(s[0],s[1]).p;u.sy=Math.atan2(s[0]-q.x,s[1]-q.z)+rand(-.8,.8);}u.wt=rand(3,6);}}}
+    if(S.s.quiet&&u.K&&k!=='torretta')groupPost(u,s,o);}}
 function flowSpot(){const l=MAP.spawn.slice(1).map(s=>({s,d:nearAny(s[0],s[1]).d+Math.random()*25})).filter(o=>o.d>24).sort((a,b)=>a.d-b.d),s=(l[(Math.random()*Math.min(3,l.length))|0]||{s:MAP.spawn[1]}).s;return mnSpot(s[0],s[1],0,5,clearOf(18));}
-function flowTick(S,dt){const f=S.s.flow;if(!f||S.fl<=0||(S.s.quiet&&CP.quiet))return;
+function flowTick(S,dt){const f=S.s.flow;if(!f||S.fl<=0||(S.s.quiet&&TC.alert<=0))return;
   S.fc-=dt;if(S.fc>0)return;const mx=Math.min(10,Math.max(2,f.max*.6)*Math.min(1.25,dm().n)*(1+.25*(players()-1)));if(foesAlive()-S.u.filter(u=>u.alive&&u.mk).length>=mx)return;
   S.fc=f.every*rand(.9,1.4)*(1+(S.fn=(S.fn||0)+1)*.25)/dm().n;S.fl--;const s=flowSpot(),any=()=>f.k[(Math.random()*f.k.length)|0];let k=any();if(LIGHT.test(k))k=any(); // they thin out, and drones and dogs are the exception
   const u=foe(k,{x:s[0],z:s[1]});
   const go=S.s.k==='protect'||S.s.k==='hold'||S.s.k==='survive'?S.g:null;if(go&&u.K&&Math.random()<.6){u.goal=mnSpot(go[0],go[1],0,6);u.gr=6;}}
-const SEE=19,LIGHT=/^(scout|seeker|bomber|segugio)$/; // SEE: metres at which a sentry notices somebody standing
-// sentries: they walk their round and only look ahead; seeing you (or a companion being hit nearby) raises the alarm
-const wake=n=>{n.sl=0;n.hold=false;const lost=n.maxHp-n.hp;n.maxHp=n.h0;n.hp=n.h0-lost;}; // off guard one shot to the head is enough; awake it has its full health
-function sleepTick(dt){let up=null;
-  for(const n of npcs){if(!n.sl||!n.alive)continue;const p=n.obj.position;n.fireT=Math.max(n.fireT||0,1.3);n.burst=0;n.hold=true;
-    const g=n.wt>0?null:n.p1;let v=0;n.wt-=dt;
-    if(g){const d=Math.hypot(g[0]-p.x,g[1]-p.z);if(d<1||n.wt<-12){n.wt=rand(2,5);[n.p0,n.p1]=[n.p1,n.p0];}else if(mnDir(p.x,p.z,g[0],g[1],_mn)){v=1.5;n.sy+=angDiff(Math.atan2(_mn.x,_mn.z),n.sy)*Math.min(1,dt*4);}}
-    n.vel.x=v?Math.sin(n.sy)*v:0;n.vel.z=v?Math.cos(n.sy)*v:0;n.yaw=n.sy;n.obj.rotation.y=n.sy;
-    let s=n.hp<n.maxHp?9:0;const see=(q,c,cr)=>{const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d>SEE*(cr>.5?.5:1))return;
-      const f=(dx*Math.sin(n.sy)+dz*Math.cos(n.sy))/(d||1);if(d<2||(f>.5&&!segBlocked(n.eye.set(p.x,p.y+1.6,p.z),c)))s=Math.max(s,(d<5?1.6:d<11?.65:.33)*(cr>.5?.6:1));};
-    if(player.alive)see(player.pos,chest,player.crouchT);for(const r of MP.remotes.values())if(r.alive)see(r.pos,r.chest,r.crouch);
-    n.al=clamp((n.al||0)+(s?s*dt:-dt*.3),0,1);if(n.al>=1)up=n;}
-  if(!up)return;const q=up.obj.position; // the ones around him wake up too
-  for(const n of npcs)if(n.sl&&(n===up||Math.hypot(n.obj.position.x-q.x,n.obj.position.z-q.z)<26)){wake(n);n.goal=null;n.fireT=rand(.4,1.4);}
-  if(CP.quiet){CP.quiet=false;banner('ALLARME','Ti hanno scoperto',2.4);radio('Vega','Ti hanno visto! Addio sorpresa: spara e muoviti.');SND.beep(4);}
-}
+const LIGHT=/^(scout|seeker|bomber|segugio)$/;
 
 // ---- the kinds of objective. init(S): prepare; tick(S,dt): true when done; draw(S,o): what the players see. s = step definition
 const mark=(o,id,kind,x,y,z,label,pr,st)=>o.m.push([id,kind,r2(x),r2(y),r2(z),label||'',r2(pr||0),st||0]);
@@ -128,12 +113,17 @@ const OBJ={
     draw(S,o){const p=S.pts[0];ring3(o,'z0',p.x,p.z,S.r,1,S.n/2.5);mark(o,'z0','exit',p.x,2.6,p.z,'Estrazione',S.n/2.5,1);o.o.push(['ex','flare',r2(p.x),r2(p.z),0,0,0]);}},
   hold:{init:spots,tick:(S,dt)=>fill(S,dt,S.s.r||6,S.s.sec,true,.35),draw:drawFill('hold',S=>S.s.r||6)},
   hack:{init:spots,tick:(S,dt)=>fill(S,dt,3.4,S.s.sec,false,.3),draw:drawFill('hack',()=>3.4,'con')},
-  plant:{init:spots,tick(S,dt){fill(S,dt,3,S.s.sec,false,.6);
+  // switches: stand near and press the key. t: what the key does, eff: what happens then (see opDo), prop: what stands there
+  use:{init(S){spots(S);S.us=S.pts.map((p,i)=>({id:'u'+S.i+'_'+i,x:p.x,z:p.z,t:S.s.act,done:false}));},tick:S=>S.us.every(u=>u.done),
+    draw(S,o){S.pts.forEach((p,i)=>{const d=S.us[i].done;o.o.push(['u'+i,S.s.prop||'quadro',r2(p.x),r2(p.z),p.yw,d?1:0,0]);if(d)return;ring3(o,'z'+i,p.x,p.z,2.4,0,0);mark(o,'z'+i,'hack',p.x,2.5,p.z,tag(S,i),0);});o.p=r2(S.us.filter(u=>u.done).length/S.us.length);}},
+  // remote: the charges wait for the key (from any distance) instead of a fuse
+  plant:{init:spots,tick(S,dt){const all=fill(S,dt,3,S.s.sec,false,.6);
+      if(S.s.remote){for(const p of S.pts)if(p.fuse>1)p.fuse=0;if(all&&!S.armed){S.armed=true;S.boom=S.pts.length;}}
       for(const p of S.pts)if(p.fuse>0){const a=Math.ceil(p.fuse);p.fuse-=dt;if(Math.ceil(p.fuse)!==a)SND.beep(6);if(p.fuse<=0){p.out=true;explode(new V3(p.x,.8,p.z),8.5,80,null,0);const q={x:p.x,z:p.z};after(.35,()=>explode(new V3(q.x+1.6,1.4,q.z-1.2),5,30,null,0));}}
       return S.pts.every(p=>p.out);},
     draw(S,o){S.pts.forEach((p,i)=>{if(p.out)return;o.o.push(['c'+i,'charge',r2(p.x),r2(p.z),p.yw,p.done?1:0,p.done?Math.ceil(p.fuse):r2(p.pr)]);
-      if(p.done){ring3(o,'z'+i,p.x,p.z,8.5,4,1-p.fuse/S.s.fuse);mark(o,'z'+i,'bomb',p.x,2.5,p.z,'ALLONTANATI '+Math.ceil(p.fuse)+'s',1-p.fuse/S.s.fuse,2);}
-      else{ring3(o,'z'+i,p.x,p.z,3,p.us?1:0,p.pr);mark(o,'z'+i,'bomb',p.x,2.5,p.z,tag(S,i),p.pr);}});o.p=r2(bar(S));}},
+      if(p.done){ring3(o,'z'+i,p.x,p.z,8.5,4,S.s.remote?1:1-p.fuse/S.s.fuse);mark(o,'z'+i,'bomb',p.x,2.5,p.z,S.s.remote?'Carica pronta':'ALLONTANATI '+Math.ceil(p.fuse)+'s',S.s.remote?1:1-p.fuse/S.s.fuse,2);}
+      else{ring3(o,'z'+i,p.x,p.z,3,p.us?1:0,p.pr);mark(o,'z'+i,'bomb',p.x,2.5,p.z,tag(S,i),p.pr);}});o.p=r2(bar(S));if(S.boom)o.s='Allontanati e falle esplodere quando vuoi';}},
   collect:{init(S){spots(S);S.got=0;},tick(S){for(const p of S.pts)if(!p.done&&playersIn(p.x,p.z,1.9)){p.done=true;S.got++;SND.pickup();awardAll('obj',60,'Recuperato '+S.got+'/'+S.pts.length);}return S.got>=(S.s.n||S.pts.length);},
     draw(S,o){S.pts.forEach((p,i)=>{if(p.done)return;o.o.push(['i'+i,'case',r2(p.x),r2(p.z),0,0,0]);mark(o,'i'+i,'item',p.x,1.9,p.z,'');});o.p=r2(S.got/S.pts.length);o.s=S.got+' di '+S.pts.length+' recuperati';}},
   hunt:{init(){},tick:allOut,draw(S,o){drawUnits(S,o,S.s.nm);}},
@@ -168,7 +158,8 @@ function stepStart(i,again){
   game.ob.sp=CP.cp.map(r2);
   if(s.vip&&!CP.vip){vipSpawn(place('vip'));CP.vp=place('vip');}
   if(s.allies)alliesFill(s.allies);else{CP.allies.forEach(n=>{if(n.alive)removeSoldier(n);});CP.allies=[];}
-  const old=again===2?CP.old:null;OBJ[s.k].init(S);
+  if(again&&(s.ops||[]).some(o=>o.k==='luce'))TC.dark=false;
+  const old=again===2?CP.old:null;OBJ[s.k].init(S);opsReset(S,!again);
   if(again){const q=CP.old; // what was already saved, driven or hit stays so
     if(s.k==='rescue')S.pts.forEach((p,j)=>{p.done=p.safe=!!q.pts[j].safe;});
     else if(s.k==='convoy'&&q.wi>1){S.wi=Math.min(q.wi,S.w.length-1);removeSoldier(S.b);OBJ.convoy.put(S);}
@@ -177,7 +168,7 @@ function stepStart(i,again){
     if(s.k==='hold'||s.k==='hack'||s.k==='defuse')S.pts.forEach((p,j)=>{p.pr=old.pts[j].pr;p.done=old.pts[j].done;});
     else if(s.k==='boss'&&old.b)S.b.hp=Math.min(S.b.maxHp,Math.max(0,old.b.hp)+S.b.maxHp*.1);
     else if(s.k==='survive')S.c=old.c;}
-  (s.foes||[]).forEach(g=>groupSpawn(S,g));
+  (s.foes||[]).forEach(g=>groupSpawn(S,g));if(s.quiet&&npcs.some(n=>n.alive&&n.team==='e'&&!n.sl&&uniform(n)))TC.alert=CALM;
   if(again)banner('PUNTO DI CONTROLLO',s.t,2.6);else if(s.k!=='boss')banner(i?'NUOVO OBIETTIVO':CP.m.name.toUpperCase(),s.t,3.2);
 }
 function stepDone(){
@@ -185,8 +176,8 @@ function stepDone(){
   if(s.end)radio(s.end[0],s.end[1]);game.score+=250;awardAll('obj',150,'Obiettivo completato');
   if(CP.i+1>=CP.m.steps.length){missionEnd();return;}
   waveBonus();mpEv(['wd']);if(CP.i%2===1)supplyDrop();
-  for(const n of npcs.slice())if(n.alive&&n.team==='e'&&nearAny(n.obj.position.x,n.obj.position.z).d>32)removeSoldier(n); // stragglers out of the fight
-  for(const n of npcs)if(n.sl)wake(n);
+  for(const n of npcs.slice())if(n.alive&&n.team==='e'&&(!n.sl||!CP.m.steps[CP.i+1].quiet)&&nearAny(n.obj.position.x,n.obj.position.z).d>32)removeSoldier(n); // stragglers out of the fight
+  if(!CP.m.steps[CP.i+1].quiet)for(const n of npcs)if(n.sl)wake(n);
   stepStart(CP.i+1);
 }
 function useReserve(){CP.used++;if(CP.used<=resMax()){if(CP.used===resMax())radio('Vega','Era l’ultima riserva. La prossima caduta chiude la missione.');return true;}
@@ -199,15 +190,15 @@ function missionEnd(){const m=CP.m,bo=bonusState(true)===1,sv=CP.used<resMax()||
   endMatch({win:true,mission:m.id,stars,h3:m.name,h1:'MISSIONE COMPIUTA',w:0,k:game.kills,s:game.score,html:'<b style="color:#ffb866;font-size:30px;letter-spacing:6px">'+'★'.repeat(stars)+'<span style="opacity:.3">'+'★'.repeat(3-stars)+'</span></b><br>Tempo: <b>'+fmtT(CP.t)+'</b> &nbsp;·&nbsp; Riserve usate: <b>'+CP.used+'</b> &nbsp;·&nbsp; Nemici abbattuti: <b>'+game.kills+'</b><br>'+(bo?'★ ':'☆ ')+m.bonus.t});}
 MODES.camp={name:'Campagna',desc:'Tre campagne contro Corvo Nero: infiltrazioni, salvataggi, bombe da disinnescare, inseguimenti, scorte e boss.',noFoes:true,noTime:true,
   mapFor:id=>missionOf(id).map,
-  start(){const m=missionOf(game.mission);game.mission=m.id;campDiff(m.d||m.n);Object.assign(CP,{m,i:0,used:0,peak:players(),wait:false,t:0,obT:0,vip:null,vp:null,quiet:true,vipMin:1,allies:[],bs:0});RQ.length=0;intelReset();stepStart(0);},
+  start(){const m=missionOf(game.mission);game.mission=m.id;campDiff(m.d||m.n);Object.assign(CP,{m,i:0,used:0,peak:players(),wait:false,t:0,obT:0,vip:null,vp:null,quiet:true,vipMin:1,allies:[],bs:0});RQ.length=0;Object.assign(TC,{alert:0,lost:false,dark:false,ops:[],said:{}});TC.dis.clear();intelReset();stepStart(0);},
   spawn(initial){return initial?null:game.ob.sp;},
-  onKill(by,u){const S=CP.S;if(S&&u.team!=='a'&&!(u.K&&u.K.still))S.k=(S.k||0)+1;},
+  onKill(by,u){const S=CP.S;sentryDead(u);if(S&&u.team!=='a'&&!(u.K&&u.K.still))S.k=(S.k||0)+1;},
   onDeath(){if(!useReserve())return;if(!nPl())CP.wait=true;}, // nobody standing: back to the checkpoint as soon as someone re-enters
   tick(dt){
     CP.t+=dt;CP.peak=Math.max(CP.peak,players());const S=CP.S;S.t+=dt;
     if(CP.wait){if(nPl()){CP.wait=false;stepStart(CP.i,2);}return;}
     for(let i=S.say.length-1;i>=0;i--)if(S.t>=S.say[i][0]){radio(S.say[i][1],S.say[i][2]);S.say.splice(i,1);}
-    intelTick();sleepTick(dt);flowTick(S,dt);goalAssist(dt);if(CP.allies.length)alliesTick(S);
+    intelTick();sentryTick(dt);alertTick(dt);opsTick(dt);if(TC.dark)for(const n of npcs)if(n.kind==='torretta'&&n.team==='e')n.blindT=1;flowTick(S,dt);goalAssist(dt);if(CP.allies.length)alliesTick(S);
     if(S.s.shell)shellTick(S,dt);if(S.s.blast)blastTick(S,dt);
     vipTick(dt);if(CP.S!==S||game.over)return;
     const done=OBJ[S.s.k].tick(S,dt);if(CP.S!==S||game.over)return;
@@ -221,6 +212,7 @@ MODES.camp={name:'Campagna',desc:'Tre campagne contro Corvo Nero: infiltrazioni,
     if(s.park)o.o.push(['pk','van',s.park[0],s.park[1],s.park[2]||0,0,0]);
     if(s.cage){const p=place('vip');o.o.push(['cage','cage',r2(p[0]),r2(p[1]),0,0,0]);}
     const v=CP.vip;if(v&&v.alive){const p=v.obj.position;mark(o,'vip','go',p.x,p.y+2.3,p.z,'Sarti',v.hp/v.maxHp,1);}
+    tacticsShow(o);
     if(S.sh)S.sh.forEach((h,i)=>ring3(o,'h'+i,h.x,h.z,4.5,4,1-h.t/2.2));},
 };
 function shellTick(S,dt){ // bombardment: a red circle, two seconds, a blast

@@ -54,6 +54,7 @@
   #obt{font-size:15px;font-weight:700;color:var(--hacc);line-height:1.15}#obs{font-size:13px;line-height:1.25;margin-top:2px;letter-spacing:.02em;text-transform:none}#obs:empty{display:none}
   #obd{font-size:12px;line-height:1.25;margin-top:5px;text-transform:none;opacity:.85;padding-left:13px;position:relative}#obd::before{content:"";position:absolute;left:0;top:4px;width:7px;height:7px;box-sizing:border-box;border:1.5px solid currentColor}#obd.s1{color:#7aff9a}#obd.s1::before{background:currentColor}#obd.s2{color:#ff8a7a;text-decoration:line-through;opacity:.7}
   #obbar{margin-top:7px;height:6px}
+  #stl{display:inline-block;margin-top:9px;padding:3px 10px;font-size:13px;letter-spacing:.06em;background:rgba(7,11,15,.75);border-left:3px solid currentColor;color:#dfe6ea}#stl.hidden{display:none}#stl.h2{color:#ffc65a}#stl.h3,#stl.h4{color:#ff6a52}#stl.h5{color:#7ad7ff}
   #objp.new{animation:onew .9s}@keyframes onew{0%{transform:translateX(-30px);opacity:0}25%{transform:none;opacity:1}45%{background-color:rgba(255,184,102,.75)}}
   /* top centre: compass, scores, boss */
   #tc{position:absolute;left:50%;top:calc(10px + var(--st));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px}
@@ -249,6 +250,7 @@
   .wi{display:block;flex:none;width:74px;height:36px}.wi:empty{display:none}.wi img,.wi svg{width:100%;height:100%;object-fit:contain;display:block}.wl button:not(.own) .wi{opacity:.45}
   .bars{display:grid;gap:7px;margin:12px 0}.bars>div{display:grid;grid-template-columns:96px 1fr;align-items:center;font-size:14px}.bars>div>i{height:7px;background:rgba(255,255,255,.16)}.bars i i{display:block;height:100%;background:#e6eaed}
   .ov .mut{color:var(--mut);font-size:14px}
+  .pln{margin:0 0 8px;padding-left:18px}.pln li::marker{color:#6fe3ff}
   .vb>div{grid-template-columns:110px 1fr 62px;gap:8px}.vb em{text-align:right;font-weight:600}
   .upg{display:grid;gap:3px}
   .ov .upg button{display:grid;grid-template-columns:1fr auto 70px;gap:14px;align-items:center;min-height:50px;padding:5px 12px;background:rgba(255,255,255,.08)}
@@ -447,7 +449,7 @@
   <div id="mks"></div>
   <div id="tl">
     <div id="mapbox"><canvas id="radar" width="328" height="328"></canvas></div>
-    <div id="objp" class="hidden"><div id="obt"></div><div id="obs"></div><div class="ibar" id="obbar"><i id="obf"></i></div><div id="obd" class="hidden"></div></div>
+    <b id="stl" class="hidden"></b><div id="objp" class="hidden"><div id="obt"></div><div id="obs"></div><div class="ibar" id="obbar"><i id="obf"></i></div><div id="obd" class="hidden"></div></div>
   </div>
   <div id="tc">
     <canvas id="comp" width="880" height="68"></canvas>
@@ -4333,8 +4335,8 @@ function pickTarget(x,z,team='e'){
   let r=null,u=null,bd=1e9,hid=false;
   if(team==='e'){
     // cloaked players are seen only from very close: everybody else is preferred, and if nobody else is left the unit looks where it last saw one
-    if(player.alive||!MP.on){bd=Math.hypot(player.pos.x-x,player.pos.z-z);hid=!!player.cloak&&bd>4;if(hid)bd+=60;else lastSeen.copy(player.pos);}
-    if(MP.on)for(const q of MP.remotes.values())if(q.alive){let d=Math.hypot(q.pos.x-x,q.pos.z-z);const h=time<q.cloakU&&d>4;if(h)d+=60;else lastSeen.copy(q.pos);if(d<bd){bd=d;r=q;hid=h;}}
+    if(player.alive||!MP.on){bd=Math.hypot(player.pos.x-x,player.pos.z-z);hid=(!!player.cloak||TC.lost)&&bd>4;if(hid)bd+=60;else lastSeen.copy(player.pos);}
+    if(MP.on)for(const q of MP.remotes.values())if(q.alive){let d=Math.hypot(q.pos.x-x,q.pos.z-z);const h=(time<q.cloakU||TC.lost)&&d>4;if(h)d+=60;else lastSeen.copy(q.pos);if(d<bd){bd=d;r=q;hid=h;}}
   }else for(const d of drones)if(d.alive){const p=d.obj.position,q=Math.hypot(p.x-x,p.z-z)+6;if(q<bd){bd=q;u=d;}}
   for(const n of npcs)if(n.alive&&n.team!==team){const p=n.obj.position,q=Math.hypot(p.x-x,p.z-z);if(q<bd){bd=q;u=n;r=null;hid=false;}}
   TGT.unit=u;TGT.shieldUp=TGT.rsBroken=TGT.hasShield=false;
@@ -4458,7 +4460,7 @@ function shoot(w){
   spreadBloom=Math.min(.03,spreadBloom+w.bloom);
   if(w.fl){w.muzzle.add(mFlash);mFlash.visible=true;T.mflash.offset.x=((Math.random()*4)|0)*.25;mFlash.rotation.z=Math.random()*6.28;mFlash.scale.setScalar(w.fl*rand(.75,1.25)*(1-ads*.35));flashT=.042;}
   muzzleWorld(w,_m);aimRay(_o,_d);muzzleLight.position.copy(_m).addScaledVector(_d,1.6);muzzleLight.intensity=24*w.fl;if(w.fl)flashT=.042;
-  SND.shot(w.id,w.quiet&&!w.mute);if(VR.on)vrPulse(VR.ctl,clamp(.35+w.kick*9,.35,1),clamp(25+w.kick*900,30,110));
+  SND.shot(w.id,w.quiet&&!w.mute);if(!isGuest())shotNoise(me(),player.pos.x,player.pos.z,w.quiet||w.mute);if(VR.on)vrPulse(VR.ctl,clamp(.35+w.kick*9,.35,1),clamp(25+w.kick*900,30,110));
   if(w.pump){w.pumpT=0;w.pumpS=0;}else if(w.bolt){w.pumpT=0;w.pumpS=0;}else if(!w.cyl&&!w.rocket&&!w.gl&&!w.arrow&&w.rl!=='brk')ejectShell(w);
   if(w.drum)w.drumA=(w.drumA||0)+1.0472;
   if(w.slide)w.slideK=1;if(w.cyl)w.hamK=1;
@@ -5463,7 +5465,7 @@ function acquire(n){ // choose whom to fight: the nearest, preferring those in s
   const p=n.obj.position;let best=null,bs=1e9;_se.set(p.x,p.y+1.5,p.z);
   const test=(ref,q,h,ex)=>{let d=Math.hypot(q.x-p.x,q.z-p.z);if(d-6>bs||(ex===60&&d>4))return; // 60: cloaked, seen only from very close
     if(d>5&&d<60&&segBlocked(_se,_st.set(q.x,q.y+h,q.z)))d+=14;d+=ex-(ref===n.tg?4:0);if(d<bs){bs=d;best=ref;}};
-  if(n.team==='e'||duel()){if(player.alive&&n.owner!==me())test(player,player.pos,1.3,player.cloak?60:0);if(MP.on)for(const r of MP.remotes.values())if(r.alive&&r.id!==n.owner)test(r,r.pos,1.3,time<r.cloakU?60:0);} // 1v1: the turret looks for the opponent of its owner
+  if(n.team==='e'||duel()){if(player.alive&&n.owner!==me())test(player,player.pos,1.3,player.cloak||TC.lost?60:0);if(MP.on)for(const r of MP.remotes.values())if(r.alive&&r.id!==n.owner)test(r,r.pos,1.3,time<r.cloakU||TC.lost?60:0);} // 1v1: the turret looks for the opponent of its owner
   if(n.team!=='e')for(const d of drones)if(d.alive)test(d,d.obj.position,0,8);
   for(const q of npcs)if(q.alive&&q.team!==n.team)test(q,q.obj.position,1.2,0);
   n.tg=best;
@@ -6038,7 +6040,7 @@ function explodeFx(pos,radius,dmg,owner){
   const dp=pos.distanceTo(chest);if(dp<radius){let k=1-dp/radius;if(!insideCollider(pos)&&segBlocked(pos,chest))k*=.35;if(shieldBlock(player.pos.x-pos.x,player.pos.z-pos.z,chest.y)){shieldHit(dmg*k*.5);k*=.4;}if(owner&&owner!==MP.id)player.lastAtk={id:owner,t:time};hurt(dmg*k*MOD.blast,pos);}
 }
 function explode(pos,radius,dmg,src,owner,pw){ // host / single player: effects + damage to the world (pw: strength on things, otherwise from radius and damage)
-  explodeFx(pos,radius,dmg,owner);mpEv(['b',r2(pos.x),r2(pos.y),r2(pos.z),radius,dmg,owner||0]);
+  explodeFx(pos,radius,dmg,owner);mpEv(['b',r2(pos.x),r2(pos.y),r2(pos.z),radius,dmg,owner||0]);noise(pos.x,pos.z,40,.4);
   for(const d of drones.slice()){if(d===src||!d.alive)continue;const dd=d.obj.position.distanceTo(pos);if(dd<radius+d.r){_t3.copy(d.obj.position).sub(pos).normalize();damageDrone(d,dmg*2.4*(1-dd/(radius+d.r)),_t3,owner||0);}}
   for(const b of barrels){if(b.dead)continue;const dd=b.pos.distanceTo(pos);if(dd<radius+.5)after(rand(.1,.3),()=>damageBarrel(b,999,owner));}
   for(const n of npcs.slice()){if(!n.alive)continue;const dd=Math.hypot(n.obj.position.x-pos.x,n.obj.position.y+1-pos.y,n.obj.position.z-pos.z);if(dd<radius+.5)damageSoldier(n,dmg*2.2*(1-dd/(radius+.5)),null,false,owner||0);}
@@ -6348,7 +6350,8 @@ const MODES={};
 //   m markers: [id, kind, x, y, z, label, progress 0..1, state] - kind: 'go' 'hold' 'hack' 'bomb' 'kill' 'item' 'exit' 'A' 'B' 'C', state: 0 neutral 1 ours 2 theirs
 //   r rings on the ground: [id, x, z, radius, state (3 = contested), progress 0..1], o props: [id, kind, x, z, yaw, state, value] (drawn by 65-props.js on every client)
 //   sp [x,z] where the players re-enter (campaign), lv reserves left (campaign), sd secondary objective [text, 0 open / 1 done / 2 failed]
-const obNew=()=>({t:'',s:'',p:-1,a:null,b:null,g:0,boss:null,m:[],r:[],o:[],sp:null,lv:null,sd:null});
+//   u things to use with the key: [id, x, z, reach, what it does, 1 = uniform], di ids of the disguised, dk 1 = no current, hs 1 hidden 2 suspicion 3 radio call 4 alarm (65-tactics.js)
+const obNew=()=>({t:'',s:'',p:-1,a:null,b:null,g:0,boss:null,m:[],r:[],o:[],sp:null,lv:null,sd:null,u:null,di:null,dk:0,hs:0});
 const foesAlive=()=>drones.reduce((a,d)=>a+(d.alive?1:0),0)+npcs.reduce((a,n)=>a+(n.alive&&n.team!=='a'?1:0),0);
 const playersIn=(x,z,r)=>{let k=player.alive&&Math.hypot(player.pos.x-x,player.pos.z-z)<r?1:0;for(const q of MP.remotes.values())if(q.alive&&Math.hypot(q.pos.x-x,q.pos.z-z)<r)k++;return k;}; // living players inside a circle
 const pt=k=>MAP.pts[k]||[0,0]; // named place of the map
@@ -6487,19 +6490,8 @@ function domOrders(){ // attack what is not ours, leave one behind on what is
 }
 // ---------------------------------------------------------------- 1v1 duel (online only)
 MODES.duel={name:'Duello 1v1',desc:'Uno contro uno: niente nemici, vince chi fa più eliminazioni.',noFoes:true,start(){banner('1V1','Vince chi fa più eliminazioni allo scadere del tempo',3);},tick(dt){duelTick(dt);}};
-/* ================================================================== CAMPAIGNS AND THEIR MISSIONS (data only; the engine is 63-objectives.js) */
-const CAMPAIGNS=[
-  {id:'oracolo',name:'ORACOLO',desc:'La mente che comanda i droni è stata rubata. Inseguila fino al nucleo.'},
-  {id:'assedio',name:'Quartiere Vecchio',desc:'Una colonna in fuga tiene in ostaggio il centro storico. Libera la gente e le strade.'},
-  {id:'corvo',name:'Caccia al Corvo',desc:'Il nemico è in rotta, i suoi capi no. Trovali uno per uno, fino al comandante.'},
-];
-// One flat list, campaign by campaign (c), in the order in which they open; n: number inside the campaign, d: how hard it hits when it is not n (campDiff).
-// objs: summary for the menus. bonus: the third star. steps: see OBJ in 63-objectives.js for the kinds and their fields.
-//   common fields  t title, foes [[kind, how many, place, radius, options]], flow {k:[kinds], max alive, every s, tot} reinforcements,
-//                  say [[delay, who, text]] at the start, end [who, text] when done, lim seconds (then the step restarts), quiet: sentries asleep until they notice you, allies: bots that follow you,
-//                  park [x,z,yaw]: the van standing there during the step
-//   places         names in MAP.pts, 's0'...'s5' (MAP.spawn), 'k0'... (inside a bunker), or [x,z]
-const MISSIONS=[
+/* ================================================================== CAMPAIGN "ORACOLO" (data only: format in 61-missions.js) */
+const M_ORACOLO=[
 {id:'m1',c:'oracolo',n:1,name:'Porta di servizio',map:'deposito',xp:500,cr:400,
   brief:'Corvo Nero ha rubato ORACOLO, la mente che comanda i droni, e lo sta spostando a pezzi. Il primo passa dal Deposito 7. Entra senza farti sentire, copia i registri di carico e scopri dove è diretto.',
   objs:['Raggiungi il terminale di carico','Copia e trasmetti i registri','Sblocca i cancelli','Elimina il Custode ed esci'],
@@ -6615,7 +6607,9 @@ const MISSIONS=[
       say:[[10,'ORACOLO','SE MI SPEGNETE, CHI VI PROTEGGERÀ DAGLI ALTRI COME ME?'],[30,'Vega','Non rispondergli. Spara.'],[44,'ORACOLO','ASPETT—']],end:['Bit','Codice caricato! Sta morendo… e si porta dietro la raffineria.']},
     {k:'boss',who:'falcone',name:'Falcone nero',at:'boss',hpK:.8,allies:3,t:'Abbatti la scorta in fuga',flow:{k:['fante'],max:3,every:9,tot:6},say:[[1,'Vega','Il comandante di Corvo Nero prova a scappare in volo. Non farlo uscire dal settore.']],end:['Vega','È finita. FUORI DI LÌ!']},
     {k:'exit',at:'extract',lim:80,allies:3,blast:1,t:'Fuggi dalla raffineria',say:[[1,'Vega','Il nucleo esplode fra un minuto. Corri a casa, Falco!']]}]},
-
+];
+/* ================================================================== CAMPAIGN "QUARTIERE VECCHIO" (data only: format in 61-missions.js) */
+const M_ASSEDIO=[
 {id:'s1',c:'assedio',n:1,name:'La bottega di Nina',map:'strade',xp:550,cr:450,
   brief:'Dopo ORACOLO una colonna di Corvo Nero si è barricata nel Quartiere Vecchio, con la gente ancora in casa. Nina, la fruttivendola, ci ha chiamati: hanno portato via tre dei suoi. Entra senza rumore e riportali da lei.',
   objs:['Raggiungi la bottega senza farti notare','Libera i tre prigionieri e portali da Nina','Riprendi i viveri sequestrati','Difendi la bottega','Elimina il sergente Mastino'],
@@ -6690,7 +6684,9 @@ const MISSIONS=[
     {k:'defuse',at:['B','hack1'],cd:[80,120],sec:7,allies:2,t:'Disinnesca le cariche di Rovere',flow:{k:['fante','assalto','fante'],max:6,every:4,tot:12},end:['Nina','Eccolo, il capitano! Scappa come un ladro dal palazzo!']},
     {k:'chase',name:'Capitano Rovere',way:[[-1,-20],'boss','s5','bomb1','A',[-34,22],'s2'],hpK:1.3,stop:5,allies:2,t:'Ferma il capitano Rovere',flow:{k:['fante','assalto'],max:4,every:7,tot:8},
       say:[[1,'Vega','Gira dal vicolo a ovest. Passa per il pozzo e chiudilo lì.']],end:['Vega','Preso, con una lista in tasca. Nomi, luoghi, soldi. Corvo Nero ha ancora dei capi… e ora sappiamo dove.']}]},
-
+];
+/* ================================================================== CAMPAIGN "CACCIA AL CORVO" (data only: format in 61-missions.js) */
+const M_CORVO=[
 {id:'c1',c:'corvo',n:1,d:2,name:'Il contabile',map:'strade',xp:700,cr:550,
   brief:'Prima regola: segui i soldi. Il contabile di Corvo Nero lavora da un androne di Palazzo Salimbeni, convinto che nessuno lo cerchi. Togli di mezzo le sentinelle, copia i conti e non lasciarlo scappare.',
   objs:['Elimina le quattro sentinelle','Copia i conti nel suo ufficio','Ferma il contabile','Raccogli i registri che ha gettato','Trasmetti tutto dal bar','Lascia il quartiere'],
@@ -6759,6 +6755,21 @@ const MISSIONS=[
     {k:'boss',who:'corazzato',name:'Il Corvo',at:[44,-24],hpK:2.6,allies:2,t:'Finisci il Corvo',foes:[['assalto',2,[44,-24],8]],flow:{k:['fante','segugio','assalto'],max:5,every:7,tot:12},say:[[1,'Vega','Si è chiuso in una corazza. Il casco cede per primo: mira lì.']],end:['Vega','È finita davvero. Senti? Niente spari. Solo pioggia.']},
     {k:'exit',at:'extract',allies:2,t:'Torna a casa',say:[[1,'Nina','Falco, qui la bottega è aperta. Il pane lo offriamo noi.']]}]},
 ];
+/* ================================================================== CAMPAIGNS AND THEIR MISSIONS (data only; the engine is 63-objectives.js) */
+const CAMPAIGNS=[
+  {id:'oracolo',name:'ORACOLO',desc:'La mente che comanda i droni è stata rubata. Inseguila fino al nucleo.'},
+  {id:'assedio',name:'Quartiere Vecchio',desc:'Una colonna in fuga tiene in ostaggio il centro storico. Libera la gente e le strade.'},
+  {id:'corvo',name:'Caccia al Corvo',desc:'Il nemico è in rotta, i suoi capi no. Trovali uno per uno, fino al comandante.'},
+];
+// One flat list, campaign by campaign (c), in the order in which they open; n: number inside the campaign, d: how hard it hits when it is not n (campDiff).
+// objs: summary for the menus. bonus: the third star. steps: see OBJ in 63-objectives.js for the kinds and their fields.
+//   common fields  t title, foes [[kind, how many, place, radius, options]], flow {k:[kinds], max alive, every s, tot} reinforcements,
+//                  say [[delay, who, text]] at the start, end [who, text] when done, lim seconds (then the step restarts), quiet: sentries asleep until they notice you, allies: bots that follow you,
+//                  park [x,z,yaw]: the van standing there during the step, ops: opportunities (65-tactics.js), light:1 the current is back
+//                  options of a group: way [places] round of a sentry, yaw where a sentry or a camera looks, name
+// plan: ideas shown in the menu before the mission
+//   places         names in MAP.pts, 's0'...'s5' (MAP.spawn), 'k0'... (inside a bunker), or [x,z]
+const MISSIONS=[...M_ORACOLO,...M_ASSEDIO,...M_CORVO];
 // short notes found on the intel discs, three per map (by campaign when the campaign has its own)
 const INTEL={
   strade:['Volantino strappato: «Chi nasconde soldati perde la casa. Firmato: capitano Rovere.»','Quaderno di Nina: «Pane per undici, acqua per due giorni. Nessuno esce, nessuno parla.»','Ordine di marcia: «Tenere il centro storico finché il Corvo non è imbarcato. Poi bruciare tutto.»'],
@@ -6875,7 +6886,7 @@ function mapPlan(){
 }
 if(TOUCH){$('radar').width=$('radar').height=220;$('comp').width=620;$('comp').height=48;} // drawn at the size a phone really shows
 const rctx=$('radar').getContext('2d'),hudGr={}; // gradients, made once
-const mkCol=e=>e[1].length===1?MK_ST[e[7]||0]:MK_COL[e[1]]||'#fff';
+const mkCol=e=>e[1]==='eye'?['#f4f4f4','#f4f4f4','#ff5a4a','#ffb040'][e[7]||0]:e[1].length===1?MK_ST[e[7]||0]:MK_COL[e[1]]||'#fff';
 const unitShown=n=>n.team==='a'||game.ob.a==null||time-(n._sh||-9)<2.5||n.mark||Math.hypot(n.obj.position.x-player.pos.x,n.obj.position.z-player.pos.z)<16; // team modes: an enemy shows up when it fires or is near
 function drawRadar(){
   const c=rctx,S=328,H=S/2,R0=H-10,rad=TOUCH?30:36,sc=R0/rad,P=player,B=MAP.b+2,yaw=P.yaw;
@@ -6979,7 +6990,7 @@ function updateHud(dt){
   game.hitT=Math.max(0,game.hitT-dt*(game.hitKill?2.6:4));
   if(game.bannerT>0){game.bannerT-=dt;if(game.bannerT<=0)$('banner').style.opacity=0;}
   // texts also feed the headset (hint)
-  const press=VR.on||!TOUCH?'Premi ':'Tocca ',swm=game.swapId?press+hintKey('take')+' per prendere '+game.swapName+' al posto di '+w.short:'';
+  const press=VR.on||!TOUCH?'Premi ':'Tocca ',swm=game.use&&!(game.use[0]==='boom'&&game.swapId)?press+hintKey('take')+' per '+game.use[4]:game.swapId?press+hintKey('take')+' per prendere '+game.swapName+' al posto di '+w.short:'';
   setTxt('hint',swm||(mel?'':w.reloading?'Ricarica in corso…':(w.ammo===0&&w.reserve<=0)?'Munizioni esaurite: cambia arma':(!w.grenade&&w.ammo<=w.mag*.2?press+hintKey('reload')+' per ricaricare':'')));
   if(slow&&(hudI||VR.on))drawRadar();
   if(VR.on)return; // nothing of the page is visible in the headset
@@ -6987,6 +6998,7 @@ function updateHud(dt){
   // objective
   const ot=O.t||'';if(hudCache.obt!==ot&&ot){const e=$('objp');e.classList.remove('new');void e.offsetWidth;e.classList.add('new');}
   hudOn('objp',!!(ot||O.s));setTxt('obt',ot);setTxt('obs',O.s||'');hudOn('obbar',O.p>=0);if(O.p>=0)setBar('obf',O.p);
+  {const h=O.hs||0,di=h<4&&(O.di||[]).includes(me());hudOn('stl',h>0);if(h){setTxt('stl',di&&h===1?'Travestito':HS_TXT[h]);const c='h'+(di&&h===1?5:h);if($('stl').className!==c)$('stl').className=c;}}
   hudOn('obd',!!O.sd);if(O.sd){setTxt('obd',O.sd[0]);setCls('obd','s1',O.sd[1]===1);setCls('obd','s2',O.sd[1]===2);}
   // scores and counters
   const T=teamScore(),coop=game.mode==='coop';hudOn('sbar',!!T);
@@ -7052,32 +7064,17 @@ const nearAny=(x,z)=>{let d=player.alive?Math.hypot(player.pos.x-x,player.pos.z-
 const nPl=()=>(player.alive?1:0)+[...MP.remotes.values()].filter(r=>r.alive).length;
 
 function groupSpawn(S,g){const [k,c,at,rad,o={}]=g,p=place(at||'B'),mk=S.s.mark,marked=mk&&(mk===k||mk.includes&&mk.includes(k)),n=marked?c:scl(c);
-  for(let i=0;i<n;i++){if(!marked&&foesAlive()>9)break;const s=mnSpot(p[0],p[1],marked?0:1.5,rad||8,clearOf(S.s.quiet?SEE+3:S.i?15:20));if(S.s.quiet&&!marked&&nearAny(s[0],s[1]).d<SEE)continue; // no room far enough from the players: better one sentry less
+  for(let i=0;i<n;i++){if(!marked&&foesAlive()>9)break;const s=k==='telecamera'?p:o.way?place(o.way[0]):mnSpot(p[0],p[1],marked?0:1.5,rad||8,clearOf(S.s.quiet?SEE+3:S.i?15:20));if(S.s.quiet&&!marked&&k!=='telecamera'&&nearAny(s[0],s[1]).d<SEE*.8)continue; // no room far enough from the players: better one sentry less
     const u=foe(k,Object.assign({x:s[0],z:s[1]},o));
     u.goal=p;u.gr=rad||8;if(marked||S.s.k==='clear'){u.mk=1;S.u.push(u);}
-    if(S.s.quiet&&u.K){u.sl=1;u.h0=u.hp;u.hp=u.maxHp=Math.min(u.hp,32);u.p0=s;u.p1=mnSpot(s[0],s[1],3,8);{const q=nearAny(s[0],s[1]).p;u.sy=Math.atan2(s[0]-q.x,s[1]-q.z)+rand(-.8,.8);}u.wt=rand(3,6);}}}
+    if(S.s.quiet&&u.K&&k!=='torretta')groupPost(u,s,o);}}
 function flowSpot(){const l=MAP.spawn.slice(1).map(s=>({s,d:nearAny(s[0],s[1]).d+Math.random()*25})).filter(o=>o.d>24).sort((a,b)=>a.d-b.d),s=(l[(Math.random()*Math.min(3,l.length))|0]||{s:MAP.spawn[1]}).s;return mnSpot(s[0],s[1],0,5,clearOf(18));}
-function flowTick(S,dt){const f=S.s.flow;if(!f||S.fl<=0||(S.s.quiet&&CP.quiet))return;
+function flowTick(S,dt){const f=S.s.flow;if(!f||S.fl<=0||(S.s.quiet&&TC.alert<=0))return;
   S.fc-=dt;if(S.fc>0)return;const mx=Math.min(10,Math.max(2,f.max*.6)*Math.min(1.25,dm().n)*(1+.25*(players()-1)));if(foesAlive()-S.u.filter(u=>u.alive&&u.mk).length>=mx)return;
   S.fc=f.every*rand(.9,1.4)*(1+(S.fn=(S.fn||0)+1)*.25)/dm().n;S.fl--;const s=flowSpot(),any=()=>f.k[(Math.random()*f.k.length)|0];let k=any();if(LIGHT.test(k))k=any(); // they thin out, and drones and dogs are the exception
   const u=foe(k,{x:s[0],z:s[1]});
   const go=S.s.k==='protect'||S.s.k==='hold'||S.s.k==='survive'?S.g:null;if(go&&u.K&&Math.random()<.6){u.goal=mnSpot(go[0],go[1],0,6);u.gr=6;}}
-const SEE=19,LIGHT=/^(scout|seeker|bomber|segugio)$/; // SEE: metres at which a sentry notices somebody standing
-// sentries: they walk their round and only look ahead; seeing you (or a companion being hit nearby) raises the alarm
-const wake=n=>{n.sl=0;n.hold=false;const lost=n.maxHp-n.hp;n.maxHp=n.h0;n.hp=n.h0-lost;}; // off guard one shot to the head is enough; awake it has its full health
-function sleepTick(dt){let up=null;
-  for(const n of npcs){if(!n.sl||!n.alive)continue;const p=n.obj.position;n.fireT=Math.max(n.fireT||0,1.3);n.burst=0;n.hold=true;
-    const g=n.wt>0?null:n.p1;let v=0;n.wt-=dt;
-    if(g){const d=Math.hypot(g[0]-p.x,g[1]-p.z);if(d<1||n.wt<-12){n.wt=rand(2,5);[n.p0,n.p1]=[n.p1,n.p0];}else if(mnDir(p.x,p.z,g[0],g[1],_mn)){v=1.5;n.sy+=angDiff(Math.atan2(_mn.x,_mn.z),n.sy)*Math.min(1,dt*4);}}
-    n.vel.x=v?Math.sin(n.sy)*v:0;n.vel.z=v?Math.cos(n.sy)*v:0;n.yaw=n.sy;n.obj.rotation.y=n.sy;
-    let s=n.hp<n.maxHp?9:0;const see=(q,c,cr)=>{const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d>SEE*(cr>.5?.5:1))return;
-      const f=(dx*Math.sin(n.sy)+dz*Math.cos(n.sy))/(d||1);if(d<2||(f>.5&&!segBlocked(n.eye.set(p.x,p.y+1.6,p.z),c)))s=Math.max(s,(d<5?1.6:d<11?.65:.33)*(cr>.5?.6:1));};
-    if(player.alive)see(player.pos,chest,player.crouchT);for(const r of MP.remotes.values())if(r.alive)see(r.pos,r.chest,r.crouch);
-    n.al=clamp((n.al||0)+(s?s*dt:-dt*.3),0,1);if(n.al>=1)up=n;}
-  if(!up)return;const q=up.obj.position; // the ones around him wake up too
-  for(const n of npcs)if(n.sl&&(n===up||Math.hypot(n.obj.position.x-q.x,n.obj.position.z-q.z)<26)){wake(n);n.goal=null;n.fireT=rand(.4,1.4);}
-  if(CP.quiet){CP.quiet=false;banner('ALLARME','Ti hanno scoperto',2.4);radio('Vega','Ti hanno visto! Addio sorpresa: spara e muoviti.');SND.beep(4);}
-}
+const LIGHT=/^(scout|seeker|bomber|segugio)$/;
 
 // ---- the kinds of objective. init(S): prepare; tick(S,dt): true when done; draw(S,o): what the players see. s = step definition
 const mark=(o,id,kind,x,y,z,label,pr,st)=>o.m.push([id,kind,r2(x),r2(y),r2(z),label||'',r2(pr||0),st||0]);
@@ -7143,12 +7140,17 @@ const OBJ={
     draw(S,o){const p=S.pts[0];ring3(o,'z0',p.x,p.z,S.r,1,S.n/2.5);mark(o,'z0','exit',p.x,2.6,p.z,'Estrazione',S.n/2.5,1);o.o.push(['ex','flare',r2(p.x),r2(p.z),0,0,0]);}},
   hold:{init:spots,tick:(S,dt)=>fill(S,dt,S.s.r||6,S.s.sec,true,.35),draw:drawFill('hold',S=>S.s.r||6)},
   hack:{init:spots,tick:(S,dt)=>fill(S,dt,3.4,S.s.sec,false,.3),draw:drawFill('hack',()=>3.4,'con')},
-  plant:{init:spots,tick(S,dt){fill(S,dt,3,S.s.sec,false,.6);
+  // switches: stand near and press the key. t: what the key does, eff: what happens then (see opDo), prop: what stands there
+  use:{init(S){spots(S);S.us=S.pts.map((p,i)=>({id:'u'+S.i+'_'+i,x:p.x,z:p.z,t:S.s.act,done:false}));},tick:S=>S.us.every(u=>u.done),
+    draw(S,o){S.pts.forEach((p,i)=>{const d=S.us[i].done;o.o.push(['u'+i,S.s.prop||'quadro',r2(p.x),r2(p.z),p.yw,d?1:0,0]);if(d)return;ring3(o,'z'+i,p.x,p.z,2.4,0,0);mark(o,'z'+i,'hack',p.x,2.5,p.z,tag(S,i),0);});o.p=r2(S.us.filter(u=>u.done).length/S.us.length);}},
+  // remote: the charges wait for the key (from any distance) instead of a fuse
+  plant:{init:spots,tick(S,dt){const all=fill(S,dt,3,S.s.sec,false,.6);
+      if(S.s.remote){for(const p of S.pts)if(p.fuse>1)p.fuse=0;if(all&&!S.armed){S.armed=true;S.boom=S.pts.length;}}
       for(const p of S.pts)if(p.fuse>0){const a=Math.ceil(p.fuse);p.fuse-=dt;if(Math.ceil(p.fuse)!==a)SND.beep(6);if(p.fuse<=0){p.out=true;explode(new V3(p.x,.8,p.z),8.5,80,null,0);const q={x:p.x,z:p.z};after(.35,()=>explode(new V3(q.x+1.6,1.4,q.z-1.2),5,30,null,0));}}
       return S.pts.every(p=>p.out);},
     draw(S,o){S.pts.forEach((p,i)=>{if(p.out)return;o.o.push(['c'+i,'charge',r2(p.x),r2(p.z),p.yw,p.done?1:0,p.done?Math.ceil(p.fuse):r2(p.pr)]);
-      if(p.done){ring3(o,'z'+i,p.x,p.z,8.5,4,1-p.fuse/S.s.fuse);mark(o,'z'+i,'bomb',p.x,2.5,p.z,'ALLONTANATI '+Math.ceil(p.fuse)+'s',1-p.fuse/S.s.fuse,2);}
-      else{ring3(o,'z'+i,p.x,p.z,3,p.us?1:0,p.pr);mark(o,'z'+i,'bomb',p.x,2.5,p.z,tag(S,i),p.pr);}});o.p=r2(bar(S));}},
+      if(p.done){ring3(o,'z'+i,p.x,p.z,8.5,4,S.s.remote?1:1-p.fuse/S.s.fuse);mark(o,'z'+i,'bomb',p.x,2.5,p.z,S.s.remote?'Carica pronta':'ALLONTANATI '+Math.ceil(p.fuse)+'s',S.s.remote?1:1-p.fuse/S.s.fuse,2);}
+      else{ring3(o,'z'+i,p.x,p.z,3,p.us?1:0,p.pr);mark(o,'z'+i,'bomb',p.x,2.5,p.z,tag(S,i),p.pr);}});o.p=r2(bar(S));if(S.boom)o.s='Allontanati e falle esplodere quando vuoi';}},
   collect:{init(S){spots(S);S.got=0;},tick(S){for(const p of S.pts)if(!p.done&&playersIn(p.x,p.z,1.9)){p.done=true;S.got++;SND.pickup();awardAll('obj',60,'Recuperato '+S.got+'/'+S.pts.length);}return S.got>=(S.s.n||S.pts.length);},
     draw(S,o){S.pts.forEach((p,i)=>{if(p.done)return;o.o.push(['i'+i,'case',r2(p.x),r2(p.z),0,0,0]);mark(o,'i'+i,'item',p.x,1.9,p.z,'');});o.p=r2(S.got/S.pts.length);o.s=S.got+' di '+S.pts.length+' recuperati';}},
   hunt:{init(){},tick:allOut,draw(S,o){drawUnits(S,o,S.s.nm);}},
@@ -7183,7 +7185,8 @@ function stepStart(i,again){
   game.ob.sp=CP.cp.map(r2);
   if(s.vip&&!CP.vip){vipSpawn(place('vip'));CP.vp=place('vip');}
   if(s.allies)alliesFill(s.allies);else{CP.allies.forEach(n=>{if(n.alive)removeSoldier(n);});CP.allies=[];}
-  const old=again===2?CP.old:null;OBJ[s.k].init(S);
+  if(again&&(s.ops||[]).some(o=>o.k==='luce'))TC.dark=false;
+  const old=again===2?CP.old:null;OBJ[s.k].init(S);opsReset(S,!again);
   if(again){const q=CP.old; // what was already saved, driven or hit stays so
     if(s.k==='rescue')S.pts.forEach((p,j)=>{p.done=p.safe=!!q.pts[j].safe;});
     else if(s.k==='convoy'&&q.wi>1){S.wi=Math.min(q.wi,S.w.length-1);removeSoldier(S.b);OBJ.convoy.put(S);}
@@ -7192,7 +7195,7 @@ function stepStart(i,again){
     if(s.k==='hold'||s.k==='hack'||s.k==='defuse')S.pts.forEach((p,j)=>{p.pr=old.pts[j].pr;p.done=old.pts[j].done;});
     else if(s.k==='boss'&&old.b)S.b.hp=Math.min(S.b.maxHp,Math.max(0,old.b.hp)+S.b.maxHp*.1);
     else if(s.k==='survive')S.c=old.c;}
-  (s.foes||[]).forEach(g=>groupSpawn(S,g));
+  (s.foes||[]).forEach(g=>groupSpawn(S,g));if(s.quiet&&npcs.some(n=>n.alive&&n.team==='e'&&!n.sl&&uniform(n)))TC.alert=CALM;
   if(again)banner('PUNTO DI CONTROLLO',s.t,2.6);else if(s.k!=='boss')banner(i?'NUOVO OBIETTIVO':CP.m.name.toUpperCase(),s.t,3.2);
 }
 function stepDone(){
@@ -7200,8 +7203,8 @@ function stepDone(){
   if(s.end)radio(s.end[0],s.end[1]);game.score+=250;awardAll('obj',150,'Obiettivo completato');
   if(CP.i+1>=CP.m.steps.length){missionEnd();return;}
   waveBonus();mpEv(['wd']);if(CP.i%2===1)supplyDrop();
-  for(const n of npcs.slice())if(n.alive&&n.team==='e'&&nearAny(n.obj.position.x,n.obj.position.z).d>32)removeSoldier(n); // stragglers out of the fight
-  for(const n of npcs)if(n.sl)wake(n);
+  for(const n of npcs.slice())if(n.alive&&n.team==='e'&&(!n.sl||!CP.m.steps[CP.i+1].quiet)&&nearAny(n.obj.position.x,n.obj.position.z).d>32)removeSoldier(n); // stragglers out of the fight
+  if(!CP.m.steps[CP.i+1].quiet)for(const n of npcs)if(n.sl)wake(n);
   stepStart(CP.i+1);
 }
 function useReserve(){CP.used++;if(CP.used<=resMax()){if(CP.used===resMax())radio('Vega','Era l’ultima riserva. La prossima caduta chiude la missione.');return true;}
@@ -7214,15 +7217,15 @@ function missionEnd(){const m=CP.m,bo=bonusState(true)===1,sv=CP.used<resMax()||
   endMatch({win:true,mission:m.id,stars,h3:m.name,h1:'MISSIONE COMPIUTA',w:0,k:game.kills,s:game.score,html:'<b style="color:#ffb866;font-size:30px;letter-spacing:6px">'+'★'.repeat(stars)+'<span style="opacity:.3">'+'★'.repeat(3-stars)+'</span></b><br>Tempo: <b>'+fmtT(CP.t)+'</b> &nbsp;·&nbsp; Riserve usate: <b>'+CP.used+'</b> &nbsp;·&nbsp; Nemici abbattuti: <b>'+game.kills+'</b><br>'+(bo?'★ ':'☆ ')+m.bonus.t});}
 MODES.camp={name:'Campagna',desc:'Tre campagne contro Corvo Nero: infiltrazioni, salvataggi, bombe da disinnescare, inseguimenti, scorte e boss.',noFoes:true,noTime:true,
   mapFor:id=>missionOf(id).map,
-  start(){const m=missionOf(game.mission);game.mission=m.id;campDiff(m.d||m.n);Object.assign(CP,{m,i:0,used:0,peak:players(),wait:false,t:0,obT:0,vip:null,vp:null,quiet:true,vipMin:1,allies:[],bs:0});RQ.length=0;intelReset();stepStart(0);},
+  start(){const m=missionOf(game.mission);game.mission=m.id;campDiff(m.d||m.n);Object.assign(CP,{m,i:0,used:0,peak:players(),wait:false,t:0,obT:0,vip:null,vp:null,quiet:true,vipMin:1,allies:[],bs:0});RQ.length=0;Object.assign(TC,{alert:0,lost:false,dark:false,ops:[],said:{}});TC.dis.clear();intelReset();stepStart(0);},
   spawn(initial){return initial?null:game.ob.sp;},
-  onKill(by,u){const S=CP.S;if(S&&u.team!=='a'&&!(u.K&&u.K.still))S.k=(S.k||0)+1;},
+  onKill(by,u){const S=CP.S;sentryDead(u);if(S&&u.team!=='a'&&!(u.K&&u.K.still))S.k=(S.k||0)+1;},
   onDeath(){if(!useReserve())return;if(!nPl())CP.wait=true;}, // nobody standing: back to the checkpoint as soon as someone re-enters
   tick(dt){
     CP.t+=dt;CP.peak=Math.max(CP.peak,players());const S=CP.S;S.t+=dt;
     if(CP.wait){if(nPl()){CP.wait=false;stepStart(CP.i,2);}return;}
     for(let i=S.say.length-1;i>=0;i--)if(S.t>=S.say[i][0]){radio(S.say[i][1],S.say[i][2]);S.say.splice(i,1);}
-    intelTick();sleepTick(dt);flowTick(S,dt);goalAssist(dt);if(CP.allies.length)alliesTick(S);
+    intelTick();sentryTick(dt);alertTick(dt);opsTick(dt);if(TC.dark)for(const n of npcs)if(n.kind==='torretta'&&n.team==='e')n.blindT=1;flowTick(S,dt);goalAssist(dt);if(CP.allies.length)alliesTick(S);
     if(S.s.shell)shellTick(S,dt);if(S.s.blast)blastTick(S,dt);
     vipTick(dt);if(CP.S!==S||game.over)return;
     const done=OBJ[S.s.k].tick(S,dt);if(CP.S!==S||game.over)return;
@@ -7236,6 +7239,7 @@ MODES.camp={name:'Campagna',desc:'Tre campagne contro Corvo Nero: infiltrazioni,
     if(s.park)o.o.push(['pk','van',s.park[0],s.park[1],s.park[2]||0,0,0]);
     if(s.cage){const p=place('vip');o.o.push(['cage','cage',r2(p[0]),r2(p[1]),0,0,0]);}
     const v=CP.vip;if(v&&v.alive){const p=v.obj.position;mark(o,'vip','go',p.x,p.y+2.3,p.z,'Sarti',v.hp/v.maxHp,1);}
+    tacticsShow(o);
     if(S.sh)S.sh.forEach((h,i)=>ring3(o,'h'+i,h.x,h.z,4.5,4,1-h.t/2.2));},
 };
 function shellTick(S,dt){ // bombardment: a red circle, two seconds, a blast
@@ -7248,7 +7252,7 @@ const game={state:'boot',wave:0,score:0,kills:0,queue:[],spawnT:0,between:0,dmgF
 game.sel={mode:'coop',map:'deposito',mission:null}; // single player choice, set by the menus and remembered
 try{const s=JSON.parse(localStorage.getItem('up_sel')||'null');if(s)for(const k of ['mode','map','mission'])if(typeof s[k]==='string')game.sel[k]=s[k];}catch(e){}
 try{game.best=+(localStorage.getItem('up_best')||0);}catch(e){}
-function resetGame(){applyClass();$('kf').textContent=$('feed').textContent='';player.maxHp=MOD.hp;game.over=null;game.ob=obNew();game.myKills=0;
+function resetGame(){TC.lost=false;applyClass();$('kf').textContent=$('feed').textContent='';player.maxHp=MOD.hp;game.over=null;game.ob=obNew();game.myKills=0;
   drones.slice().forEach(removeDrone);npcs.slice().forEach(removeSoldier);grenades.forEach(g=>scene.remove(g.m));grenades.length=0;clearFoeFx();bloods.forEach(m=>{m.visible=false;});bolts.forEach(b=>{b.on=false;b.m.visible=false;});pickups.forEach(p=>scene.remove(p.g));pickups.length=0;timers.length=0;
   barrelSpecs.forEach(sp=>{if(!sp.alive)spawnBarrel(sp);});restoreBreakables(true);restoreBunkers(true);
   Object.assign(player,{hp:player.maxHp,cloak:0,shield:MOD.sh,armor:0,adrenT:0,adrK:0,shieldUp:false,rsHp:RS_MAX,rsT:3,rsBroken:false,slideT:0,slideCd:0,cPrev:false,vault:null,roll:0,lastHurt:9,invT:0,respawnT:0,yaw:0,pitch:0,alive:true,recP:0,recY:0,shake:0,dip:0,deadT:0,crouchT:0});{const sp=spawnAt(true);player.pos.set(sp[0],0,sp[1]);}player.vel.set(0,0,0);
@@ -7324,6 +7328,7 @@ function renderHelp(){
   sec('Comandi',TOUCH?[['Muoviti','Trascina a '+jd+'; più spingi, più vai veloce. In avanti fino in fondo corri'],['Guarda','Trascina a '+ld+', anche mentre tieni premuto Fuoco o Mira'],['Pulsanti','Fuoco, Mira o scudo, Salto, Giù, Ricarica, Abilità, Granata, Prendi, armi 1-4'],['Scivolata','Tocca Giù mentre corri'],['Scavalca','Tocca Salto andando contro un ostacolo basso'],['Posizione dei tasti','Comandi, poi Layout pulsanti']]
    :[['Movimento',['forward','left','back','right'].map(n).join(' ')],['Corsa','Automatica quando vai avanti'],['Mirino del cecchino',n('sprint')+' trattiene il respiro'],['Salto e scavalcamento',n('jump')+' (contro un ostacolo basso lo scavalchi)'],['Accovacciati e scivolata',n('crouch')+' (scivoli se stai correndo)'],['Fuoco e mira',(SET.mswap?'Clic destro e clic sinistro':'Clic sinistro e clic destro')+' (con lo scudo: lo alzi)'],['Ricarica',n('reload')],['Abilità della classe',n('skill')],['Granata rapida',n('gren')],['Armi',['w1','w2','w3','w4'].map(n).join(' ')+' o rotellina'],['Prendi o scambia arma',n('take')],['Pausa','Esc']]);
   sec('Modalità',Object.values(MODES).map(m=>[m.name,m.desc]));
+  sec('Astuzia (campagna)',[['Occhio sopra una guardia','Bianco: ti sta notando. Arancione: viene a controllare. Rosso: chiama rinforzi, hai un paio di secondi per fermarla'],['Restare nascosto','Accovacciati, passa alle spalle, usa gli angoli e il fumo. Se ti perdono di vista l’allarme rientra'],['Armi silenziose','In campagna la pistola P9 ha il silenziatore; anche coltello, ascia e balestra non fanno rumore'],['Lampadina azzurra','Un’idea: avvicinati e premi il tasto Prendi. Corrente, diversivi, divise, bevande, carichi sospesi, cariche'],['Cariche a distanza','Piazzale, allontanati e premi di nuovo lo stesso tasto'],['Telecamere','Passa quando guardano altrove, rompile con un colpo o stacca la corrente'],['Ufficiali','Scudati e corazzati riconoscono un uomo travestito']]);
   sec('Classi',Object.values(CLASSES).map(c=>[c.name+(c.lv>1?' (liv. '+c.lv+')':''),SKILLS[c.skill].name+': '+SKILLS[c.skill].desc]));
   sec('Nemici',[...Object.entries(ET).filter(([k,K])=>K.desc||TIPS[k]),...Object.entries(DT)].map(([k,K])=>[K.label,K.desc||TIPS[k]||'']));
   sec('Sul campo',[['Salute','Torna da sola dopo 2 secondi senza colpi. Se cadi rientri dopo 2 secondi'],['Bonus a terra','Medikit, scudo, munizioni, adrenalina, piastre (si sommano alla corazza)'],['Bunker','Riparo e rifornimenti; dopo tre esplosioni crolla'],['Scudo balistico','Alzato copre davanti, abbassato protegge la schiena; si rigenera'],['Barili rossi','Esplodono: usali contro i gruppi']]);
@@ -7365,7 +7370,7 @@ addEventListener('keydown',e=>{
     saveKeys();renderKeys();renderHelp();return;}
   if(e.code==='Escape'&&(game.state==='playing'||game.state==='down')){pauseGame();return;} // reaches the page only when the mouse is not captured
   if(game.state==='playing'){if(Object.values(KB).some(l=>l.includes(e.code))||['Tab','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();
-    if(!e.repeat){if(KB.reload.includes(e.code))startReload(W[curW]);if(KB.take.includes(e.code))takeWeapon();if(KB.skill.includes(e.code))useSkill();if(KB.gren.includes(e.code))quickGrenade();['w1','w2','w3','w4'].forEach((a,i)=>{if(KB[a].includes(e.code))switchWeapon(i);});}}
+    if(!e.repeat){if(KB.reload.includes(e.code))startReload(W[curW]);if(KB.take.includes(e.code))useKey();if(KB.skill.includes(e.code))useSkill();if(KB.gren.includes(e.code))quickGrenade();['w1','w2','w3','w4'].forEach((a,i)=>{if(KB[a].includes(e.code))switchWeapon(i);});}}
   keys[e.code]=true;if(e.code==='ShiftRight')keys.ShiftLeft=true;});
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='ShiftRight')keys.ShiftLeft=false;});
 addEventListener('mousemove',e=>{if(game.state!=='playing')return;if(!NOLOCK&&document.pointerLockElement!==canvas)return;
@@ -7463,7 +7468,7 @@ const PK={
 const props=new Map();
 function propOff(id){const p=props.get(id);props.delete(id);scene.remove(p.g);if(p.ring)p.g.ms.forEach(m=>m.dispose());(p.g.own||[]).forEach(x=>x.dispose());if(p.col){colDrop(p.col);cut(solids,p.hit);p.hit.geometry.dispose();}}
 function updateProps(dt){ // every frame, on every client
-  radioTick(dt);const on=game.state==='playing'||game.state==='down'||game.state==='paused'||game.state==='dead',seen=new Set(),k=clamp(.62/renderer.toneMappingExposure,.15,2); // k: same brightness on screen by day and by night
+  radioTick(dt);useNear();dimTick(dt);const on=game.state==='playing'||game.state==='down'||game.state==='paused'||game.state==='dead',seen=new Set(),k=clamp(.62/renderer.toneMappingExposure,.15,2); // k: same brightness on screen by day and by night
   if(on)for(const e of game.ob.r||[]){const id='r:'+e[0];seen.add(id);let p=props.get(id);if(!p){const g=mkRing();scene.add(g);props.set(id,p={g,ring:true});g.pr=e[5];}
     const g=p.g,c=RCOL[e[4]]||RCOL[0],u=g.u;g.position.set(e[1],0,e[2]);g.scale.set(e[3],1.1,e[3]);g.pr=e[5]<g.pr-.3?e[5]:damp(g.pr,e[5],10,dt);u.uPr.value=g.pr;u.uT.value=time;u.uR.value=e[3];u.uSt.value=e[4];u.uC.value.setRGB(c[0],c[1],c[2]).multiplyScalar(k);}
   if(on)for(const e of game.ob.o||[]){const id='o:'+e[0]+e[1],K=PK[e[1]];if(!K)continue;seen.add(id);let p=props.get(id);
@@ -7535,6 +7540,146 @@ infantry('fuggitivo',{label:'Fuggitivo',noTag:true,desc:'Corre verso la via di f
   upd(n,dt){if(!n.run||!n.goal){n.hold=true;soldierAI(n,dt);return;}
     const p=n.obj.position,ok=mnDir(p.x,p.z,n.goal[0],n.goal[1],_mn),v=n.K.speed*(ok?1:.6),x=ok?_mn.x:n.goal[0]-p.x,z=ok?_mn.z:n.goal[1]-p.z,l=Math.hypot(x,z)||1;walkStep(n,dt,x/l*v,z/l*v,9);
     n.yaw+=angDiff(Math.atan2(n.vel.x,n.vel.z),n.yaw)*Math.min(1,dt*10);n.obj.rotation.y=n.yaw;n.cr=n.burst=0;n.fl=0;animUnit(n,dt);}});
+/* ================================================================== CUNNING: sentries, alarm, sabotage, disguises (campaign). Runs on the host; the guests see it through game.ob */
+// A step with quiet:1 is played in the shadows. Every sentry has a suspicion (n.al 0..1): it rises while he sees or hears something, he goes and looks (n.inv), at 1 he
+// grabs the radio (n.call seconds): dead before the end = no alarm. Alarm: the men around wake up and a few reinforcements come (flow); CALM seconds without seeing anybody and it is over.
+const SEE=19,CALL=2.4,CALM=14,HEAR=32; // metres of sight of somebody standing, seconds of the call, seconds to calm down, metres at which a shot is heard
+const TC={alert:0,lost:false,seenT:0,dark:false,dis:new Set(),ops:[],loud:new Map(),said:{}}; // dis: ids of the players in a stolen uniform; loud: id -> time of the last noise
+const quietStep=()=>game.mode==='camp'&&!isGuest()&&!!CP.S&&!!CP.S.s.quiet;
+const once=(k,who,t)=>{if(!TC.said[k]){TC.said[k]=1;radio(who,t);}};
+const isSen=n=>n.alive&&n.sl;
+const wake=n=>{if(!n.sl)return;n.sl=0;n.hold=false;n.call=0;n.inv=null;n.fireT=rand(.5,1.4);if(!n.h0)return;const lost=n.maxHp-n.hp;n.maxHp=n.h0;n.hp=Math.max(1,n.h0-lost);}; // off guard one good shot is enough; awake it has its full health
+function toSentry(n,p0,way){ // becomes (again) a man who walks his round. way: list of points, otherwise he goes back and forth
+  n.sl=1;n.h0=n.maxHp;n.maxHp=Math.min(n.maxHp,32);n.hp=Math.min(n.hp,n.maxHp);n.way=way||[p0,mnSpot(p0[0],p0[1],3,8)];n.wi=0;n.wt=rand(3,6);n.al=0;n.call=0;n.inv=null;n.goal=null;n.burst=0;n.sy=n.yaw;}
+function groupPost(n,s,o){const q=nearAny(s[0],s[1]).p;toSentry(n,s,o.way&&o.way.map(place));if(o.yaw!==undefined)n.sy=n.y0=o.yaw;else n.sy=n.y0=Math.atan2(s[0]-q.x,s[1]-q.z)+rand(-.8,.8);} // at first they look away from the players
+function look(n,x,z,t=4){n.inv=[x,z];n.invT=t;n.invM=time+16;} // goes and sees what is there
+// ---- senses
+const _tq=new V3();
+function seesPl(n,id,q,c,cr,run){ // how fast the suspicion rises because of this player (0 = he does not see him)
+  const p=n.obj.position,dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz),low=cr>.5,cam=n.kind==='telecamera';if(cam&&TC.dark)return 0;
+  let R=(cam?15:SEE)*(low&&!cam?.5:1)*(TC.dark?.5:1);if(TC.dis.has(id)&&time-(TC.loud.get(id)??-9)>3)R=n.K.boss||/^(scudato|corazzato)$/.test(n.kind)?8:cam?0:3.4; // officers know the faces of their men
+  if(d>R)return 0;if(!cam&&run&&d<6)return .5; // footsteps running behind him
+  if(d>=1.6||cam){if((dx*Math.sin(n.sy)+dz*Math.cos(n.sy))/(d||1)<(cam?.82:.5)||q.y>p.y+(cam?9:5))return 0;_tq.set(p.x,p.y+(cam?2.9:1.6),p.z);if(segBlocked(_tq,c)||smokeBlocks(_tq,c))return 0;}
+  return (d<5?1.5:d<11?.62:.33)*(low?.6:1);}
+function noise(x,z,r,k=.45){ // something is heard: who is near goes and looks. k: how much it worries them
+  if(!quietStep())return;for(const n of npcs)if(isSen(n)&&!n.K.still&&n.team==='e'){const p=n.obj.position,d=Math.hypot(p.x-x,p.z-z);if(d<r&&!(n.call>0)){n.al=Math.min(.95,Math.max(n.al||0,.35)+k*(1-d/r*.6));const s=mnNear(x,z);look(n,s[0],s[1]);}}}
+function shotNoise(id,x,z,quiet){if(!quietStep())return;if(!quiet){TC.loud.set(id,time);once('rum','Vega','Questo l’hanno sentito. Con il silenziatore, la lama o la balestra resti un fantasma.');}noise(x,z,quiet?6:HEAR,quiet?.1:.6);}
+const uniform=n=>n.K.hum&&!n.K.still;
+function sentryTick(dt){
+  if(!quietStep())return;let near=null;
+  for(const n of npcs){if(!isSen(n)||n.team!=='e')continue;const p=n.obj.position,cam=n.kind==='telecamera';n.fireT=Math.max(n.fireT||0,1.3);n.burst=0;n.hold=true;let v=0,to=null;
+    if(cam)n.sy=n.y0+(n.call>0?0:Math.sin(time*.55+n.id)*.95);
+    else if(n.call>0||n.ill>0){}
+    else if(n.inv){to=n.inv;const d=Math.hypot(to[0]-p.x,to[1]-p.z);
+      if(d<(n.invR||1.7)||time>n.invM){to=null;n.invT-=dt;if(!n.drink)n.sy+=Math.sin(time*1.7+n.id)*dt*1.6;if(n.invT<=0){n.inv=null;n.invR=0;n.wt=rand(.5,1.5);}}}
+    else{n.wt-=dt;if(n.wt<=0){to=n.way[n.wi];if(Math.hypot(to[0]-p.x,to[1]-p.z)<1||n.wt<-22){to=null;n.wi=(n.wi+1)%n.way.length;n.wt=n.way.length>2?rand(1.5,4):rand(2,5);}}}
+    if(to&&mnDir(p.x,p.z,to[0],to[1],_mn)){v=n.inv?2.3:1.5;n.sy+=angDiff(Math.atan2(_mn.x,_mn.z),n.sy)*Math.min(1,dt*(n.inv?6:4));}
+    n.vel.x=v?Math.sin(n.sy)*v:0;n.vel.z=v?Math.cos(n.sy)*v:0;n.yaw=n.sy;n.obj.rotation.y=n.sy;
+    if(n.ill>0){n.ill-=dt;n.al=0;if(n.ill<=0)quietKill(n,n.illBy);continue;}
+    let s=0,q=null;if(player.alive){const a=seesPl(n,me(),player.pos,chest,player.crouchT,player.sprinting);if(a>s){s=a;q=player.pos;}}
+    for(const r of MP.remotes.values())if(r.alive&&!(time<r.cloakU)){const a=seesPl(n,r.id,r.pos,r.chest,r.crouch,Math.hypot(r.vel.x,r.vel.z)>5.4);if(a>s){s=a;q=r.pos;}}
+    if(player.cloak&&q===player.pos)s=0;
+    if(n.hp<n.maxHp){s=Math.max(s,9);q=q||nearAny(p.x,p.z).p;}
+    if(n.call>0){if(q)n.sy+=angDiff(Math.atan2(q.x-p.x,q.z-p.z),n.sy)*Math.min(1,dt*8);n.call-=dt;if(n.call<=0){n.call=0;alarm(n);return;}continue;}
+    n.al=clamp((n.al||0)+(s?s*dt*(dm().cd<1?1.15:1):-dt*(n.inv?.04:.22)),0,1);if(s&&s<9&&(!near||n.al>near))near=n.al;
+    if(s&&n.al>.4&&!cam){if(!n.inv){foeSnd('huh',p);once('sos','Vega','Una guardia si è insospettita e viene a guardare. Esci dalla sua vista e aspetta che si calmi.');}look(n,...mnNear(q.x,q.z));}
+    if(s&&n.al>.25&&!to&&!cam)n.sy+=angDiff(Math.atan2(q.x-p.x,q.z-p.z),n.sy)*Math.min(1,dt*3);
+    if(n.al>=1){n.call=cam?1.5:CALL;SND.beep(3);mpEv(['tk']);once('rad','Vega','Sta chiamando rinforzi alla radio! Eliminalo prima che finisca.');}}
+}
+NETA.tk=()=>SND.beep(3);
+const quietKill=(n,by)=>damageSoldier(n,9999,_tq.set(Math.sin(n.yaw)*.01,0,Math.cos(n.yaw)*.01).clone(),0,by||me());
+function alarm(by){
+  const q=by.obj.position,S=CP.S;TC.alert=CALM;TC.lost=false;TC.seenT=time;TC.dis.clear();for(const n of npcs)if(isSen(n)&&n.kind!=='telecamera'&&n.team==='e'&&Math.hypot(n.obj.position.x-q.x,n.obj.position.z-q.z)<30){wake(n);n.goal=null;}
+  if(by.kind==='telecamera')by.al=0;S.fc=3;banner('ALLARME','Ti hanno scoperto',2.4);mpEv(['ban','ALLARME','Ti hanno scoperto']);SND.beep(4);
+  if(CP.quiet){CP.quiet=false;radio('Vega','Allarme! Respingili oppure nasconditi: se ti perdono di vista per un po’ tornano ai loro posti.');}
+}
+function alertTick(dt){ // the alarm ends when nobody sees the players any more
+  if(!quietStep()||TC.alert<=0)return;const up=npcs.filter(n=>n.alive&&n.team==='e'&&!n.sl&&uniform(n));
+  if((TC.ck=(TC.ck||0)-dt)<=0){TC.ck=.25;const l=[[player.alive&&!player.cloak,chest],...[...MP.remotes.values()].map(r=>[r.alive&&!(time<r.cloakU),r.chest])]; // does anybody really have a player in sight?
+    if(up.some(n=>{const p=n.obj.position;_tq.set(p.x,p.y+1.5,p.z);return l.some(([a,c])=>a&&_tq.distanceTo(c)<34&&!segBlocked(_tq,c)&&!smokeBlocks(_tq,c));}))TC.seenT=time;}
+  TC.lost=time-TC.seenT>3; // out of sight for a while: they only know where they saw them last (pickTarget, acquire)
+  if(!TC.lost)TC.alert=CALM;else TC.alert-=dt*(up.length?1:3);
+  if(TC.alert<=0){TC.alert=0;TC.lost=false;for(const n of up)if(!n.boss)toSentry(n,[n.obj.position.x,n.obj.position.z]);banner('CESSATO ALLARME','Ti hanno perso',2.2);mpEv(['ban','CESSATO ALLARME','Ti hanno perso']);once('calmo','Bit','Ti hanno perso. Puoi ricominciare dal piano.');}
+}
+function sentryDead(u){ // who sees a companion fall comes to look
+  if(!u.sl||!quietStep())return;const q=u.obj.position;_tq.set(q.x,q.y+1,q.z);const c=_tq.clone();
+  for(const n of npcs)if(n!==u&&isSen(n)&&!n.K.still){const p=n.obj.position,dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d<13&&(dx*Math.sin(n.sy)+dz*Math.cos(n.sy))/(d||1)>.35&&!segBlocked(n.eye.set(p.x,p.y+1.6,p.z),c)){n.al=Math.max(n.al||0,.8);look(n,...mnNear(q.x,q.z));}}}
+
+// ---------------------------------------------------------------- opportunities: ops of a step, used with the "take" key. {k, at, on, nm, t}: nm label of the marker, t what the key does
+//   luce   switchboard: no light, no cameras, no turrets; the guards see half as far and one goes to the panel
+//   esca   something that makes noise: the three nearest guards go there for a while (again after 25 s)
+//   divisa a uniform: the guards let you pass, unless you come very close, fire a loud shot or meet an officer
+//   carico a hanging load: falls on `on` and takes with it who is under it (a boss loses 55%); it looks like an accident
+//   carica an explosive to leave there and blow up from afar with the same key
+//   veleno something to drink: two guards come for it and do not get up again
+const OPK={luce:{nm:'Quadro elettrico',t:'staccare la corrente',p:'quadro'},esca:{nm:'Diversivo',t:'attirare le guardie',p:'esca'},divisa:{nm:'Divisa nemica',t:'indossare la divisa',p:'divisa'},carico:{nm:'Carico sospeso',t:'sganciare il carico',p:'leva'},carica:{nm:'Punto per la carica',t:'piazzare la carica',p:'c4'},veleno:{nm:'Bevande',t:'avvelenare le bevande',p:'veleno'}};
+function opsReset(S,keep){TC.ops=(S.s.ops||[]).map((o,i)=>{const p=place(o.at),b=o.on?place(o.on):null;return Object.assign({},OPK[o.k],o,{id:'q'+S.i+'_'+i,x:p[0],z:p[1],bx:b&&b[0],bz:b&&b[1],yw:o.yaw??r2(Math.round(Math.atan2(-p[0],-p[1])/1.5708)*1.5708),st:0,c:0});});
+  TC.alert=0;TC.lost=false;TC.seenT=time;TC.loud.clear();if(!keep)TC.dis.clear();if(S.s.light)TC.dark=false;}
+const armed=()=>TC.ops.filter(o=>o.k==='carica'&&o.st===1).length+(CP.S.boom?1:0);
+const useList=()=>{const l=TC.ops.filter(o=>o.st===0&&!(o.k==='luce'&&TC.dark)).map(o=>[o.id,r2(o.x),r2(o.z),2.3,o.t,o.k==='divisa'?1:0]);for(const u of CP.S.us||[])if(!u.done)l.push([u.id,r2(u.x),r2(u.z),2.4,u.t,0]);if(armed())l.push(['boom',0,0,0,'far esplodere '+(armed()>1||CP.S.boom>1?'le cariche':'la carica'),0]);return l;};
+function useOp(id,by,x,z){ // host: a player presses the key. x,z: where he is
+  if(game.mode!=='camp'||!CP.S)return;const S=CP.S,far=o=>Math.hypot(o.x-x,o.z-z)>3.4;
+  if(id==='boom'){if(!armed())return;const l=TC.ops.filter(o=>o.k==='carica'&&o.st===1);l.forEach((o,i)=>{o.st=2;after(i*.25,()=>explode(new V3(o.x,.7,o.z),7,95,null,by));});if(S.boom&&S.s.k==='plant')S.pts.forEach((p,i)=>{p.fuse=.05+i*.3;});S.boom=0;SND.beep(1);return;}
+  const u=(S.us||[]).find(u=>u.id===id);if(u){if(!u.done&&!far(u)){u.done=true;SND.gun('tap');awardAll('obj',60,'Fatto');if(S.s.eff)opDo({k:S.s.eff,x:u.x,z:u.z},by);}return;}
+  const o=TC.ops.find(o=>o.id===id);if(!o||o.st||far(o)||(o.k==='divisa'&&TC.dis.has(by)))return;opDo(o,by);awardAll('obj',40,o.done||o.nm);}
+function opDo(o,by){
+  if(o.k==='luce'){TC.dark=true;o.st=1;foeSnd('powerOff',new V3(o.x,1,o.z));once('buio','Bit','Corrente staccata: telecamere spente e le guardie vedono la metà. Una andrà al quadro.');
+    after(5,()=>{const n=closest(o,30,1)[0];if(n&&quietStep())look(n,...mnNear(o.x,o.z),7);});}
+  else if(o.k==='esca'){o.st=1;o.c=12;o.nt=0;}
+  else if(o.k==='divisa'){TC.dis.add(by);once('div','Vega','Con quella divisa ti lasciano passare. Non avvicinarti troppo, non sparare e gira al largo dagli ufficiali.');}
+  else if(o.k==='carica'){o.st=1;once('c4','Vega','Carica piazzata. Quando sei lontano premi lo stesso tasto e salta tutto.');}
+  else if(o.k==='veleno'){o.st=1;o.c=40;o.by=by;o.l=closest(o,34,2);o.l.forEach((n,i)=>after(1.5+i*2,()=>{if(isSen(n)){look(n,...mnNear(o.x,o.z),5);n.invR=2.3;n.drink=true;}}));}
+  else if(o.k==='carico'){o.st=1;o.c=.75;o.by=by;}
+}
+const closest=(o,r,k)=>npcs.filter(n=>isSen(n)&&n.team==='e'&&!n.K.still&&!(n.call>0)&&Math.hypot(n.obj.position.x-o.x,n.obj.position.z-o.z)<r).sort((a,b)=>Math.hypot(a.obj.position.x-o.x,a.obj.position.z-o.z)-Math.hypot(b.obj.position.x-o.x,b.obj.position.z-o.z)).slice(0,k);
+function opsTick(dt){for(const o of TC.ops){if(o.st!==1)continue;
+  if(o.k==='esca'){o.c-=dt;o.nt-=dt;if(o.c>0&&o.nt<=0){o.nt=1.1;foeSnd('lure',_tq.set(o.x,1,o.z));for(const n of closest(o,HEAR,3))if(!n.inv||n.inv.o!==o){look(n,...mnNear(o.x,o.z),Math.max(3,o.c));n.inv.o=o;}}if(o.c<-25)o.st=0;}
+  else if(o.k==='veleno'){o.c-=dt;for(const n of o.l)if(isSen(n)&&n.drink&&!(n.ill>0)&&Math.hypot(n.obj.position.x-o.x,n.obj.position.z-o.z)<2.6){n.ill=3.5;n.illBy=o.by;n.drink=false;}if(o.c<=0)o.st=2;}
+  else if(o.k==='carico'){o.c-=dt;if(o.c<=0){o.st=2;mpEv(['cr',r2(o.bx),r2(o.bz)]);crashFx(o.bx,o.bz);
+    for(const n of npcs.slice())if(n.alive&&n.team==='e'&&Math.hypot(n.obj.position.x-o.bx,n.obj.position.z-o.bz)<3.3+(n.boss?1.5:0)){if(n.boss)damageSoldier(n,n.maxHp*.55/dm0(n),null,false,o.by);else quietKill(n,o.by);}
+    noise(o.bx,o.bz,22,.1);}}}}
+const dm0=n=>n.K.armor?.75:1; // what the armour lets through of a blow from above
+function crashFx(x,z){const d=Math.hypot(x-player.pos.x,z-player.pos.z);SND.boom(d+16);SND.brk('metal',d,true);player.shake=Math.min(1.2,player.shake+clamp(1-d*.05,0,1));for(let i=0;i<16;i++){const a=i/16*6.283;smoke.add(x+Math.cos(a),.2,z+Math.sin(a),Math.cos(a)*5,rand(.3,1.4),Math.sin(a)*5,rand(1,2),.6,2.4,.46,.41,.35,.45,-.05,3);}if(d<2.6)hurt(80,{x,z});}
+NETA.cr=(x,z)=>{if(Number.isFinite(x)&&Number.isFinite(z))crashFx(x,z);};
+SND.lure=(d,pan)=>{const g=.3/(1+d*.07);sTone(.14,{type:'triangle',f0:880,gain:g,pan});sTone(.14,{type:'triangle',f0:660,gain:g,delay:.18,pan});};
+SND.powerOff=(d,pan)=>{const g=1/(1+d*.05);sNoise(.12,{type:'bandpass',f0:1800,f1:500,q:2,gain:.4*g,pan});sTone(.6,{type:'triangle',f0:220,f1:50,gain:.3*g,pan});};
+SND.huh=(d,pan)=>{const g=.4/(1+d*.05);sTone(.11,{type:'triangle',f0:190,f1:240,gain:g,pan});sTone(.13,{type:'triangle',f0:240,f1:180,gain:g,delay:.12,pan});};
+// ---- the key: the nearest thing of the list on the player's side
+function useNear(){const l=game.state==='playing'&&game.mode==='camp'&&game.ob.u||[];game.use=null;let bd=9;for(const e of l){if(e[0]==='boom'){if(!game.use)game.use=e;continue;}if(e[5]&&(game.ob.di||[]).includes(me()))continue;const d=Math.hypot(e[1]-player.pos.x,e[2]-player.pos.z);if(d<e[3]&&d<bd){bd=d;game.use=e;}}}
+function useKey(){if(!game.use){takeWeapon();return;}if(game.use[0]==='boom'&&game.swapId){takeWeapon();return;}const p=player.pos;SND.gun('tap');if(isGuest())mpToHost(['use',game.use[0]]);else useOp(game.use[0],me(),p.x,p.z);}
+NETH.use=(from,id)=>{const r=MP.remotes.get(from);if(r&&r.alive&&typeof id==='string')useOp(id,from,r.pos.x,r.pos.z);};
+function tacticsShow(o){ // what the players see
+  const S=CP.S;o.u=useList();o.di=[...TC.dis];o.dk=TC.dark?1:0;
+  for(const q of TC.ops){o.o.push([q.id,q.p,r2(q.x),r2(q.z),q.yw,q.st,0]);if(q.k==='carico')o.o.push([q.id+'g','gru',r2(q.bx),r2(q.bz),0,q.st,0]);if(q.st===0&&!(q.k==='luce'&&TC.dark))mark(o,q.id,'idea',q.x,2.1,q.z,q.nm,0,0);else if(q.k==='carica'&&q.st===1)mark(o,q.id,'bomb',q.x,1.8,q.z,'Carica',0,1);}
+  o.hs=0;if(!S.s.quiet)return;o.hs=TC.alert>0?4:1;
+  const l=npcs.filter(n=>isSen(n)&&n.team==='e'&&(n.al>.05||n.call>0||n.inv)).sort((a,b)=>(b.call>0)-(a.call>0)||b.al-a.al);if(l.length&&o.hs<4)o.hs=l[0].call>0?3:l[0].al>.3||l[0].inv?2:1;
+  l.slice(0,5).forEach(n=>{const p=n.obj.position;mark(o,'e'+n.id,'eye',p.x,p.y+(n.kind==='telecamera'?3.7:2.35),p.z,n.call>0?'Chiama!':'',n.call>0?1:n.al,n.call>0?2:n.al>.4||n.inv?3:0);});}
+const HS_TXT=['','Nascosto','Sospetto','Chiama rinforzi','Allarme'];
+
+// ---- security camera: turns left and right, no weapon; one shot breaks it, without current it is blind
+const camParts=()=>[['frame',CYY(.05,2.8,8),0,1.4,0],['frame',B(.34,.06,.34),0,.03,0]];
+ET.telecamera={label:'Telecamera',desc:'Gira la testa: passa quando guarda altrove, rompila con un colpo o stacca la corrente',score:40,hp:18,speed:0,range:[0,1],dmg:0,bspd:1,burst:[0,0],burstDt:1,cd:[9,9],acc:1,sight:0,still:true,metal:true,noTag:true,noDrop:true,r:.4,h:3.1,hit:[[2.9,.34,1]],
+  build(){const g=parts('campole',camParts),h=new THREE.Group();h.add(parts('camhead',()=>[['shell',B(.2,.18,.46),0,0,.05],['off',CYZ(.075,.06,12),0,0,.3],['frame',B(.24,.03,.5),0,.11,.06]]));const l=new THREE.Mesh(bx(.05,.05,.02),PM('red'));l.position.set(.07,.05,.29);h.add(l);
+    const c=new THREE.Mesh(camCone(),PM('laser').clone());c.material.opacity=.10;h.add(c);h.position.y=2.9;h.rotation.x=.16;g.add(h);return {g,h,L:l,c,hk:0,hd:1};},
+  anim(n){const on=!game.ob.dk;n.s.L.visible=on&&Math.sin(time*5)>-.4;n.s.c.visible=on;},upd(n,dt){n.K.anim(n,dt);},
+  die(n){if(!n.boomed){n.boomed=true;n.s.h.visible=false;sparks(_tq.copy(n.obj.position).setY(2.9),16,4);}n.dying+=1/60;if(n.dying>2&&!isGuest())removeSoldier(n);}};
+let camG=null;function camCone(){if(!camG){camG=new THREE.ConeGeometry(4.4,11,20,1,true);camG.translate(0,-5.5,0);camG.rotateX(-Math.PI/2);}return camG;}
+// ---- props of the opportunities
+Object.assign(PK,{
+  quadro:{box:[.9,1.9,.45],make(){const g=parts('quadro',()=>{const l=[['shell',B(.9,1.7,.4),0,1,0],['frame',B(1,.12,.5),0,.06,0],['hazard',B(.86,.12,.02),0,1.72,.21],['off',B(.62,.8,.02),0,1.1,.205],['steel',B(.06,.3,.08),.34,.95,.24]];for(let i=0;i<8;i++)l.push(['frame',B(.09,.14,.05),-.22+(i%4)*.15,1.3-((i/4)|0)*.28,.22]);for(const s of[-1,1])l.push(['frame',CYY(.035,1.4,8),s*.3,2.5,-.05]);return l;});
+      g.l=new THREE.Mesh(bx(.1,.06,.03),PM('green'));g.l.position.set(0,1.58,.21);g.add(g.l);return g;},upd(g,st){g.l.material=PM(st||game.ob.dk?'red':'green');}},
+  esca:{box:[.8,1,.5],make(){const g=parts('esca',()=>[['olive',B(.8,.7,.5),0,.35,0],['shell',B(.62,.32,.24),0,.88,0],['off',CYZ(.11,.03,16),-.17,.88,.13],['off',CYZ(.11,.03,16),.17,.88,.13],['orange',B(.16,.03,.02),0,1.0,.13],['steel',CYY(.008,.7,5),.26,1.35,-.05,0,0,-.25]]);return g;},upd(g,st,v,dt){if(st===1&&Math.random()<dt*3)sparks(_tq.copy(g.position).setY(1.1),1,1);}},
+  divisa:{box:[.9,1.1,.5],make(){return parts('divisa',()=>[['frame',B(.9,.06,.5),0,.5,0],['frame',B(.06,.5,.44),-.4,.25,0],['frame',B(.06,.5,.44),.4,.25,0],['olive',B(.44,.1,.34),-.18,.58,0],['olive',B(.4,.08,.3),-.18,.67,0],['shell',new THREE.SphereGeometry(.15,14,8,0,6.283,0,1.7),.23,.56,0],['off',B(.18,.06,.04),.23,.6,.14],['red',B(.1,.05,.01),-.18,.68,.155]]);}},
+  leva:{box:[.6,1.1,.5],make(){return parts('leva',()=>[['hazard',B(.6,.1,.5),0,.05,0],['shell',B(.46,.8,.36),0,.5,0],['frame',B(.52,.06,.42),0,.93,0,.3],['steel',CYY(.02,.36,8),0,1.12,.02,.35],['red',SPH(.05,10),0,1.29,.08],['green',B(.06,.03,.03),.15,.97,.14]]);}},
+  c4:{make(){const g=new THREE.Group();g.h=parts('c4h',()=>{const l=[];for(const s of[-1,1])l.push(['cyan',B(.6,.02,.02),0,.03,s*.3],['cyan',B(.02,.02,.6),s*.3,.03,0]);return l;});g.c=parts('c4b',()=>{const l=[['shell',B(.4,.1,.28),0,.12,0],['off',B(.14,.05,.12),.1,.19,0]];for(let i=0;i<3;i++)l.push(['tnt',CYZ(.05,.26,10),-.14+i*.09,.19,0]);return l;});g.l=new THREE.Mesh(bx(.04,.03,.03),PM('red'));g.l.position.set(.1,.225,.04);g.c.add(g.l);g.add(g.h,g.c);return g;},
+    upd(g,st){g.visible=st<2;g.h.visible=!st;g.c.visible=st===1;g.l.visible=Math.sin(time*7)>0;}},
+  veleno:{box:[1.2,.95,.6],make(){return parts('veleno',()=>{const l=[['wood',B(1.2,.06,.6),0,.8,0],['steel',CYY(.13,.34,14),-.35,1,0],['off',CYY(.135,.04,14),-.35,1.19,0],['steel',B(.03,.05,.1),-.35,.9,.16]];for(const a of[-.54,.54])for(const b of[-.24,.24])l.push(['frame',B(.05,.8,.05),a,.4,b]);for(let i=0;i<4;i++)l.push(['orange',CYY(.045,.1,10),.02+(i%2)*.16+.1,.88,-.1+((i/2)|0)*.2]);return l;});}},
+  gru:{make(){const g=parts('gruf',()=>{const l=[];for(const s of[-1,1]){for(const z of[-.7,.7])l.push(['hazard',B(.14,5.6,.14),s*2.5,2.75,z*.9,z*.08]);l.push(['frame',B(.3,.12,2),s*2.5,.06,0]);}l.push(['hazard',B(5.4,.26,.26),0,5.5,0],['frame',B(.5,.24,.5),0,5.26,0]);return l;});
+      g.k=parts('grut',()=>[['steel',CYY(.02,1.3,6),0,1.75,0],['frame',B(.24,.24,.24),0,1.1,0],['steel',B(1.9,.05,.05),0,1.0,0]]);g.b=parts('grub',()=>{const l=[['olive',B(2,1.4,1.6),0,0,0]];for(const y of[-.62,.62])l.push(['frame',B(2.06,.12,1.66),0,y,0]);for(const s of[-1,1])l.push(['frame',B(.12,1.4,1.66),s*.96,0,0]);return l;});g.b.position.y=4;g.k.position.y=3.6;g.add(g.k,g.b);g.y=3.75;g.v=0;return g;},
+    upd(g,st,v,dt){if(st){g.v+=17*dt;g.y=Math.max(.72,g.y-g.v*dt);}g.b.position.y=g.y;g.b.rotation.z=st&&g.y<.8?.05:Math.sin(time*.8)*.015;}},
+});
+let dimK=0;function dimTick(dt){ // no current: everything gets darker, a lot by night and a little by day
+  const w=game.ob.dk&&game.state!=='menu'?1:0;if(Math.abs(w-dimK)<.002)return;dimK=damp(dimK,w,3,dt);if(Math.abs(w-dimK)<.002)dimK=w;const E={...ENV0,...MAP.env};renderer.toneMappingExposure=E.exp*(1-dimK*(E.night?.42:.16));}
 /* ================================================================== BODY ARMOUR: bought in the armoury, worn in every match except the duel */
 // cut: share of every damage taken away; sh: energy shield at the start and after every fall (it also raises the maximum); blast, spd: multipliers; rg: shield points per second that come back by themselves, up to sh
 const VESTS={
@@ -7650,20 +7795,20 @@ function loadout(){return kitOf(PROF.cls);}
 
 // ---- weapons with upgrades and attachments: always computed from the factory values
 const W0=W.map(w=>({dmg:w.dmg,kick:w.kick,spread:w.spread,adsSpread:w.adsSpread,bloom:w.bloom,reload:w.reload,mag:w.mag,res0:w.res0,resMax:w.resMax}));
-function tuneWeapon(i,plain){
+function tuneWeapon(i,plain,sil){ // sil: the campaign gives everybody a silenced side arm
   const w=W[i],u=plain?{}:PROF.upg[w.id]||{},q=upgFor(w);Object.assign(w,W0[i]);
-  applyAtt(w,plain?{}:PROF.att[w.id]||{});if(plain&&w.dmgD)w.dmg=w.dmgD; // dmgD: damage in a duel, where nothing but a head shot or the sniper rifle may kill at once
+  applyAtt(w,plain?{}:sil&&w.id==='pistol'?{...PROF.att[w.id],muzzle:'sil'}:PROF.att[w.id]||{});if(plain&&w.dmgD)w.dmg=w.dmgD; // dmgD: damage in a duel, where nothing but a head shot or the sniper rifle may kill at once
   if(q[0]==='mag'){w.res0+=u.mag||0;w.resMax+=u.mag||0;return;} // thrown things: one more in the pocket per level
   const c=1-.08*(u.ctl||0);w.dmg*=1+.04*(u.dmg||0);w.kick*=c;w.spread*=c;w.bloom*=c;w.reload/=1+.07*(u.rel||0);if(u.mag&&isFinite(w.mag))w.mag=Math.ceil(w.mag*(1+.1*u.mag));
 }
-const tuneAll=()=>W.forEach((w,i)=>tuneWeapon(i,duel())); // in a duel upgrades and attachments do not count: same weapons for both
+const tuneAll=sil=>W.forEach((w,i)=>tuneWeapon(i,duel(),sil)); // in a duel upgrades and attachments do not count: same weapons for both
 
 // ---- class: fills MOD (42-player.js) at the start of a match
 function applyClass(){
   resetMod();const C=CLASSES[PROF.cls],S=SKILLS[C.skill],l=clsLevel(PROF.cls).l;Object.assign(MOD,C.mod);
   MOD.hp+=2*(l-1);MOD.cool*=1-.02*(l-1);
   const v=vestOn();if(v){const q=vestStat(v,PROF.vests[v]);MOD.cut=q.cut;MOD.sh=q.sh;MOD.rg=q.rg;MOD.blast*=q.blast;MOD.speed*=q.spd;}
-  skillEnd();skillClear();tuneAll();
+  skillEnd();skillClear();tuneAll(game.mode==='camp');
   game.skill={id:C.skill,name:S.name,cd:0,cdMax:Math.round(S.cd*MOD.cool),on:0,onMax:S.dur};
 }
 
@@ -7809,8 +7954,8 @@ const nextMission=id=>{const l=missions(),i=l.findIndex(m=>m.id===id),n=l[i+1];r
 $('endnext').onclick=()=>{const n=nextMission(game.mission);quitToMenu();if(n){menuPick=n.id;nav('camp');}};
 $('endmenu').onclick=()=>quitToMenu();
 /* ================================================================== OBJECTIVE MARKERS: page elements on PC and phone (edge arrow when out of view), sprites in the headset */
-const MK_COL={go:'#ffd27a',hold:'#ffd27a',hack:'#5fe0ff',bomb:'#ff8a5a',kill:'#ff5a4a',item:'#7aff9a',exit:'#7aff9a'},MK_ST=['#f0f0f0','#5ab4ff','#ff5a4a'];
-const MK_GL={go:'M12 21L3 11H8.500V3H15.500V11H21Z',hold:'M12 2L20 5V12Q19 18.500 12 22Q5 18.500 4 12V5Z',hack:'M2 4H22V17H14V19H17V21H7V19H10V17H2ZM4.500 6.500V14.500H19.500V6.500Z',bomb:'M10 7A7.500 7.500 0 1 0 15 9L17 6.500Q19 5 21 7L22.500 5.500Q19 1.500 15.500 5L13.500 7.500Z',kill:GICON.skull,item:'M12 2L21 12L12 22L3 12Z',exit:'M3 3H13V6H6V18H13V21H3ZM15 6L22 12L15 18V14H9V10H15Z'};
+const MK_COL={go:'#ffd27a',hold:'#ffd27a',hack:'#5fe0ff',bomb:'#ff8a5a',kill:'#ff5a4a',item:'#7aff9a',exit:'#7aff9a',idea:'#6fe3ff',eye:'#f4f4f4'},MK_ST=['#f0f0f0','#5ab4ff','#ff5a4a'];
+const MK_GL={go:'M12 21L3 11H8.500V3H15.500V11H21Z',eye:GICON.eye,idea:'M12 2A7 7 0 0 0 8 14.500V17H16V14.500A7 7 0 0 0 12 2ZM8.500 18.500H15.500V20H8.500ZM10 21H14V22.500H10Z',hold:'M12 2L20 5V12Q19 18.500 12 22Q5 18.500 4 12V5Z',hack:'M2 4H22V17H14V19H17V21H7V19H10V17H2ZM4.500 6.500V14.500H19.500V6.500Z',bomb:'M10 7A7.500 7.500 0 1 0 15 9L17 6.500Q19 5 21 7L22.500 5.500Q19 1.500 15.500 5L13.500 7.500Z',kill:GICON.skull,item:'M12 2L21 12L12 22L3 12Z',exit:'M3 3H13V6H6V18H13V21H3ZM15 6L22 12L15 18V14H9V10H15Z'};
 const marks=new Map(); // id -> {el,sp,...}
 const _mv=new V3(),MKS={k:1},mkPos=[]; // k: same scale steps as --hz in the css
 function mkDom(kind){
@@ -7905,7 +8050,7 @@ const SCREENS={
     return '<div class="col scroll"><div class="seg cps" role="group" aria-label="Campagna"><div>'+CAMPAIGNS.map(c=>'<button data-a="cmp:'+c.id+'" aria-pressed="'+(c===C)+'">'+esc(c.name)+'<small>'+starsOf(c.id)+' di '+l.filter(x=>x.c===c.id).length*3+' stelle</small></button>').join('')+'</div></div><p class="cpd">'+esc(C.desc)+'</p><div class="ml">'+own.map(x=>{const op=missionOpen(l,l.indexOf(x));
       return btn('mis:'+x.id,'<em>'+x.n+'</em><span><b>'+esc(op?x.name:'Bloccata')+'</b><small>'+esc(op?mapName(x.map):'Completa la missione '+(x.n-1))+'</small></span>'+(op?stars(PROF.done[x.id]||0):''),x===m?'on':'',!op);}).join('')+'</div></div>'
       +'<div class="col pn det"><div class="scroll"><small class="kick">Missione '+m.n+', '+esc(mapName(m.map))+'</small><h3>'+esc(m.name)+'</h3><p>'+esc(m.brief)+'</p>'
-      +'<div class="brf"><div><h4>Obiettivi</h4><ol>'+(m.objs||[]).map(o=>'<li>'+esc(o)+'</li>').join('')+'</ol>'+(m.bonus&&m.bonus.t?'<p class="bon">Facoltativo: '+esc(m.bonus.t)+'</p>':'')+'</div><canvas class="plan" width="220" height="220" data-pts="mis"></canvas></div>'
+      +'<div class="brf"><div><h4>Obiettivi</h4><ol>'+(m.objs||[]).map(o=>'<li>'+esc(o)+'</li>').join('')+'</ol>'+(m.plan?'<h4>Idee per il piano</h4><ul class="pln">'+m.plan.map(o=>'<li>'+esc(o)+'</li>').join('')+'</ul>':'')+(m.bonus&&m.bonus.t?'<p class="bon">Facoltativo: '+esc(m.bonus.t)+'</p>':'')+'</div><canvas class="plan" width="220" height="220" data-pts="mis"></canvas></div>'
       +seg('diff','Difficoltà')+'</div><div class="act"><span class="rew">+'+fmtN(m.xp)+' XP<br>+'+fmtN(m.cr)+' crediti</span>'+btn('go','Inizia missione','btn')+'</div></div>';
   },
   play(){
@@ -8129,7 +8274,7 @@ function touchAssist(dt){
   if(af){mouse.l=true;if(!w.auto&&w.cool<=0)mouse.buf=.1;afOn=true;}else if(afOn){afOn=false;if(!$('tb_fire').classList.contains('on'))mouse.l=false;}
 }
 function touchHud(w,s,g,gn){ // state of the buttons
-  setCls('tb_take','hidden',!(game.swapId||TEDIT));setCls('tb_reload','hot',!w.melee&&!w.grenade&&!w.reloading&&w.ammo<=w.mag*.2&&w.reserve>0);setCls('tb_crouch','sl',player.sprinting||player.slideT>0);
+  setCls('tb_take','hidden',!(game.swapId||game.use||TEDIT));setCls('tb_reload','hot',!w.melee&&!w.grenade&&!w.reloading&&w.ammo<=w.mag*.2&&w.reserve>0);setCls('tb_crouch','sl',player.sprinting||player.slideT>0);
   const b=$('tb_gren').firstChild,h=wSvg(g?g.id:'gren');if(b._h!==h){b._h=h;b.innerHTML=h;}setTxt('tgn',gn);setCls('tb_gren','no',!gn);setCls('jbase','run',tj.sprint);
   setCls('tb_skill','hidden',!(s||TEDIT));if(!s)return;
   const cd=Math.max(0,+s.cd||0),wait=cd>0&&!s.on,e=$('tb_skill').children[1],q=gSvg(skGlyph(s.id+' '+s.name));if(e._h!==q){e._h=q;e.innerHTML=q;}
@@ -8166,7 +8311,7 @@ if(TOUCH){
   bind($('tb_reload'),()=>startReload(W[curW]));
   bind($('tb_gren'),b=>{b.classList.add('on');quickGrenade();},b=>b.classList.remove('on'),true);
   bind($('tb_skill'),b=>{b.classList.add('on');useSkill();},b=>b.classList.remove('on'),true);
-  bind($('tb_take'),()=>takeWeapon());
+  bind($('tb_take'),()=>useKey());
   bind($('tb_pause'),()=>pauseGame());
   document.querySelectorAll('.wb').forEach(b=>bind(b,()=>switchWeapon(+b.dataset.w)));
   // layout editor: drag every button where you like, pick a size, it is saved on the phone
@@ -8339,7 +8484,7 @@ const mpToHost=ev=>{if(isGuest())MP.out.push(ev);};            // guest -> host,
 const mpEv=ev=>{if(MP.host)MP.ev.push(ev);};                    // host -> everybody, rides on the next snapshot
 const mpDirect=(id,ev)=>mpSend({t:'msg',to:id,data:{k:'e',e:[ev]}});
 const mpAll=ev=>mpSend({t:'msg',to:'all',data:{k:'e',e:[ev]}});
-function mpTracer(a,b){const ev=['tr',r2(a.x),r2(a.y),r2(a.z),r2(b.x),r2(b.y),r2(b.z),MP.id];if(isGuest())MP.out.push(ev);else mpEv(ev);}
+function mpTracer(a,b){const ev=['tr',r2(a.x),r2(a.y),r2(a.z),r2(b.x),r2(b.y),r2(b.z),MP.id,W[curW].quiet?1:0];if(isGuest())MP.out.push(ev);else mpEv(ev);}
 const dealDrone=(d,dmg,dir)=>{game.hitHead=game.hitArm=false;if(isGuest())mpToHost(['h','d',d.id,dmg,r2(dir.x),r2(dir.y),r2(dir.z)]);else damageDrone(d,dmg,dir,me());};
 const dealSoldier=(n,dmg,dir,head)=>{const hp=n.hp;game.hitHead=!!head;game.hitArm=false;if(isGuest())mpToHost(['h','n',n.id,dmg,r2(dir.x),r2(dir.y),r2(dir.z),head||0]);else{damageSoldier(n,dmg,dir,head,me());if(n.alive&&hp-n.hp<dmg*.5)game.hitArm=true;}}; // hitHead / hitArm: which hit mark the HUD shows (armour took most of it)
 const dealBarrel=(b,dmg)=>{if(isGuest())mpToHost(['h','b',b.idx,dmg]);else damageBarrel(b,dmg,me());};
@@ -8484,7 +8629,7 @@ function mpHandleEvents(from,list){
       case 'pv':if(duel()){if(e[1]===MP.id&&num(e,2,7))pdHit(e[2],e[3],e[4],e[5],e[6],e[7],from,e[8]);else if(num(e,2,7))mpDirect(e[1],['pd',e[2],e[3],e[4],e[5],e[6],e[7],from,e[8]]);}break;
       case 'kl':if(duel())duelKill(e[1]===MP.id?e[1]:0,from);break;
       case 'dn':{const r=MP.remotes.get(from);if(r){r.alive=false;const m=MODES[game.mode];if(m.onDeath)m.onDeath(from);}break;}
-      case 'tr':if(MP.host)e[7]=from;if(e[7]!==MP.id&&num(e,1,6)){const q=MP.remotes.get(e[7]);if(q)remoteShot(q);addTracer(new V3(e[1],e[2],e[3]),new V3(e[4],e[5],e[6]));
+      case 'tr':if(MP.host)e[7]=from;if(e[7]!==MP.id&&num(e,1,6)){const q=MP.remotes.get(e[7]);if(q){remoteShot(q);if(MP.host)shotNoise(q.id,q.pos.x,q.pos.z,!!e[8]);}addTracer(new V3(e[1],e[2],e[3]),new V3(e[4],e[5],e[6]));
         const dx=e[1]-player.pos.x,dz=e[3]-player.pos.z,dist=Math.hypot(dx,dz);SND.npcShot(dist,clamp((dx*Math.cos(player.yaw)-dz*Math.sin(player.yaw))/Math.max(4,dist),-1,1));
         if(MP.host)mpEv(e);}break;
       case 'b':explodeFx(new V3(e[1],e[2],e[3]),e[4],e[5],e[6]);break;
@@ -8651,7 +8796,7 @@ function vrInput(dt){ // PC commands on the controllers; no crouch/sprint button
       if(SET.turn){const t=Math.abs(ax)>.2?(Math.abs(ax)-.2)/.8*Math.sign(ax):0;if(t&&!vrUI.open){vrTurn(-t*SET.tspd*Math.PI/180*dt);VR.snapT=.1;}} // smooth turn
       else if(Math.abs(ax)>.7){if(!VR.snap&&!vrUI.open){VR.snap=1;VR.snapT=.18;vrTurn(-Math.sign(ax)*SET.snap*Math.PI/180);}}else if(Math.abs(ax)<.3)VR.snap=0; // snap turn
       if(Math.abs(ay)>.7&&Math.abs(ax)<.6){if(!VR.sw&&!vrUI.open){VR.sw=1;vrNextSlot(ay<0?1:-1);}}else if(Math.abs(ay)<.3)VR.sw=0;
-    }else{mx=ax;my=-ay;if(edge(0))takeWeapon();if(edge(4))vrNextSlot(1);if(edge(3))useSkill();}
+    }else{mx=ax;my=-ay;if(edge(0))useKey();if(edge(4))vrNextSlot(1);if(edge(3))useSkill();}
     for(let i=0;i<b.length;i++)pv[i]=btn(i);
   }
   mouse.r=grip; // grip = aim, or raise the shield
@@ -8731,7 +8876,7 @@ function vrFx(dt){
   if(vrHit.visible){const kd=game.hitKill?2:game.hitHead?1:game.hitArm?3:0,d=aimT.u?aimT.dist:VR.hd||12;VR.hd=d;aimRay(_ao,_ad);vrHit.position.copy(_ao).addScaledVector(_ad,d);const s=Math.max(.05,camera.getWorldPosition(_t1).distanceTo(vrHit.position)*.05)*(kd===2?1.35:1);vrHit.scale.set(s,s,1);vrHit.material.map=hitTex[kd];vrHit.material.opacity=Math.min(1,game.hitT*1.6);}
   // message panel
   const O=game.ob,ok=(O.t||'')+'|'+(O.s||'').replace(/\d+/g,'');if(ok!==vmS.ob){vmS.ob=ok;vmS.obT=O.t?5:0;}vmS.obT=Math.max(0,vmS.obT-dt);
-  const top=game.bannerT>0?[$('bh').textContent,$('bp').textContent]:vmS.obT>0?[O.t,O.s||'']:null,rd=radioS.t>0,hint=on&&!rd&&(game.swapId||W[curW].ammo===0)?$('hint').textContent:'',md=medalS.m?(medalS.m.label||'')+(medalS.m.xp?'  +'+medalS.m.xp+' XP':''):xpAcc.t>0?'+'+xpAcc.n+'  '+(xpAcc.l||''):'';
+  const top=game.bannerT>0?[$('bh').textContent,$('bp').textContent]:vmS.obT>0?[O.t,O.s||'']:null,rd=radioS.t>0,hint=on&&!rd&&(game.swapId||game.use||W[curW].ammo===0)?$('hint').textContent:'',md=medalS.m?(medalS.m.label||'')+(medalS.m.xp?'  +'+medalS.m.xp+' XP':''):xpAcc.t>0?'+'+xpAcc.n+'  '+(xpAcc.l||''):'';
   const key=on&&(top||rd||md||hint)?[top,rd&&radioS.key,md,hint].join('~'):'';
   if(key&&key!==vmS.key){const c=vmCv.getContext('2d');c.clearRect(0,0,1024,384);
     if(top){vTxt(c,md,512,24,30,'#ffb866','center');const g=c.createLinearGradient(140,0,884,0);g.addColorStop(0,'rgba(7,11,15,0)');g.addColorStop(.2,'rgba(7,11,15,.72)');g.addColorStop(.8,'rgba(7,11,15,.72)');g.addColorStop(1,'rgba(7,11,15,0)');c.fillStyle=g;c.fillRect(140,50,744,122);vTxt(c,String(top[0]).toUpperCase(),512,88,50,'#fff','center',true,700);vTxt(c,top[1],512,142,30,'#ffe2ba','center',true,700);}
@@ -9064,7 +9209,7 @@ renderer.setAnimationLoop(frame); // drives both the page and WebXR sessions
 // profile and menus
 Object.assign(window.__game,{PROF,profMerge,accPush,acc:()=>ACC,pauseGame,profSave,CLASSES,SKILLS,useSkill,skillTick,applyClass,gainXp,matchReward,nav,drawScr,crates,turrets,kitOf,lvlNeed,pickTarget,TGT,scr:()=>scr,composer,mpSnapshot});
 // test access for the missions and team modes (see window.__game in 95-boot.js)
-Object.assign(window.__game,{composer,smoke,MISSIONS,CP,CE,TM,DZ,IT,props,mnDir,mnLen,mnSpot,mnNear,place,radio,foesAlive,stepStart});
+Object.assign(window.__game,{composer,smoke,MISSIONS,CP,CE,TM,DZ,IT,props,mnDir,mnLen,mnSpot,mnNear,place,radio,foesAlive,stepStart,TC,useOp,useKey,useNear,noise,CAMPAIGNS});
 // Graphics handles for the tests and for posing the camera by hand
 Object.defineProperties(window.__game,Object.getOwnPropertyDescriptors({composer,autoRes,applyEnv,smoke,fire,sparks,impactFx,addDecal,addFire,explodeFx,applyQuality,sun,sunFar,sky,cloudM,GR,
   get Q(){return Q;},get level(){return $('quality').value;},get resK(){return resK;}}));

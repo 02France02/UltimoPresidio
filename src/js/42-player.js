@@ -37,8 +37,8 @@ function pickTarget(x,z,team='e'){
   let r=null,u=null,bd=1e9,hid=false;
   if(team==='e'){
     // cloaked players are seen only from very close: everybody else is preferred, and if nobody else is left the unit looks where it last saw one
-    if(player.alive||!MP.on){bd=Math.hypot(player.pos.x-x,player.pos.z-z);hid=!!player.cloak&&bd>4;if(hid)bd+=60;else lastSeen.copy(player.pos);}
-    if(MP.on)for(const q of MP.remotes.values())if(q.alive){let d=Math.hypot(q.pos.x-x,q.pos.z-z);const h=time<q.cloakU&&d>4;if(h)d+=60;else lastSeen.copy(q.pos);if(d<bd){bd=d;r=q;hid=h;}}
+    if(player.alive||!MP.on){bd=Math.hypot(player.pos.x-x,player.pos.z-z);hid=(!!player.cloak||TC.lost)&&bd>4;if(hid)bd+=60;else lastSeen.copy(player.pos);}
+    if(MP.on)for(const q of MP.remotes.values())if(q.alive){let d=Math.hypot(q.pos.x-x,q.pos.z-z);const h=(time<q.cloakU||TC.lost)&&d>4;if(h)d+=60;else lastSeen.copy(q.pos);if(d<bd){bd=d;r=q;hid=h;}}
   }else for(const d of drones)if(d.alive){const p=d.obj.position,q=Math.hypot(p.x-x,p.z-z)+6;if(q<bd){bd=q;u=d;}}
   for(const n of npcs)if(n.alive&&n.team!==team){const p=n.obj.position,q=Math.hypot(p.x-x,p.z-z);if(q<bd){bd=q;u=n;r=null;hid=false;}}
   TGT.unit=u;TGT.shieldUp=TGT.rsBroken=TGT.hasShield=false;

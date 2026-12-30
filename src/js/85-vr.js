@@ -53,7 +53,7 @@ function vrInput(dt){ // PC commands on the controllers; no crouch/sprint button
       if(SET.turn){const t=Math.abs(ax)>.2?(Math.abs(ax)-.2)/.8*Math.sign(ax):0;if(t&&!vrUI.open){vrTurn(-t*SET.tspd*Math.PI/180*dt);VR.snapT=.1;}} // smooth turn
       else if(Math.abs(ax)>.7){if(!VR.snap&&!vrUI.open){VR.snap=1;VR.snapT=.18;vrTurn(-Math.sign(ax)*SET.snap*Math.PI/180);}}else if(Math.abs(ax)<.3)VR.snap=0; // snap turn
       if(Math.abs(ay)>.7&&Math.abs(ax)<.6){if(!VR.sw&&!vrUI.open){VR.sw=1;vrNextSlot(ay<0?1:-1);}}else if(Math.abs(ay)<.3)VR.sw=0;
-    }else{mx=ax;my=-ay;if(edge(0))takeWeapon();if(edge(4))vrNextSlot(1);if(edge(3))useSkill();}
+    }else{mx=ax;my=-ay;if(edge(0))useKey();if(edge(4))vrNextSlot(1);if(edge(3))useSkill();}
     for(let i=0;i<b.length;i++)pv[i]=btn(i);
   }
   mouse.r=grip; // grip = aim, or raise the shield
@@ -133,7 +133,7 @@ function vrFx(dt){
   if(vrHit.visible){const kd=game.hitKill?2:game.hitHead?1:game.hitArm?3:0,d=aimT.u?aimT.dist:VR.hd||12;VR.hd=d;aimRay(_ao,_ad);vrHit.position.copy(_ao).addScaledVector(_ad,d);const s=Math.max(.05,camera.getWorldPosition(_t1).distanceTo(vrHit.position)*.05)*(kd===2?1.35:1);vrHit.scale.set(s,s,1);vrHit.material.map=hitTex[kd];vrHit.material.opacity=Math.min(1,game.hitT*1.6);}
   // message panel
   const O=game.ob,ok=(O.t||'')+'|'+(O.s||'').replace(/\d+/g,'');if(ok!==vmS.ob){vmS.ob=ok;vmS.obT=O.t?5:0;}vmS.obT=Math.max(0,vmS.obT-dt);
-  const top=game.bannerT>0?[$('bh').textContent,$('bp').textContent]:vmS.obT>0?[O.t,O.s||'']:null,rd=radioS.t>0,hint=on&&!rd&&(game.swapId||W[curW].ammo===0)?$('hint').textContent:'',md=medalS.m?(medalS.m.label||'')+(medalS.m.xp?'  +'+medalS.m.xp+' XP':''):xpAcc.t>0?'+'+xpAcc.n+'  '+(xpAcc.l||''):'';
+  const top=game.bannerT>0?[$('bh').textContent,$('bp').textContent]:vmS.obT>0?[O.t,O.s||'']:null,rd=radioS.t>0,hint=on&&!rd&&(game.swapId||game.use||W[curW].ammo===0)?$('hint').textContent:'',md=medalS.m?(medalS.m.label||'')+(medalS.m.xp?'  +'+medalS.m.xp+' XP':''):xpAcc.t>0?'+'+xpAcc.n+'  '+(xpAcc.l||''):'';
   const key=on&&(top||rd||md||hint)?[top,rd&&radioS.key,md,hint].join('~'):'';
   if(key&&key!==vmS.key){const c=vmCv.getContext('2d');c.clearRect(0,0,1024,384);
     if(top){vTxt(c,md,512,24,30,'#ffb866','center');const g=c.createLinearGradient(140,0,884,0);g.addColorStop(0,'rgba(7,11,15,0)');g.addColorStop(.2,'rgba(7,11,15,.72)');g.addColorStop(.8,'rgba(7,11,15,.72)');g.addColorStop(1,'rgba(7,11,15,0)');c.fillStyle=g;c.fillRect(140,50,744,122);vTxt(c,String(top[0]).toUpperCase(),512,88,50,'#fff','center',true,700);vTxt(c,top[1],512,142,30,'#ffe2ba','center',true,700);}

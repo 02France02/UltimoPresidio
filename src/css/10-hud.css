@@ -46,6 +46,7 @@
   #obt{font-size:15px;font-weight:700;color:var(--hacc);line-height:1.15}#obs{font-size:13px;line-height:1.25;margin-top:2px;letter-spacing:.02em;text-transform:none}#obs:empty{display:none}
   #obd{font-size:12px;line-height:1.25;margin-top:5px;text-transform:none;opacity:.85;padding-left:13px;position:relative}#obd::before{content:"";position:absolute;left:0;top:4px;width:7px;height:7px;box-sizing:border-box;border:1.5px solid currentColor}#obd.s1{color:#7aff9a}#obd.s1::before{background:currentColor}#obd.s2{color:#ff8a7a;text-decoration:line-through;opacity:.7}
   #obbar{margin-top:7px;height:6px}
+  #stl{display:inline-block;margin-top:9px;padding:3px 10px;font-size:13px;letter-spacing:.06em;background:rgba(7,11,15,.75);border-left:3px solid currentColor;color:#dfe6ea}#stl.hidden{display:none}#stl.h2{color:#ffc65a}#stl.h3,#stl.h4{color:#ff6a52}#stl.h5{color:#7ad7ff}
   #objp.new{animation:onew .9s}@keyframes onew{0%{transform:translateX(-30px);opacity:0}25%{transform:none;opacity:1}45%{background-color:rgba(255,184,102,.75)}}
   /* top centre: compass, scores, boss */
   #tc{position:absolute;left:50%;top:calc(10px + var(--st));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px}

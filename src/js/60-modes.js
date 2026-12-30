@@ -13,7 +13,8 @@ const MODES={};
 //   m markers: [id, kind, x, y, z, label, progress 0..1, state] - kind: 'go' 'hold' 'hack' 'bomb' 'kill' 'item' 'exit' 'A' 'B' 'C', state: 0 neutral 1 ours 2 theirs
 //   r rings on the ground: [id, x, z, radius, state (3 = contested), progress 0..1], o props: [id, kind, x, z, yaw, state, value] (drawn by 65-props.js on every client)
 //   sp [x,z] where the players re-enter (campaign), lv reserves left (campaign), sd secondary objective [text, 0 open / 1 done / 2 failed]
-const obNew=()=>({t:'',s:'',p:-1,a:null,b:null,g:0,boss:null,m:[],r:[],o:[],sp:null,lv:null,sd:null});
+//   u things to use with the key: [id, x, z, reach, what it does, 1 = uniform], di ids of the disguised, dk 1 = no current, hs 1 hidden 2 suspicion 3 radio call 4 alarm (65-tactics.js)
+const obNew=()=>({t:'',s:'',p:-1,a:null,b:null,g:0,boss:null,m:[],r:[],o:[],sp:null,lv:null,sd:null,u:null,di:null,dk:0,hs:0});
 const foesAlive=()=>drones.reduce((a,d)=>a+(d.alive?1:0),0)+npcs.reduce((a,n)=>a+(n.alive&&n.team!=='a'?1:0),0);
 const playersIn=(x,z,r)=>{let k=player.alive&&Math.hypot(player.pos.x-x,player.pos.z-z)<r?1:0;for(const q of MP.remotes.values())if(q.alive&&Math.hypot(q.pos.x-x,q.pos.z-z)<r)k++;return k;}; // living players inside a circle
 const pt=k=>MAP.pts[k]||[0,0]; // named place of the map

@@ -105,7 +105,7 @@ function mapPlan(){
 }
 if(TOUCH){$('radar').width=$('radar').height=220;$('comp').width=620;$('comp').height=48;} // drawn at the size a phone really shows
 const rctx=$('radar').getContext('2d'),hudGr={}; // gradients, made once
-const mkCol=e=>e[1].length===1?MK_ST[e[7]||0]:MK_COL[e[1]]||'#fff';
+const mkCol=e=>e[1]==='eye'?['#f4f4f4','#f4f4f4','#ff5a4a','#ffb040'][e[7]||0]:e[1].length===1?MK_ST[e[7]||0]:MK_COL[e[1]]||'#fff';
 const unitShown=n=>n.team==='a'||game.ob.a==null||time-(n._sh||-9)<2.5||n.mark||Math.hypot(n.obj.position.x-player.pos.x,n.obj.position.z-player.pos.z)<16; // team modes: an enemy shows up when it fires or is near
 function drawRadar(){
   const c=rctx,S=328,H=S/2,R0=H-10,rad=TOUCH?30:36,sc=R0/rad,P=player,B=MAP.b+2,yaw=P.yaw;
@@ -209,7 +209,7 @@ function updateHud(dt){
   game.hitT=Math.max(0,game.hitT-dt*(game.hitKill?2.6:4));
   if(game.bannerT>0){game.bannerT-=dt;if(game.bannerT<=0)$('banner').style.opacity=0;}
   // texts also feed the headset (hint)
-  const press=VR.on||!TOUCH?'Premi ':'Tocca ',swm=game.swapId?press+hintKey('take')+' per prendere '+game.swapName+' al posto di '+w.short:'';
+  const press=VR.on||!TOUCH?'Premi ':'Tocca ',swm=game.use&&!(game.use[0]==='boom'&&game.swapId)?press+hintKey('take')+' per '+game.use[4]:game.swapId?press+hintKey('take')+' per prendere '+game.swapName+' al posto di '+w.short:'';
   setTxt('hint',swm||(mel?'':w.reloading?'Ricarica in corso…':(w.ammo===0&&w.reserve<=0)?'Munizioni esaurite: cambia arma':(!w.grenade&&w.ammo<=w.mag*.2?press+hintKey('reload')+' per ricaricare':'')));
   if(slow&&(hudI||VR.on))drawRadar();
   if(VR.on)return; // nothing of the page is visible in the headset
@@ -217,6 +217,7 @@ function updateHud(dt){
   // objective
   const ot=O.t||'';if(hudCache.obt!==ot&&ot){const e=$('objp');e.classList.remove('new');void e.offsetWidth;e.classList.add('new');}
   hudOn('objp',!!(ot||O.s));setTxt('obt',ot);setTxt('obs',O.s||'');hudOn('obbar',O.p>=0);if(O.p>=0)setBar('obf',O.p);
+  {const h=O.hs||0,di=h<4&&(O.di||[]).includes(me());hudOn('stl',h>0);if(h){setTxt('stl',di&&h===1?'Travestito':HS_TXT[h]);const c='h'+(di&&h===1?5:h);if($('stl').className!==c)$('stl').className=c;}}
   hudOn('obd',!!O.sd);if(O.sd){setTxt('obd',O.sd[0]);setCls('obd','s1',O.sd[1]===1);setCls('obd','s2',O.sd[1]===2);}
   // scores and counters
   const T=teamScore(),coop=game.mode==='coop';hudOn('sbar',!!T);
